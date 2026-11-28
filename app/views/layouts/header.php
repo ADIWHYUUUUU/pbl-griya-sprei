@@ -95,30 +95,35 @@ $activeNavPage = match ($currentPage) {
 
     <!-- HEADER ACTIONS -->
     <div class="header__actions">
-        <!-- Keranjang -->
-        <a class="cart" href="/?page=customer-cart" aria-label="Keranjang">
-            <svg
-                viewBox="0 0 24 24"
-                width="24"
-                height="24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6">
-                <path d="M3 4h2l2.4 11h10.2L20 7H6.5" />
-                <circle cx="9" cy="19" r="1.4" />
-                <circle cx="17" cy="19" r="1.4" />
-            </svg>
-            <span class="cart__badge"<?= $cartCount === 0 ? ' hidden' : ''; ?>>
-                <?= $cartCount ?>
-            </span>
-        </a>
-
         <?php if ($isLogin): ?>
+            <!-- Keranjang -->
+            <a class="cart" href="/?page=customer-cart" aria-label="Keranjang">
+                <svg
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6">
+                    <path d="M3 4h2l2.4 11h10.2L20 7H6.5" />
+                    <circle cx="9" cy="19" r="1.4" />
+                    <circle cx="17" cy="19" r="1.4" />
+                </svg>
+                <span class="cart__badge"<?= $cartCount === 0 ? ' hidden' : ''; ?>>
+                    <?= $cartCount ?>
+                </span>
+            </a>
+
             <!-- CUSTOMER SUDAH LOGIN -->
-            <details class="user-dropdown">
+            <div class="user-dropdown">
 
                 <!-- Tombol nama customer -->
-                <summary class="btn-login user-dropdown__trigger">
+                <button
+                    class="btn-login user-dropdown__trigger"
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    aria-controls="accountMenu">
                     <svg
                         viewBox="0 0 24 24"
                         width="16"
@@ -150,36 +155,32 @@ $activeNavPage = match ($currentPage) {
                         <path d="m6 9 6 6 6-6" />
                     </svg>
 
-                </summary>
+                </button>
                 <!-- Isi dropdown -->
-                <div class="user-dropdown__menu">
-                    <div class="user-dropdown__account">
+                <div class="user-dropdown__menu" id="accountMenu" role="menu" aria-label="Menu akun" hidden>
+                    <div class="user-dropdown__account" role="presentation">
                         <strong><?= htmlspecialchars($namaUser, ENT_QUOTES, 'UTF-8'); ?></strong>
                         <span><?= htmlspecialchars($_SESSION['email'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
 
-                    <div class="user-dropdown__divider"></div>
-                    <a href="/?page=customer-orders" class="user-dropdown__item">
+                    <div class="user-dropdown__divider" role="separator"></div>
+                    <a href="/?page=customer-orders" class="user-dropdown__item" role="menuitem" tabindex="0">
                         Pesanan Saya
                     </a>
-                    <div class="user-dropdown__divider"></div>
-                    <!-- Logout menggunakan POST -->
-                    <form
-                        action="/?action=customer-logout"
-                        method="POST"
-                        class="user-dropdown__form">
-                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
-                        <button
-                            type="submit"
-                            class="user-dropdown__item user-dropdown__logout">
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" />
-                            </svg>
-                            <span>Keluar</span>
-                        </button>
-                    </form>
+                    <div class="user-dropdown__divider" role="separator"></div>
+                    <button
+                        type="button"
+                        class="user-dropdown__item user-dropdown__logout"
+                        role="menuitem"
+                        tabindex="0"
+                        data-open-logout-dialog>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" />
+                        </svg>
+                        <span>Keluar</span>
+                    </button>
                 </div>
-            </details>
+            </div>
         <?php else: ?>
 
             <!-- CUSTOMER BELUM LOGIN -->
@@ -214,35 +215,23 @@ $activeNavPage = match ($currentPage) {
     </div>
 </header>
 
+<?php
+$logoutRole = 'CUSTOMER';
+require __DIR__ . '/logout_modal.php';
+?>
+
 <?php if ($showLogoutNotice): ?>
     <aside class="logout-notice" role="status" aria-live="polite">
-        <strong>Anda telah keluar.</strong>
-        <span>Anda diarahkan ke Beranda. Keranjang dan Pesanan Saya tersedia lagi setelah masuk.</span>
+        <span class="logout-notice__message">Anda telah keluar.</span>
+        <button type="button" class="logout-notice__close" aria-label="Tutup notifikasi">×</button>
     </aside>
 <?php endif; ?>
 
+<script src="/assets/js/logout.js" defer></script>
 <script>
     (function () {
         var header = document.getElementById('siteHeader');
         var burger = header ? header.querySelector('.burger') : null;
-        var logoutForm = header ? header.querySelector('.user-dropdown__form') : null;
-
-        if (logoutForm) {
-            logoutForm.addEventListener('submit', function (event) {
-                var button = logoutForm.querySelector('.user-dropdown__logout');
-                if (!button || button.disabled) {
-                    event.preventDefault();
-                    return;
-                }
-
-                button.disabled = true;
-                button.classList.add('user-dropdown__logout--loading');
-                button.setAttribute('aria-busy', 'true');
-                button.setAttribute('aria-label', 'Sedang keluar');
-                button.querySelector('span').textContent = 'Sedang keluar...';
-            });
-        }
-
         if (!burger) return;
 
         function setOpen(open) {

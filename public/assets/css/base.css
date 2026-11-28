@@ -1,3 +1,5 @@
+@import url("/assets/css/logout.css");
+
 /* =========================================
    BASE.CSS - dipakai semua halaman
    (variabel, reset, header, footer, tombol)
@@ -291,18 +293,14 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  border: 0;
   cursor: pointer;
   list-style: none;
   user-select: none;
 }
 
-/* Hilangkan icon panah bawaan browser */
-.user-dropdown__trigger::-webkit-details-marker {
-  display: none;
-}
-
-.user-dropdown__trigger::marker {
-  content: "";
+.user-dropdown__trigger:active {
+  transform: scale(0.98);
 }
 
 /* Animasi panah */
@@ -310,7 +308,7 @@ button {
   transition: transform 0.2s ease;
 }
 
-.user-dropdown[open] .dropdown-arrow {
+.user-dropdown.is-open .dropdown-arrow {
   transform: rotate(180deg);
 }
 
@@ -330,6 +328,10 @@ button {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 
   z-index: 1000;
+}
+
+.user-dropdown__menu[hidden] {
+  display: none;
 }
 
 .user-dropdown__account {
@@ -379,16 +381,15 @@ button {
   color: #50634e;
 }
 
+.user-dropdown__item:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
 /* Garis pemisah */
 .user-dropdown__divider {
   height: 1px;
   margin: 6px 0;
   background: #e5e7eb;
-}
-
-/* Form logout */
-.user-dropdown__form {
-  margin: 0;
 }
 
 /* Warna logout */
@@ -406,62 +407,6 @@ button {
 .user-dropdown__logout:active:not(:disabled) {
   transform: scale(0.98);
 }
-
-.user-dropdown__logout:disabled {
-  cursor: wait;
-  opacity: 0.8;
-}
-
-.user-dropdown__logout--loading::after {
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: logout-spin 700ms linear infinite;
-  content: "";
-}
-
-@keyframes logout-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .user-dropdown__logout {
-    transition: none;
-  }
-
-  .user-dropdown__logout--loading::after {
-    animation: none;
-  }
-}
-
-.logout-notice {
-  display: grid;
-  gap: 6px;
-  max-width: 416px;
-  margin: 16px 32px 0 auto;
-  padding: 14px 16px;
-  border: 1px solid #b9cdb1;
-  border-left: 4px solid #3f7a3a;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  color: #3a4136;
-  font-size: 14px;
-}
-
-.logout-notice strong {
-  color: #1f241c;
-  font-weight: 600;
-}
-
-.logout-notice span {
-  line-height: 1.5;
-}
-
 
 /* =========================================
    7. NAVBAR BURGER
@@ -690,17 +635,12 @@ img {
     text-overflow: ellipsis;
   }
   .user-dropdown__menu {
-    width: 280px;
+    width: min(298px, calc(100vw - 28px));
   }
   .user-dropdown__item {
     padding: 9px 10px;
     font-size: 13px;
     overflow-wrap: anywhere;
-  }
-  .logout-notice {
-    max-width: none;
-    margin-right: 14px;
-    margin-left: 14px;
   }
   .burger {
     width: 36px;

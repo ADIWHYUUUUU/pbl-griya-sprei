@@ -11,6 +11,7 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
+    <link rel="stylesheet" href="/assets/css/logout.css">
 </head>
 <body class="page-login">
 <main class="login-card">
@@ -61,6 +62,7 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
     </form>
     <p class="register">Belum punya akun admin? <a href="/?page=admin-register">Daftar akun</a></p>
 </main>
+<script src="/assets/js/logout.js" defer></script>
 <script src="/assets/js/admin/login.js"></script>
 </body>
 </html>

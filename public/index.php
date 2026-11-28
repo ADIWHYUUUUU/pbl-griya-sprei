@@ -15,6 +15,15 @@ if (session_status() === PHP_SESSION_NONE) {
 if (empty($_SESSION['csrf_token'])) {
 	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+if (
+	($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+	&& ($_SESSION['login'] ?? false) === true
+	&& in_array($_SESSION['role'] ?? '', ['CUSTOMER', 'ADMIN'], true)
+) {
+	header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+	header('Pragma: no-cache');
+	header('Expires: 0');
+}
 
 $actions = [
 	'customer-login' => 'login',
