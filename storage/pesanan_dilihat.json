@@ -16,6 +16,8 @@
         "16": "DIPROSES|0||"
     },
     "14": {
+        "94": "MENUNGGU_VERIFIKASI|0||",
+        "93": "MENUNGGU_PEMBAYARAN|0||",
         "86": "DIBATALKAN|0||",
         "89": "DIBATALKAN|0||",
         "90": "DIBATALKAN|0||",
