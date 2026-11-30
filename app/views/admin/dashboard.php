@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/DashboardModel.php';
@@ -18,11 +8,8 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$namaBulan = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-$namaBulanSingkat = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$namaBulan = array_values(nama_bulan());
+$namaBulanSingkat = array_values(nama_bulan_singkat());
 $tahunSekarang = (int) date('Y');
 $dashboard = new DashboardModel($pdo);
 $tahunAwalLaporan = min($tahunSekarang, $dashboard->getEarliestOrderYear() ?? $tahunSekarang);
@@ -31,14 +18,7 @@ $tanggalHariIni = new DateTimeImmutable('today');
 $awalBulanIni = $tanggalHariIni->modify('first day of this month');
 $tanggalPesananPertama = $dashboard->getEarliestOrderDate();
 $awalBulanPesananPertama = ($tanggalPesananPertama ?? $tanggalHariIni)->modify('first day of this month');
-$bacaAngkaQuery = static function ($value, int $default): int {
-    if (!is_string($value) && !is_int($value)) {
-        return $default;
-    }
-
-    $angka = filter_var($value, FILTER_VALIDATE_INT);
-    return $angka === false ? $default : $angka;
-};
+$bacaAngkaQuery = static fn ($value, int $default): int => read_int($value) ?? $default;
 $bacaTanggalQuery = static function ($value): ?DateTimeImmutable {
     if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
         return null;
@@ -274,10 +254,7 @@ $statusPesanan = [
     'DIBATALKAN' => ['Dibatalkan', 'badge-danger'],
 ];
 $formatTanggal = static function ($date): string {
-    $bulanSingkat = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-    ];
+    $bulanSingkat = array_values(nama_bulan_singkat());
     $timestamp = strtotime($date);
 
     return date('d', $timestamp)

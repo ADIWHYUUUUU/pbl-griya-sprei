@@ -128,9 +128,7 @@ class PasswordResetController
 
     private function csrfValid()
     {
-        $token = $_SESSION['csrf_token'] ?? '';
-        $submitted = $this->post('csrf_token');
-        return is_string($token) && $token !== '' && $submitted !== '' && hash_equals($token, $submitted);
+        return csrf_token_matches();
     }
 
     private function post($name)

@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/ProductController.php';
 
@@ -21,17 +11,12 @@ $categories = [
     'BED_COVER' => 'Bed Cover',
     'SARUNG_BANTAL_GULING' => 'Sarung Bantal & Guling',
 ];
-$categoryAliases = [
-    'BEDCOVER' => 'BED_COVER',
-    'SARUNG_BANTAL' => 'SARUNG_BANTAL_GULING',
-    'SARUNG_GULING' => 'SARUNG_BANTAL_GULING',
-];
 $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $category = is_string($_GET['kategori'] ?? null) ? $_GET['kategori'] : '';
 $category = isset($categories[$category]) ? $category : '';
-$filteredProducts = array_values(array_filter($products, static function ($product) use ($category, $categoryAliases, $query) {
+$filteredProducts = array_values(array_filter($products, static function ($product) use ($category, $query) {
     $key = $product['kategori_produk'];
-    return ($category === '' || ($categoryAliases[$key] ?? $key) === $category)
+    return ($category === '' || product_normalize_category($key) === $category)
         && ($query === '' || stripos($product['nama_produk'], $query) !== false);
 }));
 $pageSize = 10;
@@ -178,7 +163,7 @@ function e($value)
                             </td>
                             <td>
                                 <?php $key = $product['kategori_produk']; ?>
-                                <span class="product-category"><?= e($categories[$categoryAliases[$key] ?? $key] ?? $key) ?></span>
+                                <span class="product-category"><?= e($categories[product_normalize_category($key)] ?? $key) ?></span>
                             </td>
                             <td class="product-nowrap">
                                 <?= e($product['panjang_standar']) ?> ×

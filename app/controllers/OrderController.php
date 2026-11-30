@@ -8,7 +8,7 @@ class OrderController
 {
     public function saveShippingAddress(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             $_SESSION['checkout_message'] = 'Sesi keamanan berakhir. Muat ulang halaman dan coba lagi.';
             $_SESSION['checkout_message_type'] = 'error';
             $this->redirect('/?page=customer-checkout');
@@ -59,7 +59,7 @@ class OrderController
 
     public function startCheckout(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
@@ -92,7 +92,7 @@ class OrderController
 
     public function createOrder(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
@@ -130,7 +130,7 @@ class OrderController
                 'options' => ['min_range' => 1],
             ]);
             $product = $productId === false ? false : $productController->getProductById($productId);
-            $quantity = $this->readInteger($item['qtySprei'] ?? null);
+            $quantity = read_int($item['qtySprei'] ?? null);
             if (!$product || $quantity === null || $quantity < 1 || $quantity > 50) {
                 $this->checkoutError('Produk atau jumlah pesanan tidak valid. Periksa kembali keranjang Anda.');
             }
@@ -151,7 +151,7 @@ class OrderController
                 : (string) ($product['jenis_kain'] ?? '');
             if ($mode === 'custom' && !$isPillowBolster) {
                 foreach (array_keys($dimensions) as $field) {
-                    $value = $this->readInteger($item[$field] ?? null);
+                    $value = read_int($item[$field] ?? null);
                     if ($value === null || $value < 1 || $value > 1000) {
                         $this->checkoutError('Ukuran custom harus berupa angka antara 1 dan 1000 cm.');
                     }
@@ -160,16 +160,13 @@ class OrderController
             }
 
             $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
-            $pillows = $allowsExtras ? $this->readInteger($item['qtyBantal'] ?? 0) : 0;
-            $bolsters = $allowsExtras ? $this->readInteger($item['qtyGuling'] ?? 0) : 0;
+            $extras = $this->validateExtras($allowsExtras, $item['qtyBantal'] ?? 0, $item['qtyGuling'] ?? 0);
             $note = $item['catatan'] ?? '';
-            if (
-                $pillows === null || $pillows < 0 || $pillows > 20 ||
-                $bolsters === null || $bolsters < 0 || $bolsters > 20 ||
-                !is_string($note) || !$this->isWithinLength($note, 1000)
-            ) {
+            if ($extras === null || !$this->isValidNote($note)) {
                 $this->checkoutError('Spesifikasi produk tidak valid. Periksa kembali keranjang Anda.');
             }
+            $pillows = $extras['bantal'];
+            $bolsters = $extras['guling'];
 
             $quantitiesByProduct[$productId] = ($quantitiesByProduct[$productId] ?? 0) + $quantity;
             if ($mode === 'standard') {
@@ -295,7 +292,7 @@ class OrderController
 
     public function addToCart(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
@@ -320,7 +317,7 @@ class OrderController
         }
 
         $stock = (int) $product['stok'];
-        $quantity = $this->readInteger($_POST['qtySprei'] ?? null);
+        $quantity = read_int($_POST['qtySprei'] ?? null);
         $isPillowBolster = product_is_pillow_bolster_category((string) $product['kategori_produk']);
         $mode = $isPillowBolster ? 'standard' : ($_POST['mode'] ?? '');
         if (!in_array($mode, ['standard', 'custom'], true)) {
@@ -347,7 +344,7 @@ class OrderController
 
         if ($mode === 'custom' && !$isPillowBolster) {
             foreach (['length', 'width', 'height'] as $field) {
-                $value = $this->readInteger($_POST[$field] ?? null);
+                $value = read_int($_POST[$field] ?? null);
                 if ($value === null || $value < 1) {
                     $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
                     $this->redirect('/?page=customer-detail&id=' . $productId);
@@ -357,26 +354,16 @@ class OrderController
         }
 
         $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
-        $quantityPillow = $allowsExtras ? $this->readInteger($_POST['qtyBantal'] ?? 0) : 0;
-        $quantityBolster = $allowsExtras ? $this->readInteger($_POST['qtyGuling'] ?? 0) : 0;
-        if (
-            $quantityPillow === null || $quantityPillow < 0 || $quantityPillow > 20 ||
-            $quantityBolster === null || $quantityBolster < 0 || $quantityBolster > 20
-        ) {
+        $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
+        if ($extras === null) {
             $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
             $this->redirect('/?page=customer-detail&id=' . $productId);
         }
+        $quantityPillow = $extras['bantal'];
+        $quantityBolster = $extras['guling'];
 
         $note = $_POST['catatan'] ?? '';
-        $noteCharacterCount = is_string($note)
-            ? preg_match_all('/./us', $note, $matches)
-            : false;
-        if (
-            !is_string($note) ||
-            strlen($note) > 4000 ||
-            $noteCharacterCount === false ||
-            $noteCharacterCount > 1000
-        ) {
+        if (!$this->isValidNote($note)) {
             $this->setCartMessage('Catatan terlalu panjang.', 'error');
             $this->redirect('/?page=customer-detail&id=' . $productId);
         }
@@ -453,7 +440,7 @@ class OrderController
 
     public function updateCart(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
@@ -474,7 +461,7 @@ class OrderController
         $productId = filter_var($cart[$itemId]['id_produk'] ?? null, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1],
         ]);
-        $quantity = $this->readInteger($_POST['qtySprei'] ?? null);
+        $quantity = read_int($_POST['qtySprei'] ?? null);
         $product = $productId === false ? false : (new ProductController())->getProductById($productId);
         $isEdit = ($_POST['edit_cart'] ?? '') === '1';
 
@@ -532,7 +519,7 @@ class OrderController
             ];
             if ($mode === 'custom' && !$isPillowBolster) {
                 foreach (['panjang', 'lebar', 'tinggi'] as $field) {
-                    $value = $this->readInteger($_POST[$field] ?? null);
+                    $value = read_int($_POST[$field] ?? null);
                     if ($value === null || $value < 1) {
                         $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
                         $this->redirect('/?page=customer-cart');
@@ -542,26 +529,16 @@ class OrderController
             }
 
             $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
-            $quantityPillow = $allowsExtras ? $this->readInteger($_POST['qtyBantal'] ?? 0) : 0;
-            $quantityBolster = $allowsExtras ? $this->readInteger($_POST['qtyGuling'] ?? 0) : 0;
-            if (
-                $quantityPillow === null || $quantityPillow < 0 || $quantityPillow > 20 ||
-                $quantityBolster === null || $quantityBolster < 0 || $quantityBolster > 20
-            ) {
+            $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
+            if ($extras === null) {
                 $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
                 $this->redirect('/?page=customer-cart');
             }
+            $quantityPillow = $extras['bantal'];
+            $quantityBolster = $extras['guling'];
 
             $note = $_POST['catatan'] ?? '';
-            $noteCharacterCount = is_string($note)
-                ? preg_match_all('/./us', $note, $matches)
-                : false;
-            if (
-                !is_string($note) ||
-                strlen($note) > 4000 ||
-                $noteCharacterCount === false ||
-                $noteCharacterCount > 1000
-            ) {
+            if (!$this->isValidNote($note)) {
                 $this->setCartMessage('Catatan terlalu panjang.', 'error');
                 $this->redirect('/?page=customer-cart');
             }
@@ -590,7 +567,7 @@ class OrderController
 
     public function removeFromCart(): void
     {
-        if (!$this->hasValidCsrfToken()) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
@@ -615,16 +592,6 @@ class OrderController
         $this->redirect('/?page=customer-cart');
     }
 
-    private function readInteger($value): ?int
-    {
-        if (!is_string($value) && !is_int($value)) {
-            return null;
-        }
-
-        $integer = filter_var($value, FILTER_VALIDATE_INT);
-        return $integer === false ? null : $integer;
-    }
-
     private function persistCartItem(string $itemId, array $item): void
     {
         global $pdo;
@@ -640,17 +607,9 @@ class OrderController
         $cartModel->saveItem($userId, $itemId, $item);
     }
 
-    private function hasValidCsrfToken(): bool
-    {
-        $token = $_POST['csrf_token'] ?? '';
-        return is_string($token)
-            && isset($_SESSION['csrf_token'])
-            && hash_equals((string) $_SESSION['csrf_token'], $token);
-    }
-
     private function requireCustomer(): void
     {
-        if (($_SESSION['login'] ?? false) === true && ($_SESSION['role'] ?? '') === 'CUSTOMER') {
+        if (is_customer_session()) {
             return;
         }
 
@@ -670,6 +629,30 @@ class OrderController
         return strlen($value) <= $maxLength * 4
             && $characterCount !== false
             && $characterCount <= $maxLength;
+    }
+
+    /**
+     * Validasi jumlah sarung bantal/guling tambahan (0-20).
+     * Mengembalikan ['bantal' => int, 'guling' => int], atau null bila tidak valid.
+     */
+    private function validateExtras(bool $allowsExtras, $pillowRaw, $bolsterRaw): ?array
+    {
+        $pillows = $allowsExtras ? read_int($pillowRaw) : 0;
+        $bolsters = $allowsExtras ? read_int($bolsterRaw) : 0;
+        if (
+            $pillows === null || $pillows < 0 || $pillows > 20 ||
+            $bolsters === null || $bolsters < 0 || $bolsters > 20
+        ) {
+            return null;
+        }
+
+        return ['bantal' => $pillows, 'guling' => $bolsters];
+    }
+
+    /** Validasi catatan pesanan (maksimal 1000 karakter). null bila tidak valid. */
+    private function isValidNote($note): bool
+    {
+        return is_string($note) && $this->isWithinLength($note, 1000);
     }
 
     private function checkoutError(string $message): void

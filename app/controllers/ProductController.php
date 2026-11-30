@@ -18,14 +18,9 @@ class ProductController
 
     private function authorizeAdminPost(bool $redirectOnFailure = false)
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        ensure_session_started();
 
-        if (
-            ($_SESSION['login'] ?? false) !== true ||
-            ($_SESSION['role'] ?? '') !== 'ADMIN'
-        ) {
+        if (!is_admin_session()) {
             if ($redirectOnFailure) {
                 header('Location: /?page=admin-login&reason=product-delete', true, 303);
                 exit;
@@ -35,18 +30,9 @@ class ProductController
             exit('Akses ditolak.');
         }
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('Method tidak diizinkan.');
-        }
+        require_post_method();
 
-        $token = $_POST['csrf_token'] ?? '';
-
-        if (
-            !is_string($token) ||
-            !isset($_SESSION['csrf_token']) ||
-            !hash_equals($_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             if ($redirectOnFailure) {
                 $_SESSION['product_delete_error'] = 'Formulir hapus sudah tidak berlaku. Silakan klik Hapus lagi.';
                 header('Location: /?page=admin-products', true, 303);
@@ -57,18 +43,6 @@ class ProductController
             exit('Token CSRF tidak valid.');
         }
     }
-
-    private function normalizeProductCategory($category)
-    {
-        if ($category === 'BEDCOVER') {
-            return 'BED_COVER';
-        }
-        if (in_array($category, ['SARUNG_BANTAL', 'SARUNG_GULING'], true)) {
-            return 'SARUNG_BANTAL_GULING';
-        }
-        return $category;
-    }
-
 
     public function getAllProducts()
     {
@@ -89,14 +63,6 @@ class ProductController
     }
 
     // =========================================
-    // CREATE - TAMPILKAN FORM
-    // =========================================
-    public function create()
-    {
-        require_once __DIR__ . '/../../../frontend/pages/admin/produk/tambah.php';
-    }
-
-    // =========================================
     // CREATE - SIMPAN PRODUK
     // =========================================
     public function store()
@@ -105,7 +71,7 @@ class ProductController
 
         // Ambil input
         $nama = trim($_POST['nama_produk'] ?? '');
-        $kategori = $this->normalizeProductCategory(
+        $kategori = product_normalize_category(
             trim($_POST['kategori_produk'] ?? '')
         );
         $jenisKain = trim($_POST['jenis_kain'] ?? '');
@@ -247,21 +213,6 @@ class ProductController
     }
 
     // =========================================
-    // UPDATE - TAMPILKAN FORM EDIT
-    // =========================================
-    public function edit($id)
-    {
-        $product = $this->model->getProductById($id);
-
-        if (!$product) {
-            http_response_code(404);
-            exit('Produk tidak ditemukan.');
-        }
-
-        require_once __DIR__ . '/../views/admin/edit.php';
-    }
-
-    // =========================================
     // UPDATE - PROSES EDIT PRODUK + GAMBAR
     // =========================================
     public function update($id)
@@ -291,10 +242,10 @@ class ProductController
         // =====================================
 
         $nama = trim($_POST['nama_produk'] ?? '');
-        $savedCategory = $this->normalizeProductCategory($product['kategori_produk']);
+        $savedCategory = product_normalize_category($product['kategori_produk']);
         $categoryInput = $_POST['kategori_produk'] ?? $savedCategory;
         $kategori = is_string($categoryInput)
-            ? $this->normalizeProductCategory(trim($categoryInput))
+            ? product_normalize_category(trim($categoryInput))
             : '';
         $jenisKain = trim($_POST['jenis_kain'] ?? '');
         $motifInput = $_POST['motif'] ?? '';

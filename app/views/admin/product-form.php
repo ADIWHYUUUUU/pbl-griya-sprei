@@ -7,11 +7,7 @@ $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $product = is_array($product ?? null) ? $product : [];
-$category = match ($product['kategori_produk'] ?? 'SPREI') {
-    'BEDCOVER' => 'BED_COVER',
-    'SARUNG_BANTAL', 'SARUNG_GULING' => 'SARUNG_BANTAL_GULING',
-    default => $product['kategori_produk'] ?? 'SPREI',
-};
+$category = product_normalize_category($product['kategori_produk'] ?? 'SPREI');
 $hasHeight = $category === 'SPREI';
 $photoUrl = $isEdit && !empty($product['gambar_produk']) ? product_image_url($product['gambar_produk']) : null;
 $title = $isEdit ? 'Edit Produk' : 'Tambah Katalog Produk';

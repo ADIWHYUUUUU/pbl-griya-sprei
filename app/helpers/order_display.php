@@ -1,5 +1,23 @@
 <?php
 
+/** Daftar nama bulan Indonesia (indeks 1-12). */
+function nama_bulan(): array
+{
+    return [
+        1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+}
+
+/** Daftar singkatan nama bulan Indonesia (indeks 1-12). */
+function nama_bulan_singkat(): array
+{
+    return [
+        1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    ];
+}
+
 function tanggal($value): string
 {
     $timestamp = new DateTimeImmutable((string) $value, new DateTimeZone('UTC'));

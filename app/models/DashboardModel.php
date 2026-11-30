@@ -122,14 +122,6 @@ class DashboardModel
         return $date === false || $date === null ? null : new DateTimeImmutable((string) $date);
     }
 
-    public function getOrdersForMonth(int $month, int $year): array
-    {
-        $start = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
-        $end = $start->modify('+1 month')->modify('-1 day');
-
-        return $this->getOrdersForDateRange($start->format('Y-m-d'), $end->format('Y-m-d'));
-    }
-
   public function getOrdersForDateRange(string $startDate, string $endDate): array
 {
     $start = new DateTimeImmutable($startDate);

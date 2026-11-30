@@ -68,29 +68,9 @@ class AdminPaymentController
 
     private function authorizeAdminPost(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        require_admin_post();
 
-        if (
-            ($_SESSION['login'] ?? false) !== true ||
-            ($_SESSION['role'] ?? '') !== 'ADMIN'
-        ) {
-            http_response_code(403);
-            exit('Akses ditolak.');
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('Method tidak diizinkan.');
-        }
-
-        $token = $_POST['csrf_token'] ?? '';
-        if (
-            !is_string($token) ||
-            !isset($_SESSION['csrf_token']) ||
-            !hash_equals((string) $_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             http_response_code(403);
             exit('Token CSRF tidak valid.');
         }

@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 $ordersError = false;
 $orders = [];
@@ -97,7 +87,7 @@ $formatOrderDateValue = static function ($value): string {
     try {
         $date = new DateTimeImmutable((string) $value, new DateTimeZone('UTC'));
         $date = $date->setTimezone(new DateTimeZone('Asia/Jakarta'));
-        $months = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $months = nama_bulan_singkat();
         return $date->format('d') . ' ' . $months[(int) $date->format('n')] . $date->format(' Y, H:i') . ' WIB';
     } catch (Exception $error) {
         return (string) $value;

@@ -1,5 +1,20 @@
 <?php
 
+/**
+ * Normalisasi kode kategori produk ke nilai enum kanonik.
+ * Alias lama (BEDCOVER, SARUNG_BANTAL, SARUNG_GULING) dipetakan ke nilai baku.
+ */
+function product_normalize_category($category)
+{
+    if ($category === 'BEDCOVER') {
+        return 'BED_COVER';
+    }
+    if (in_array($category, ['SARUNG_BANTAL', 'SARUNG_GULING'], true)) {
+        return 'SARUNG_BANTAL_GULING';
+    }
+    return $category;
+}
+
 function product_is_pillow_bolster_category(string $category): bool
 {
     return in_array(strtoupper($category), [

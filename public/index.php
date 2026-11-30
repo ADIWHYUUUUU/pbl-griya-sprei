@@ -1,6 +1,9 @@
 <?php
 
 require_once __DIR__ . '/../app/helpers/storage.php';
+require_once __DIR__ . '/../app/helpers/request.php';
+require_once __DIR__ . '/../app/helpers/product_pricing.php';
+require_once __DIR__ . '/../app/helpers/order_display.php';
 
 $action = $_GET['action'] ?? '';
 $action = is_string($action) ? $action : '';

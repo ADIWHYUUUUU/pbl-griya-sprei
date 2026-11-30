@@ -27,18 +27,12 @@ class PaymentController
 
     public function submit(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'CUSTOMER') {
+        ensure_session_started();
+        if (!is_customer_session()) {
             http_response_code(403);
             exit('Akses ditolak.');
         }
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            exit('Metode request tidak diizinkan.');
-        }
+        require_post_method();
 
         $orderId = filter_var($_POST['id_pesanan'] ?? null, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1],
@@ -47,12 +41,7 @@ class PaymentController
             $this->setError(null, 'Pesanan tidak valid.');
         }
 
-        $token = $_POST['csrf_token'] ?? '';
-        if (
-            !is_string($token)
-            || !isset($_SESSION['csrf_token'])
-            || !hash_equals((string) $_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             $this->setError($orderId, 'Token keamanan tidak valid. Muat ulang halaman dan coba lagi.');
         }
 

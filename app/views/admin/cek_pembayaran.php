@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/AdminPaymentController.php';
 
@@ -29,7 +19,7 @@ $oldestWaiting = $paymentData['oldest_waiting'];
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $requestedSearch = $_GET['cari'] ?? '';
 $paymentSearch = is_string($requestedSearch) ? trim($requestedSearch) : '';
-$months = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$months = nama_bulan_singkat();
 $formatDate = static function ($value) use ($months): string {
     $timestamp = strtotime((string) $value);
     return $timestamp
