@@ -157,28 +157,6 @@ class OrderController
                     }
                     $dimensions[$field] = $value;
                 }
-            } elseif (($pricingOptions = product_pricing_options((string) $product['kategori_produk'])) !== []) {
-                $standardWidth = (int) ($item['lebar'] ?? 0);
-                $usesCatalogSize = $standardWidth === (int) $product['lebar_standar'];
-                $standardPrice = product_price_for(
-                    (string) $product['kategori_produk'],
-                    $fabric,
-                    $standardWidth
-                );
-                if (!isset($pricingOptions[$fabric]) || ($standardPrice === null && !$usesCatalogSize)) {
-                    $this->checkoutError('Pilihan kain atau ukuran standar tidak valid. Pilih kembali dari halaman produk.');
-                }
-                $dimensions = $usesCatalogSize
-                    ? [
-                        'panjang' => (int) $product['panjang_standar'],
-                        'lebar' => $standardWidth,
-                        'tinggi' => (int) $product['tinggi_standar'],
-                    ]
-                    : [
-                        'panjang' => 200,
-                        'lebar' => $standardWidth,
-                        'tinggi' => (int) $pricingOptions[$fabric]['height'],
-                    ];
             }
 
             $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
@@ -210,9 +188,7 @@ class OrderController
                 'bantal' => $pillows,
                 'guling' => $bolsters,
                 'catatan' => trim($note),
-                'harga_satuan' => $mode === 'standard'
-                    ? (float) (product_price_for((string) $product['kategori_produk'], $fabric, $dimensions['lebar']) ?? $product['harga_dasar'])
-                    : (float) $product['harga_dasar'],
+                'harga_satuan' => (float) $product['harga_dasar'],
                 'jenis_kain' => $fabric !== '' ? $fabric : null,
             ];
         }
@@ -259,34 +235,42 @@ class OrderController
 
         global $pdo;
         require_once __DIR__ . '/../models/OrderModel.php';
-        $createdOrder = (new OrderModel($pdo))->createOrder(
-            [
-                'id_user' => (int) $_SESSION['id_user'],
-                'alamat_pengiriman' => $orderData['alamat'],
-                'catatan_alamat' => $orderData['catatan_alamat'],
-                'metode_pengiriman' => $shippingMethods[$shippingMethod],
-                'catatan_pengiriman' => $orderData['catatan_kirim'],
-                'cart_item_ids' => array_keys($cart),
-            ],
-            array_map(static function (array $item): array {
-                return [
-                    'id_produk' => $item['id_produk'],
-                    'kategori_produk' => $item['kategori_produk'],
-                    'tipe_ukuran' => match ($item['mode']) {
-                        'standard' => 'STANDAR',
-                        'custom' => 'CUSTOM',
-                    },
-                    'jumlah' => $item['jumlah'],
-                    'harga_satuan' => $item['harga_satuan'],
-                    'panjang' => $item['panjang'],
-                    'lebar' => $item['lebar'],
-                    'tinggi' => $item['tinggi'],
-                    'tambah_sarban' => $item['bantal'],
-                    'tambah_sargul' => $item['guling'],
-                    'catatan_pesanan' => $item['catatan'],
-                ];
-            }, $items)
-        );
+        try {
+            $createdOrder = (new OrderModel($pdo))->createOrder(
+                [
+                    'id_user' => (int) $_SESSION['id_user'],
+                    'alamat_pengiriman' => $orderData['alamat'],
+                    'catatan_alamat' => $orderData['catatan_alamat'],
+                    'metode_pengiriman' => $shippingMethods[$shippingMethod],
+                    'catatan_pengiriman' => $orderData['catatan_kirim'],
+                    'cart_item_ids' => array_keys($cart),
+                ],
+                array_map(static function (array $item): array {
+                    return [
+                        'id_produk' => $item['id_produk'],
+                        'kategori_produk' => $item['kategori_produk'],
+                        'tipe_ukuran' => match ($item['mode']) {
+                            'standard' => 'STANDAR',
+                            'custom' => 'CUSTOM',
+                        },
+                        'jumlah' => $item['jumlah'],
+                        'harga_satuan' => $item['harga_satuan'],
+                        'panjang' => $item['panjang'],
+                        'lebar' => $item['lebar'],
+                        'tinggi' => $item['tinggi'],
+                        'tambah_sarban' => $item['bantal'],
+                        'tambah_sargul' => $item['guling'],
+                        'catatan_pesanan' => $item['catatan'],
+                    ];
+                }, $items)
+            );
+        } catch (PDOException $error) {
+            // 23514 = stok tidak mencukupi (trigger trg_detail_pesanan_potong_stok)
+            if ($error->getCode() === '23514') {
+                $this->checkoutError('Stok produk tidak mencukupi. Periksa kembali keranjang Anda.');
+            }
+            throw $error;
+        }
         $orderId = $createdOrder['id_pesanan'];
 
         foreach (array_keys($cart) as $itemId) {
@@ -359,36 +343,7 @@ class OrderController
             'width' => (int) $product['lebar_standar'],
             'height' => $isPillowBolster ? null : (int) $product['tinggi_standar'],
         ];
-        $pricingOptions = product_pricing_options((string) $product['kategori_produk']);
         $fabric = (string) ($product['jenis_kain'] ?? '');
-        if ($pricingOptions !== []) {
-            $width = $this->readInteger($_POST['width'] ?? null);
-            if (!isset($pricingOptions[$fabric])) {
-                $this->setCartMessage('Jenis kain produk belum memiliki pilihan harga.', 'error');
-                $this->redirect('/?page=customer-detail&id=' . $productId);
-            }
-            if ($mode === 'standard') {
-                $usesCatalogSize = $width === (int) $product['lebar_standar'];
-                if (
-                    $width === null ||
-                    (!isset($pricingOptions[$fabric]['prices'][$width]) && !$usesCatalogSize)
-                ) {
-                    $this->setCartMessage('Pilih ukuran standar yang tersedia untuk produk ini.', 'error');
-                    $this->redirect('/?page=customer-detail&id=' . $productId);
-                }
-                $dimensions = $width === (int) $product['lebar_standar']
-                    ? [
-                        'length' => (int) $product['panjang_standar'],
-                        'width' => $width,
-                        'height' => (int) $product['tinggi_standar'],
-                    ]
-                    : [
-                        'length' => 200,
-                        'width' => $width,
-                        'height' => $pricingOptions[$fabric]['height'],
-                    ];
-            }
-        }
 
         if ($mode === 'custom' && !$isPillowBolster) {
             foreach (['length', 'width', 'height'] as $field) {
@@ -455,9 +410,7 @@ class OrderController
             'nama_produk' => (string) $product['nama_produk'],
             'gambar_produk' => (string) ($product['gambar_produk'] ?? ''),
             'harga_dasar' => (float) $product['harga_dasar'],
-            'harga_satuan' => $mode === 'standard'
-                ? (float) (product_price_for((string) $product['kategori_produk'], $fabric, $dimensions['width']) ?? $product['harga_dasar'])
-                : (float) $product['harga_dasar'],
+            'harga_satuan' => (float) $product['harga_dasar'],
             'jenis_kain' => $fabric !== '' ? $fabric : null,
             'mode' => $mode,
             'panjang' => $dimensions['length'],
@@ -623,13 +576,7 @@ class OrderController
         }
 
         $cart[$itemId]['qtySprei'] = $quantity;
-        $cart[$itemId]['harga_satuan'] = ($cart[$itemId]['mode'] ?? 'standard') === 'standard'
-            ? (float) (product_price_for(
-                (string) $product['kategori_produk'],
-                (string) ($cart[$itemId]['jenis_kain'] ?? $product['jenis_kain'] ?? ''),
-                (int) ($cart[$itemId]['lebar'] ?? $product['lebar_standar'])
-            ) ?? $product['harga_dasar'])
-            : (float) $product['harga_dasar'];
+        $cart[$itemId]['harga_satuan'] = (float) $product['harga_dasar'];
         $this->persistCartItem($itemId, $cart[$itemId]);
         $_SESSION['cart'] = $cart;
         $this->setCartMessage(

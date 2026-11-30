@@ -132,7 +132,7 @@ class ProductController
             ? null
             : filter_var($_POST['tinggi_standar'] ?? null, FILTER_VALIDATE_INT);
         if ($kategori === 'BED_COVER' && !array_key_exists('tinggi_standar', $_POST)) {
-            $tinggi = product_pricing_options($kategori)[$jenisKain]['height'] ?? false;
+            $tinggi = product_default_height_for_fabric($jenisKain);
         }
 
         $harga = filter_var(
@@ -324,7 +324,7 @@ class ProductController
             $savedHeight = (int) ($product['tinggi_standar'] ?? 0);
             $tinggi = $savedCategory === $kategori && $savedHeight > 0
                 ? $savedHeight
-                : (product_pricing_options($kategori)[$jenisKain]['height'] ?? false);
+                : product_default_height_for_fabric($jenisKain);
         }
 
         $harga = filter_var(

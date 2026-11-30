@@ -191,11 +191,7 @@ $items = array_reverse($items);
                             $itemHeight = $isPillowBolster ? null : ($item['tinggi'] ?? null);
                             $itemFabric = (string) ($item['jenis_kain'] ?? $product['jenis_kain'] ?? '');
                             $itemFabricLabel = product_fabric_label($itemFabric);
-                            $itemPrice = (float) (product_price_for(
-                                    (string) ($product['kategori_produk'] ?? ''),
-                                    $itemFabric,
-                                    $itemWidth
-                                ) ?? $item['harga_satuan'] ?? $product['harga_dasar'] ?? 0);
+                            $itemPrice = (float) ($product['harga_dasar'] ?? $item['harga_satuan'] ?? 0);
                             $bolehTambahSarung = ($product['kategori_produk'] ?? '') === 'SPREI';
                             $itemPillows = $bolehTambahSarung ? (int) ($item['qtyBantal'] ?? 0) : 0;
                             $itemBolsters = $bolehTambahSarung ? (int) ($item['qtyGuling'] ?? 0) : 0;

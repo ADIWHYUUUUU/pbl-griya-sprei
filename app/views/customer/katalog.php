@@ -23,8 +23,7 @@ $catalogProducts = array_map(static function ($product) {
     };
     $fabric = (string) ($product['jenis_kain'] ?? '');
     $fabricLabel = product_fabric_label($fabric);
-    $price = product_minimum_price($category)
-      ?? (int) ($product['harga_dasar'] ?? 0);
+    $price = (float) ($product['harga_dasar'] ?? 0);
     $imageName = (string) ($product['gambar_produk'] ?? '');
     return [
         // ID ASLI DATABASE
