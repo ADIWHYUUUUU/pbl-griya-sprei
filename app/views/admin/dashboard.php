@@ -422,7 +422,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
                             <strong><?= $esc($pembayaran['nama_pelanggan']) ?> / <?= $esc($pembayaran['kode']) ?></strong>
                             <span>Menunggu verifikasi pembayaran · <?= $esc($formatTanggal($pembayaran['tanggal_upload'])) ?></span>
                         </div>
-                        <a class="btn-outline" href="/?page=admin-payment-verify&amp;id=<?= (int) $pembayaran['id_pembayaran'] ?>">Cek Pembayaran</a>
+                        <a class="btn-outline" href="/?page=admin-payment-verify&amp;id=<?= (int) $pembayaran['id_pembayaran'] ?>">Verifikasi</a>
                     </div>
                 <?php endforeach; ?>
                 <a class="verification-all-link" href="/?page=admin-payments">Lihat semua transfer yang menunggu ›</a>
