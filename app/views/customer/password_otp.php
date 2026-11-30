@@ -18,7 +18,7 @@
         </header>
         <div class="reset-intro"><h2>Verifikasi email</h2><p>Masukkan kode 6 digit yang dikirim ke email Anda.</p></div>
         <p class="flash-message flash-message--success" id="resetMessage" role="status">Jika email terdaftar, kode verifikasi akan dikirim.</p>
-        <form data-reset-form action="/?action=customer-password-reset-verify" method="post">
+        <form data-reset-form action="/?action=<?= $passwordResetPrefix ?>-password-reset-verify" method="post">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <div class="field">
                 <label class="field__label" for="otp">Kode verifikasi</label>
@@ -26,11 +26,11 @@
             </div>
             <button type="submit" class="btn-submit">Verifikasi</button>
         </form>
-        <form id="resendCodeForm" action="/?action=customer-password-reset-resend" method="post">
+        <form id="resendCodeForm" action="/?action=<?= $passwordResetPrefix ?>-password-reset-resend" method="post">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <button type="submit" class="btn-home" id="resendCodeButton">Kirim ulang kode</button>
         </form>
-        <a class="reset-back" href="/?page=customer-password-forgot">Gunakan email lain</a>
+        <a class="reset-back" href="/?page=<?= $passwordResetPrefix ?>-password-forgot">Gunakan email lain</a>
     </main>
     <script src="/assets/js/customer/password-reset.js"></script>
 </body>

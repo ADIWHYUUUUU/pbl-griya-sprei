@@ -158,7 +158,7 @@ form.addEventListener("submit", async (e) => {
 
     // Login gagal
     if (!result.success) {
-      showLoginMessage(result.message || "email atau kata sandi salah.");
+      showLoginMessage(result.message || "Email atau kata sandi salah.");
       isSubmitting = false;
       submitButton.disabled = false;
       return;

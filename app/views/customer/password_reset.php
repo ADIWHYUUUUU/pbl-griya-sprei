@@ -17,7 +17,7 @@
         </header>
         <div class="reset-intro"><h2>Buat password baru</h2><p>Password minimal 8 karakter.</p></div>
         <p class="flash-message" id="resetMessage" role="alert" hidden></p>
-        <form data-reset-form action="/?action=customer-password-reset-save" method="post">
+        <form data-reset-form action="/?action=<?= $passwordResetPrefix ?>-password-reset-save" method="post">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
             <div class="field"><label class="field__label" for="password">Password baru</label><div class="input"><input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required></div></div>
             <div class="field"><label class="field__label" for="konfirmasi_password">Konfirmasi password</label><div class="input"><input type="password" id="konfirmasi_password" name="konfirmasi_password" autocomplete="new-password" minlength="8" required></div></div>

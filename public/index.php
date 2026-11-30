@@ -41,6 +41,10 @@ $passwordResetActions = [
 	'customer-password-reset-resend' => 'resendCode',
 	'customer-password-reset-verify' => 'verifyCode',
 	'customer-password-reset-save' => 'savePassword',
+	'admin-password-reset-request' => 'requestCode',
+	'admin-password-reset-resend' => 'resendCode',
+	'admin-password-reset-verify' => 'verifyCode',
+	'admin-password-reset-save' => 'savePassword',
 ];
 if ($action !== '') {
 	$isLogout = in_array($action, ['customer-logout', 'admin-logout'], true);
@@ -124,7 +128,7 @@ if ($action !== '') {
 			}
 		} elseif ($isPasswordResetAction) {
 			require_once __DIR__ . '/../app/controllers/PasswordResetController.php';
-			$controller = new PasswordResetController();
+			$controller = new PasswordResetController($isAdminRoute);
 			$controller->{$passwordResetActions[$action]}();
 		} else {
 			require_once __DIR__ . '/../app/controllers/AuthController.php';
@@ -232,15 +236,16 @@ if (!isset($pages[$page])) {
 	exit;
 }
 
-if (in_array($page, ['customer-password-otp', 'customer-password-reset'], true)) {
+$passwordResetPrefix = $isAdminRoute ? 'admin' : 'customer';
+if (in_array($page, ["{$passwordResetPrefix}-password-otp", "{$passwordResetPrefix}-password-reset"], true)) {
 	try {
 		require_once __DIR__ . '/../app/controllers/PasswordResetController.php';
-		$passwordResetController = new PasswordResetController();
-		$canAccess = $page === 'customer-password-otp'
+		$passwordResetController = new PasswordResetController($isAdminRoute);
+		$canAccess = $page === "{$passwordResetPrefix}-password-otp"
 			? $passwordResetController->canVerify()
 			: $passwordResetController->canReset();
 		if (!$canAccess) {
-			header('Location: /?page=customer-password-forgot', true, 303);
+			header("Location: /?page={$passwordResetPrefix}-password-forgot", true, 303);
 			exit;
 		}
 	} catch (Throwable $error) {

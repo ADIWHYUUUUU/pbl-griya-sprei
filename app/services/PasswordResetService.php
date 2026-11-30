@@ -3,14 +3,16 @@
 class PasswordResetService
 {
     private $pdo;
+    private $role;
     private $secret;
     private $apiKey;
     private $senderEmail;
     private $senderName;
 
-    public function __construct(PDO $pdo)
+    public function __construct(PDO $pdo, string $role = 'CUSTOMER')
     {
         $this->pdo = $pdo;
+        $this->role = $role;
         $this->secret = getenv('PASSWORD_RESET_OTP_SECRET') ?: '';
         $this->apiKey = getenv('BREVO_API_KEY') ?: '';
         $this->senderEmail = getenv('BREVO_SENDER_EMAIL') ?: '';
@@ -21,9 +23,9 @@ class PasswordResetService
     {
         $stmt = $this->pdo->prepare(
             'SELECT id_user, email, nama FROM "user"
-             WHERE email = :email AND role = \'CUSTOMER\' LIMIT 1'
+             WHERE email = :email AND role = :role LIMIT 1'
         );
-        $stmt->execute([':email' => $email]);
+        $stmt->execute([':email' => $email, ':role' => $this->role]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$user) {
             $this->consumeIpLimit($ip);
@@ -37,9 +39,9 @@ class PasswordResetService
     {
         $stmt = $this->pdo->prepare(
             'SELECT id_user, email, nama FROM "user"
-             WHERE id_user = :id_user AND role = \'CUSTOMER\' LIMIT 1'
+             WHERE id_user = :id_user AND role = :role LIMIT 1'
         );
-        $stmt->execute([':id_user' => $userId]);
+        $stmt->execute([':id_user' => $userId, ':role' => $this->role]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($user) {
             $this->issueCode($user, $ip, $flow);
@@ -63,10 +65,10 @@ class PasswordResetService
                         reset.password_reset_otp_expires_at > CURRENT_TIMESTAMP AS not_expired
                  FROM public.password_reset_state AS reset
                  JOIN public."user" AS account ON account.id_user = reset.id_user
-                 WHERE reset.id_user = :id_user AND account.role = \'CUSTOMER\'
+                 WHERE reset.id_user = :id_user AND account.role = :role
                  FOR UPDATE OF reset'
             );
-            $stmt->execute([':id_user' => $userId]);
+            $stmt->execute([':id_user' => $userId, ':role' => $this->role]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if (
                 !$row || !is_string($row['flow_digest'])
@@ -135,9 +137,9 @@ class PasswordResetService
                     reset.password_reset_grant_expires_at > CURRENT_TIMESTAMP AS not_expired
              FROM public.password_reset_state AS reset
              JOIN public."user" AS account ON account.id_user = reset.id_user
-             WHERE reset.id_user = :id_user AND account.role = \'CUSTOMER\''
+             WHERE reset.id_user = :id_user AND account.role = :role'
         );
-        $stmt->execute([':id_user' => $userId]);
+        $stmt->execute([':id_user' => $userId, ':role' => $this->role]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row && is_string($row['digest'])
             && hash_equals($row['digest'], $this->digest('grant', $grant, $userId))
@@ -156,10 +158,10 @@ class PasswordResetService
                         reset.password_reset_grant_expires_at > CURRENT_TIMESTAMP AS not_expired
                  FROM public.password_reset_state AS reset
                  JOIN public."user" AS account ON account.id_user = reset.id_user
-                 WHERE reset.id_user = :id_user AND account.role = \'CUSTOMER\'
+                 WHERE reset.id_user = :id_user AND account.role = :role
                  FOR UPDATE OF reset'
             );
-            $stmt->execute([':id_user' => $userId]);
+            $stmt->execute([':id_user' => $userId, ':role' => $this->role]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if (
                 !$row || !is_string($row['digest'])
@@ -171,9 +173,9 @@ class PasswordResetService
             }
             $update = $this->pdo->prepare(
                 'UPDATE public."user" SET password = :password
-                 WHERE id_user = :id_user AND role = \'CUSTOMER\''
+                 WHERE id_user = :id_user AND role = :role'
             );
-            $update->execute([':password' => $passwordHash, ':id_user' => $userId]);
+            $update->execute([':password' => $passwordHash, ':id_user' => $userId, ':role' => $this->role]);
             if ($update->rowCount() !== 1) {
                 $this->pdo->rollBack();
                 return false;
@@ -392,6 +394,9 @@ class PasswordResetService
 
     private function digest($purpose, $value, $userId)
     {
+        if ($this->role === 'ADMIN') {
+            $purpose = 'admin:' . $purpose;
+        }
         return hash_hmac('sha256', $purpose . ':' . $userId . ':' . $value, $this->secret);
     }
 

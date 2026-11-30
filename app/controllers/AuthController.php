@@ -2,6 +2,10 @@
 
 class AuthController
 {
+    private const CUSTOMER_LOGIN_MAX_ATTEMPTS = 5;
+    private const CUSTOMER_LOGIN_WINDOW_SECONDS = 900;
+    private const CUSTOMER_LOGIN_BLOCK_SECONDS = 300;
+
     private $model;
     private $admin;
 
@@ -30,17 +34,40 @@ class AuthController
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $email = trim($_POST['email'] ?? '');
+        $submittedEmail = $_POST['email'] ?? '';
+        $email = is_string($submittedEmail) ? trim($submittedEmail) : '';
         $password = $_POST['password'] ?? '';
 
-        if ($email === '' || $password === '') {
+        if ($email === '' || !is_string($password) || $password === '') {
             echo json_encode([
                 'success' => false,
                 'message' => 'Email dan kata sandi wajib diisi.'
             ]);
             return;
         }
-        $user = $this->model->findByEmail($email);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            echo json_encode(['success' => false, 'message' => 'Email atau kata sandi salah.']);
+            return;
+        }
+
+        global $pdo;
+        [$user, $retryAfter] = $this->checkCustomerLogin($email, $password);
+        if ($retryAfter > 0) {
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
+            $minutes = intdiv($retryAfter, 60);
+            $seconds = $retryAfter % 60;
+            $wait = $minutes > 0 ? "{$minutes} menit" : "{$seconds} detik";
+            if ($minutes > 0 && $seconds > 0) {
+                $wait .= " {$seconds} detik";
+            }
+            echo json_encode([
+                'success' => false,
+                'message' => "Login diblokir sementara karena terlalu banyak percobaan gagal. Coba lagi dalam {$wait}.",
+                'retry_after' => $retryAfter
+            ]);
+            return;
+        }
 
         if (!$user) {
             echo json_encode([
@@ -50,33 +77,11 @@ class AuthController
             return;
         }
 
-
-        // Cek password
-        if (!password_verify(
-            $password,
-            $user['password']
-        )) {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Email atau kata sandi salah.'
-            ]);
-            return;
-        }
-
-        if ($user['role'] !== 'CUSTOMER') {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Akun tidak memiliki akses customer.'
-            ]);
-            return;
-        }
-
         $pendingCart = $_SESSION['pending_cart'] ?? [];
         $pendingCart = is_array($pendingCart) ? $pendingCart : [];
         $sessionCart = $_SESSION['cart'] ?? [];
         $sessionCart = is_array($sessionCart) ? $sessionCart : [];
 
-        global $pdo;
         $cartModel = new CartModel($pdo);
         $cart = array_replace(
             $cartModel->getCart((int) $user['id_user']),
@@ -122,6 +127,69 @@ class AuthController
         return;
     }
 
+
+    private function checkCustomerLogin(string $email, string $password): array
+    {
+        $key = hash('sha256', strtolower($email));
+        $file = fopen(__DIR__ . "/../../storage/customer-login-{$key}.json", 'c+b');
+        if ($file === false) {
+            throw new RuntimeException('Penyimpanan percobaan login tidak tersedia.');
+        }
+
+        try {
+            if (!flock($file, LOCK_EX)) {
+                throw new RuntimeException('Penyimpanan percobaan login tidak dapat dikunci.');
+            }
+
+            $contents = stream_get_contents($file);
+            if ($contents === false) {
+                throw new RuntimeException('Percobaan login tidak dapat dibaca.');
+            }
+            $state = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+            $attempts = (int) ($state['attempts'] ?? 0);
+            $expiresAt = (int) ($state['expires_at'] ?? 0);
+            if ($attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS) {
+                // Older files used the full login window as the block duration.
+                $blockedAt = (int) ($state['blocked_at'] ?? ($expiresAt - self::CUSTOMER_LOGIN_WINDOW_SECONDS));
+                $expiresAt = min($expiresAt, $blockedAt + self::CUSTOMER_LOGIN_BLOCK_SECONDS);
+            }
+            $secondsLeft = $expiresAt - time();
+            $attempts = $secondsLeft > 0 ? $attempts : 0;
+
+            if ($attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS) {
+                return [null, $secondsLeft];
+            }
+
+            $user = $this->model->findByEmail($email);
+            if ($user && $user['role'] === 'CUSTOMER' && password_verify($password, $user['password'])) {
+                if (!ftruncate($file, 0) || !fflush($file)) {
+                    throw new RuntimeException('Percobaan login tidak dapat direset.');
+                }
+                return [$user, 0];
+            }
+
+            $attempts++;
+            $blocked = $attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS;
+            if ($blocked) {
+                $blockedAt = time();
+                $expiresAt = $blockedAt + self::CUSTOMER_LOGIN_BLOCK_SECONDS;
+            } elseif ($attempts === 1) {
+                $expiresAt = time() + self::CUSTOMER_LOGIN_WINDOW_SECONDS;
+            }
+            $state = ['attempts' => $attempts, 'expires_at' => $expiresAt];
+            if ($blocked) {
+                $state['blocked_at'] = $blockedAt;
+            }
+            $updated = json_encode($state, JSON_THROW_ON_ERROR);
+            if (!rewind($file) || fwrite($file, $updated) !== strlen($updated)
+                || !ftruncate($file, strlen($updated)) || !fflush($file)) {
+                throw new RuntimeException('Percobaan login tidak dapat disimpan.');
+            }
+            return [null, $blocked ? self::CUSTOMER_LOGIN_BLOCK_SECONDS : 0];
+        } finally {
+            fclose($file);
+        }
+    }
 
     public function loginAdmin()
     {

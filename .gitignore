@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 storage/password-reset-*.json
+storage/customer-login-*.json
 # Local Vercel project linkage metadata
 .vercel
 

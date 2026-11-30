@@ -1,5 +1,8 @@
 <?php
 $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
+$resetMessage = $_SESSION['admin_password_reset_message'] ?? '';
+unset($_SESSION['admin_password_reset_message']);
+$loginMessage = $resetMessage ?: ($needsAdminSession ? 'Masuk kembali sebagai admin untuk menghapus produk.' : '');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -27,7 +30,7 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
         <p style="font-size: 14px; color: #777;">Masuk untuk mengelola toko Griya Sprei</p>
     </div>
     <form id="adminLoginForm" action="/?action=admin-login" method="post" novalidate>
-        <p class="flash-message" id="loginMessage" role="alert"<?= $needsAdminSession ? '' : ' hidden' ?>><?= $needsAdminSession ? 'Masuk kembali sebagai admin untuk menghapus produk.' : '' ?></p>
+        <p class="flash-message<?= $resetMessage !== '' ? ' flash-message--success' : '' ?>" id="loginMessage" role="<?= $resetMessage !== '' ? 'status' : 'alert' ?>"<?= $loginMessage === '' ? ' hidden' : '' ?>><?= htmlspecialchars($loginMessage, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="field" id="emailField">
             <label class="field__label" for="email">Email <span class="required">*</span></label>
             <div class="input">
@@ -59,6 +62,7 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l4 4-4 4M14 12H3"/></svg>
             Masuk ke Dashboard
         </button>
+        <a class="forgot-password" href="/?page=admin-password-forgot">Lupa password?</a>
     </form>
     <p class="register">Belum punya akun admin? <a href="/?page=admin-register">Daftar akun</a></p>
 </main>
