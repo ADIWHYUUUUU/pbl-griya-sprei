@@ -48,11 +48,6 @@ body.admin-product-form-page {
   font-weight: 600;
 }
 
-.admin-product-form-page .sidebar {
-  height: 100%;
-  overflow: hidden;
-}
-
 .product-form-heading,
 .product-form-card {
   max-width: 1160px;

@@ -31,6 +31,14 @@ psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/21_pa
 
 Atau buka file `database/migrations/21_password_reset_state_table.sql` di pgAdmin Query Tool pada database aplikasi dan jalankan.
 
+Login persisten **Ingat saya** untuk customer dan admin memerlukan migration `27_remember_me_tokens.sql`. Token berlaku selama 7 hari, disimpan dalam bentuk hash di database, dan dicabut saat logout atau reset password.
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/27_remember_me_tokens.sql
+```
+
+Jalankan migration tersebut pada database aplikasi sebelum menggunakan fitur **Ingat saya**.
+
 ## Uji di Laragon
 
 1. Jalankan Apache dan PostgreSQL di Laragon, isi konfigurasi Brevo, jalankan migration, lalu buka `http://localhost/?page=customer-login`.
