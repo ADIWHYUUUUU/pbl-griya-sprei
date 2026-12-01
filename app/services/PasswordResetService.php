@@ -182,6 +182,10 @@ class PasswordResetService
                 $this->pdo->rollBack();
                 return false;
             }
+            $revokeRememberTokens = $this->pdo->prepare(
+                'DELETE FROM public.remember_me_tokens WHERE id_user = :id_user'
+            );
+            $revokeRememberTokens->execute([':id_user' => $userId]);
             $clear = $this->pdo->prepare(
                 'UPDATE public.password_reset_state
                  SET password_reset_otp_digest = NULL,

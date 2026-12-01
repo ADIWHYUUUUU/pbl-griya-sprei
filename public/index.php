@@ -4,6 +4,7 @@ require_once __DIR__ . '/../app/helpers/storage.php';
 require_once __DIR__ . '/../app/helpers/request.php';
 require_once __DIR__ . '/../app/helpers/product_pricing.php';
 require_once __DIR__ . '/../app/helpers/order_display.php';
+require_once __DIR__ . '/../app/services/RememberMeService.php';
 
 $action = $_GET['action'] ?? '';
 $action = is_string($action) ? $action : '';
@@ -17,6 +18,56 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 if (empty($_SESSION['csrf_token'])) {
 	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$rememberRole = $isAdminRoute ? 'ADMIN' : 'CUSTOMER';
+$rememberCookie = RememberMeService::cookieName($rememberRole);
+$rememberRestored = false;
+if (
+	($_SESSION['login'] ?? false) !== true
+	&& isset($_COOKIE[$rememberCookie])
+) {
+	try {
+		require_once __DIR__ . '/../app/config/database.php';
+		$rememberRestored = (new RememberMeService($pdo))->restore($rememberRole);
+
+		if ($rememberRestored && $rememberRole === 'CUSTOMER') {
+			require_once __DIR__ . '/../app/models/CartModel.php';
+			$cartModel = new CartModel($pdo);
+			$userId = (int) $_SESSION['id_user'];
+			$storedCart = $cartModel->getCart($userId);
+			$sessionCart = is_array($_SESSION['cart'] ?? null) ? $_SESSION['cart'] : [];
+			$pendingCart = is_array($_SESSION['pending_cart'] ?? null) ? $_SESSION['pending_cart'] : [];
+			$cart = array_replace($storedCart, $sessionCart, $pendingCart);
+			foreach ($cart as $itemId => $item) {
+				if (is_string($itemId) && is_array($item)) {
+					$cartModel->saveItem($userId, $itemId, $item);
+				}
+			}
+			unset($_SESSION['pending_cart']);
+			if ($cart !== []) {
+				$_SESSION['cart'] = $cart;
+			}
+			if ($pendingCart !== []) {
+				$_SESSION['cart_message'] = 'Pesanan Anda berhasil ditambahkan ke keranjang.';
+				$_SESSION['cart_message_type'] = 'success';
+			}
+		}
+	} catch (Throwable $error) {
+		error_log('[remember-me] Session restoration failed: ' . get_class($error) . '.');
+		http_response_code(500);
+		echo 'Login persisten gagal dipulihkan. Silakan coba lagi.';
+		exit;
+	}
+}
+if ($rememberRestored && $action === '') {
+	if ($rememberRole === 'CUSTOMER' && $page === 'customer-login') {
+		header('Location: /?page=customer-home', true, 303);
+		exit;
+	}
+	if ($rememberRole === 'ADMIN' && $page === 'admin-login') {
+		header('Location: /?page=admin-dashboard', true, 303);
+		exit;
+	}
 }
 if (
 	($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'

@@ -148,6 +148,7 @@ form.addEventListener("submit", async (e) => {
 
   formData.append("email", email);
   formData.append("password", password);
+  formData.append("remember", rememberBox.checked ? "1" : "0");
 
   isSubmitting = true;
   submitButton.disabled = true;

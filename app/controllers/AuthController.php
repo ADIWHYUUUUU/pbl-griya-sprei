@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../services/RememberMeService.php';
+
 class AuthController
 {
     private const LOGIN_MAX_ATTEMPTS = 5;
@@ -85,6 +87,13 @@ class AuthController
             if (is_string($itemId) && is_array($item)) {
                 $cartModel->saveItem((int) $user['id_user'], $itemId, $item);
             }
+        }
+
+        $rememberMe = new RememberMeService($pdo);
+        if ($this->rememberMeRequested()) {
+            $rememberMe->issue('CUSTOMER', $user);
+        } else {
+            $rememberMe->clear('CUSTOMER');
         }
 
         // Simpan session customer
@@ -215,7 +224,11 @@ class AuthController
 
         [$user, $retryAfter] = $this->checkLoginAttempts('admin', $email, function () use ($email, $password) {
             if ($email === $this->admin['email'] && password_verify($password, $this->admin['password_hash'])) {
-                return ['nama' => 'Admin', 'email' => $email];
+                return [
+                    'nama' => 'Admin',
+                    'email' => $email,
+                    'password_hash' => $this->admin['password_hash'],
+                ];
             }
 
             $user = $this->model->findByEmail($email);
@@ -231,6 +244,14 @@ class AuthController
         if (!$user) {
             echo json_encode(['success' => false, 'message' => 'Email atau kata sandi admin salah.']);
             return;
+        }
+
+        global $pdo;
+        $rememberMe = new RememberMeService($pdo);
+        if ($this->rememberMeRequested()) {
+            $rememberMe->issue('ADMIN', $user);
+        } else {
+            $rememberMe->clear('ADMIN');
         }
 
         session_regenerate_id(true);
@@ -464,6 +485,15 @@ class AuthController
             return;
         }
 
+        $rememberCookie = RememberMeService::cookieName($role);
+        if (isset($_COOKIE[$rememberCookie])) {
+            global $pdo;
+            if (!isset($pdo)) {
+                require_once __DIR__ . '/../config/database.php';
+            }
+            (new RememberMeService($pdo))->clear($role);
+        }
+
         if ($role === 'CUSTOMER') {
             $anonymousSession = array_intersect_key($_SESSION, ['pending_cart' => true]);
             session_regenerate_id(true);
@@ -481,5 +511,11 @@ class AuthController
 
         header('Location: ' . $redirect);
         exit;
+    }
+
+    private function rememberMeRequested(): bool
+    {
+        $value = $_POST['remember'] ?? null;
+        return is_string($value) && in_array($value, ['1', 'on'], true);
     }
 }
