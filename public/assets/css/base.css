@@ -45,7 +45,7 @@ button {
 }
 
 .container {
-  max-width: 1440px;
+  max-width: var(--container-max);
   margin: 0 auto;
   padding: 0 var(--space-6);
 }
@@ -89,7 +89,7 @@ button {
 /* 4. HEADER */
 .header {
   display: grid;
-  grid-template-columns: 1fr auto 1fr; /* menu selalu di tengah */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   height: 72px;
   padding: 0 max(var(--space-4), calc((100vw - var(--container-max)) / 2 + var(--space-6)));
@@ -118,6 +118,7 @@ button {
 
 .nav {
   display: flex;
+  justify-self: center;
   gap: var(--space-5);
 }
 .nav__link {
@@ -206,7 +207,7 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(150px, 0.65fr);
   gap: var(--space-7);
-  max-width: 1440px;
+  max-width: var(--container-max);
   margin: 0 auto;
   padding: var(--space-7) var(--space-6);
 }

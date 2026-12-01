@@ -1,6 +1,6 @@
 main.container {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--container-max);
   margin: var(--space-6) auto 0;
   padding: 0 var(--space-8) var(--space-7);
 }

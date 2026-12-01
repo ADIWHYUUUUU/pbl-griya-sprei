@@ -91,7 +91,8 @@
   --po-proses-fg: #54358f;
   --po-overlay: rgba(35, 35, 33, 0.5);
 
-  --container-max: 1440px;
+  --container-max: 1280px;
+  --container-narrow1: 1200px;
   --container-narrow: 1100px;
   --transition: 0.18s ease;
 }

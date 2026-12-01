@@ -148,8 +148,10 @@ body.payment-modal-open {
 }
 
 .payment-container {
-  width: min(900px, 100%);
-  margin: 0 auto;
+  width: 100%;
+  max-width: var(--container-narrow);
+  margin: var(--space-6) auto 0;
+  padding: 0 var(--space-8) var(--space-7);
 }
 
 .payment-breadcrumb {
