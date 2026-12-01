@@ -1370,8 +1370,8 @@
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-breadcrumb {
-  height: 34px;
-  margin: 0;
+  height: 48px;
+  margin: 0 0 var(--space-5);
   padding: 0;
   border: 0;
   font-size: var(--fs-xs);
@@ -1383,7 +1383,8 @@
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-header h1 {
-  font-size: var(--fs-h2);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
 }
 
@@ -1486,7 +1487,7 @@
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-table td {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   font-size: var(--fs-xs);
   line-height: var(--lh-tight);
 }
@@ -1576,10 +1577,10 @@
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner {
-  min-height: 72px;
-  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--status-warning-bg);
 }
 
@@ -1597,29 +1598,29 @@
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner a {
-  display: flex;
-  width: 126px;
-  min-height: 48px;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 0;
-  padding: var(--space-2) var(--space-2);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--color-primary-900);
   color: var(--color-surface);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--lh-tight);
+  text-decoration: none;
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner a span {
   flex: 0 0 auto;
-  align-self: flex-start;
   color: inherit;
 }
 
 .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner a:hover {
+  transform: translateY(-1px);
   background: var(--color-primary-900);
 }
 
@@ -1775,15 +1776,6 @@
 }
 
 @media (min-width: 769px) {
-  .admin-payment-page:not(.admin-payment-verification-page) .sidebar {
-    flex: 0 0 clamp(201px, 21vw, 285px);
-    width: clamp(201px, 21vw, 285px);
-  }
-
-  .admin-payment-page:not(.admin-payment-verification-page) .sidebar .nav-item.active {
-    background: var(--color-primary-900);
-  }
-
   .admin-payment-page:not(.admin-payment-verification-page) .payment-table {
     min-width: 0;
   }
@@ -1792,13 +1784,11 @@
 @media (max-width: 480px) {
   .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner {
     min-height: 0;
-    padding: var(--space-3);
+    padding: var(--space-3) var(--space-4);
   }
 
   .admin-payment-page:not(.admin-payment-verification-page) .payment-queue-banner a {
-    width: min(126px, 100%);
-    min-height: 48px;
-    align-self: flex-end;
+    align-self: flex-start;
   }
 }
 

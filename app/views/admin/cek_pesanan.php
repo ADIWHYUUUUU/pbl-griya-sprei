@@ -21,6 +21,16 @@ try {
     error_log('[admin-orders] Failed to load orders: ' . $error->getMessage());
     $ordersError = true;
 }
+$verificationOrders = [];
+$otherOrders = [];
+foreach ($orders as $order) {
+    if (($order['status_pesanan'] ?? '') === 'MENUNGGU_VERIFIKASI') {
+        $verificationOrders[] = $order;
+    } else {
+        $otherOrders[] = $order;
+    }
+}
+$orders = array_merge($verificationOrders, $otherOrders);
 require_once __DIR__ . '/../../helpers/storage.php';
 $flash = $_SESSION['admin_order_message'] ?? null;
 unset($_SESSION['admin_order_message']);
@@ -321,7 +331,7 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                 $specifications = array_values(array_filter($specifications, static fn ($value) => trim((string) $value) !== ''));
                                 $shownSpecifications = array_slice($specifications, 0, 2);
                                 $isCustomSize = stripos($specificationText, 'Custom:') !== false;
-                                $sizeType = $isCustomSize ? 'Custom Size' : 'Standar';
+                                $sizeType = $isCustomSize ? 'Custom' : 'Standar';
                                 $sizeTypeClass = $isCustomSize ? 'custom' : 'standard';
                                 ?>
                                 <tr
@@ -498,9 +508,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                 );
                                 $actions = match ($statusCode) {
                                     'MENUNGGU_VERIFIKASI' => 'Detail + Verifikasi',
-                                    'MENUNGGU_PEMBAYARAN' => 'Detail + Rincian + Cek Pembayaran',
-                                    'DIPROSES' => 'Detail + Rincian + Input Resi',
-                                    default => 'Detail + Rincian',
+                                    'MENUNGGU_PEMBAYARAN' => 'Detail',
+                                    'DIPROSES' => 'Detail',
+                                    default => 'Detail',
                                 };
                                 ?>
                                 <tr>

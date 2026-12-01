@@ -2313,7 +2313,9 @@ body.admin-dashboard-home .dashboard-intro {
 body.admin-dashboard-home .header-title {
     margin-bottom: var(--space-1);
     color: var(--color-text);
-    font-size: var(--fs-h4);
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-tight);
 }
 
 body.admin-dashboard-home .dashboard-subtitle {
