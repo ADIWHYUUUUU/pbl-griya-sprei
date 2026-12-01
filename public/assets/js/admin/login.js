@@ -53,7 +53,7 @@ toggleButton.addEventListener("click", () => {
   const showPassword = passwordInput.type === "password";
   passwordInput.type = showPassword ? "text" : "password";
   toggleButton.setAttribute("aria-label", showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
-  toggleButton.style.color = showPassword ? "var(--green)" : "";
+  toggleButton.style.color = showPassword ? "var(--color-primary-600)" : "";
 });
 
 passwordInput.addEventListener("input", () => {

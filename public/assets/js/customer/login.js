@@ -103,7 +103,7 @@ toggleBtn.addEventListener("click", () => {
     isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
   );
 
-  toggleBtn.style.color = isHidden ? "var(--green)" : "";
+  toggleBtn.style.color = isHidden ? "var(--color-primary-600)" : "";
 });
 
 passwordInput.addEventListener("input", () => {

@@ -12,12 +12,8 @@ if (empty($_SESSION['csrf_token'])) {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Daftarkan Admin - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
 </head>
 <body class="page-login page-register">
@@ -29,14 +25,14 @@ if (empty($_SESSION['csrf_token'])) {
             <p class="brand__tagline">Akses pengelolaan toko</p>
         </div>
     </header>
-    <div style="margin-bottom: 24px;">
-        <h2 style="margin-bottom: 5px;">Buat Akun Admin</h2>
-        <p style="font-size: 14px; color: #777;">Daftarkan akun untuk mengelola toko Griya Sprei</p>
+    <div class="login-intro">
+        <h2>Buat Akun Admin</h2>
+        <p>Daftarkan akun untuk mengelola toko Griya Sprei</p>
     </div>
     <form id="adminRegisterForm" action="/?action=admin-register" method="post" novalidate>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
         <?php if (!$hasAdminSession): ?>
-            <p class="field__hint" style="margin: 0 0 14px;">Verifikasi dengan akun admin yang sudah aktif.</p>
+            <p class="field__hint field__hint--access-note">Verifikasi dengan akun admin yang sudah aktif.</p>
             <div class="field">
                 <label class="field__label" for="admin_email">Email admin aktif <span class="required">*</span></label>
                 <div class="input">

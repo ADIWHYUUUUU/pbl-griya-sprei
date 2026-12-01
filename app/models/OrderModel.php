@@ -46,6 +46,7 @@ class OrderModel
                 d.tambah_sargul,
                 d.catatan_pesanan,
                 COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
+                d.id_produk,
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p
@@ -106,6 +107,7 @@ class OrderModel
                 $quantity = (int) $row['jumlah'];
                 $price = (float) $row['harga_satuan'];
                 $orders[$orderId]['produk'][] = [
+                    'id_produk' => (int) ($row['id_produk'] ?? 0),
                     'nama' => (string) $row['nama_produk'],
                     'gambar' => (string) ($row['gambar_produk'] ?? ''),
                     'tipe_ukuran' => (string) $row['tipe_ukuran'],

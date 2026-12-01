@@ -31,6 +31,10 @@ if ($customerId === false || $customerId === null) {
 require_once __DIR__ . '/../../helpers/order_updates.php';
 orderUpdatesMarkSeen($customerId);
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $requestedSearch = $_GET['cari'] ?? '';
 $cari = is_string($requestedSearch) ? trim($requestedSearch) : '';
 $orders = (new OrderModel($pdo))->getCustomerOrders($customerId);
@@ -44,7 +48,7 @@ if ($cari !== '') {
 
 $orderStatusLabels = [
     'MENUNGGU_VERIFIKASI' => ['Menunggu Verifikasi Admin', 'tunggu'],
-    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'bayar'],
+    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'info'],
     'DIPROSES' => ['Diproses', 'proses'],
     'DIKIRIM' => ['Dikirim', 'proses'],
     'SELESAI' => ['Selesai', 'selesai'],
@@ -99,12 +103,8 @@ unset($order);
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Pesanan Saya - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/customer/pesanan_saya.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/pesanan_saya.css') ?>">
 </head>
@@ -177,7 +177,7 @@ unset($order);
                 };
                 [$shippingLabel, $shippingClass] = match ($order['status_pesanan']) {
                     'DIPROSES' => ['Sedang Dikemas', 'proses'],
-                    'DIKIRIM' => ['Dikirim', 'bayar'],
+                    'DIKIRIM' => ['Dikirim', 'info'],
                     'SELESAI' => ['Selesai Dikirim', 'selesai'],
                     'DIBATALKAN' => ['Tidak Dikirim', 'netral'],
                     default => ['Belum Dikirim', 'netral'],
@@ -296,17 +296,44 @@ unset($order);
                         </div>
                     <?php endif; ?>
 
+                    <?php
+                    $detailAction = '/?page=customer-order-detail&id=' . (int) $order['id_pesanan'];
+                    $firstProductId = (int) ($order['produk'][0]['id_produk'] ?? 0);
+                    $reorderUrl = $firstProductId > 0
+                        ? '/?page=customer-detail&id=' . $firstProductId
+                        : '/?page=customer-catalog';
+                    ?>
                     <div class="pesanan-aksi">
                         <div class="kiri">
-                            <?php if ($order['status_pesanan'] === 'DIBATALKAN'): ?>
-                                <button type="button" class="tombol tombol-garis" disabled>Lihat Detail</button>
-                            <?php else: ?>
-                                <a class="tombol tombol-garis" href="/?page=customer-order-detail&amp;id=<?= (int) $order['id_pesanan'] ?>">Lihat Detail</a>
-                            <?php endif; ?>
+                            <a class="tombol tombol-garis" href="<?= e($detailAction) ?>">Lihat Detail</a>
+
                             <?php if ($needsPayment && $secondsRemaining > 0): ?>
                                 <a class="tombol" href="/?page=customer-payment&amp;id=<?= (int) $order['id_pesanan'] ?>">
-                                    <?= $order['status_pembayaran'] === 'DITOLAK' ? 'Unggah Ulang Bukti Pembayaran' : 'Bayar Sekarang' ?>
+                                    <?= $order['status_pembayaran'] === 'DITOLAK' ? 'Unggah Ulang Bukti' : 'Bayar Sekarang' ?>
                                 </a>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'MENUNGGU_VERIFIKASI'): ?>
+                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Batalkan pesanan ini?')">
+                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <button type="submit" class="tombol tombol-garis" name="intent" value="cancel">Batalkan Pesanan</button>
+                                </form>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'DIKIRIM'): ?>
+                                <?= courier_dialog_button($order['metode_pengiriman'], $shippingTracking, $order['kode']) ?>
+                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Konfirmasi paket sudah diterima?')">
+                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <button type="submit" class="tombol" name="intent" value="receive">Pesanan Diterima</button>
+                                </form>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'SELESAI'): ?>
+                                <a class="tombol" href="<?= e($reorderUrl) ?>">Pesan Lagi</a>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'DIBATALKAN'): ?>
+                                <a class="tombol tombol-garis" href="<?= e($reorderUrl) ?>">Pesan Ulang</a>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -314,8 +341,10 @@ unset($order);
             <?php endforeach; ?>
             <nav class="pagination" id="paginationPesanan" aria-label="Halaman pesanan"></nav>
         </div>
+        <?php require __DIR__ . '/../layouts/dialog_kurir.php'; ?>
     </main>
 
+    <script src="/assets/js/customer/dialog_kurir.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/dialog_kurir.js') ?>"></script>
     <script src="/assets/js/customer/pesanan_saya.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/pesanan_saya.js') ?>"></script>
     <?php require __DIR__ . '/../layouts/footer.php'; ?>
 </body>
