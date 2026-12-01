@@ -7,12 +7,8 @@ $loginMessage = $resetMessage ?: ($needsAdminSession ? 'Masuk kembali sebagai ad
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Login Admin - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
     <link rel="stylesheet" href="/assets/css/logout.css">
 </head>
@@ -25,9 +21,9 @@ $loginMessage = $resetMessage ?: ($needsAdminSession ? 'Masuk kembali sebagai ad
             <p class="brand__tagline">Akses pengelolaan toko</p>
         </div>
     </header>
-    <div style="margin-bottom: 24px;">
-        <h2 style="margin-bottom: 5px;">Masuk Admin</h2>
-        <p style="font-size: 14px; color: #777;">Masuk untuk mengelola toko Griya Sprei</p>
+    <div class="login-intro">
+        <h2>Masuk Admin</h2>
+        <p>Masuk untuk mengelola toko Griya Sprei</p>
     </div>
     <form id="adminLoginForm" action="/?action=admin-login" method="post" novalidate>
         <p class="flash-message<?= $resetMessage !== '' ? ' flash-message--success' : '' ?>" id="loginMessage" role="<?= $resetMessage !== '' ? 'status' : 'alert' ?>"<?= $loginMessage === '' ? ' hidden' : '' ?>><?= htmlspecialchars($loginMessage, ENT_QUOTES, 'UTF-8') ?></p>

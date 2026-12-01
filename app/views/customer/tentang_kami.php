@@ -21,12 +21,8 @@ foreach ($namaFotoToko as $namaFoto) {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
   <title>Tentang Kami - Griya Sprei</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/customer/tentang_kami.css">
 </head>
@@ -38,7 +34,7 @@ foreach ($namaFotoToko as $namaFoto) {
       <div class="container about-hero__inner">
         <div class="about-hero__text">
           <span class="about-eyebrow">Tentang Kami</span>
-          <h2 class="about-hero__title">Dari usaha rumahan menjadi toko sprei di Malang</h2>
+          <h1 class="about-hero__title">Dari usaha rumahan menjadi toko sprei di Malang</h1>
           <p class="about-hero__desc">Kenali siapa di balik Griya Sprei dan di mana Anda bisa menemukan kami.</p>
           <a href="/?page=customer-catalog" class="btn btn--lg">Lihat Katalog</a>
         </div>

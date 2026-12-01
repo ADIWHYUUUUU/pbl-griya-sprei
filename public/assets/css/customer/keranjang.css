@@ -4,32 +4,20 @@
    ===================================================== */
 
 /* Warna disamakan dengan halaman customer lain (base.css & pesanan_saya.css) */
-:root {
-  --hijau: var(--green-dark);
-  --hijau-muda: #e6ece2;
-  --merah: #c0453d;
-  --merah-muda: #fbe5e2;
-  --merah-garis: #f1d3ce;
-  --garis: var(--border);
-  --abu: #8a9086;
-  --abu-latar: var(--bg);
-  --teks: #1f2a1c;
-  --teks-abu: var(--muted);
-  --foto-latar: #e4e4e1;
-}
+
 
 small {
-  color: var(--teks-abu);
-  font-size: 11px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .cart-fabric {
-  margin: 4px 0;
-  color: var(--teks-abu);
-  font-size: 12px;
+  margin: var(--space-1) 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 .cart-fabric strong {
-  color: var(--teks);
+  color: var(--color-text);
 }
 
 .sr-only {
@@ -37,7 +25,7 @@ small {
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: calc(-1 * var(--space-1));
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -49,13 +37,13 @@ small {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: 8px;
-  background: var(--hijau);
-  color: #fff;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-700);
+  color: var(--color-surface);
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 
@@ -67,21 +55,21 @@ small {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   height: 42px;
-  padding: 0 16px;
-  border: 1px solid var(--hijau);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--hijau);
-  font-size: 13px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-primary-700);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary-700);
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .tombol-garis:hover:not(:disabled) {
-  background: var(--abu-latar);
+  background: var(--color-bg);
 }
 
 .tombol-garis:disabled {
@@ -91,27 +79,27 @@ small {
 
 .tombol-kecil {
   height: 34px;
-  padding: 0 12px;
-  font-size: 12px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-xs);
 }
 
 .tombol-kecil.is-active {
-  border-color: var(--hijau);
-  background: var(--hijau);
-  color: #fff;
+  border-color: var(--color-primary-700);
+  background: var(--color-primary-700);
+  color: var(--color-surface);
 }
 
 .tombol-kecil.is-active:hover {
-  background: var(--hijau);
+  background: var(--color-primary-700);
   opacity: 0.9;
 }
 
 /* ---------- Kartu putih ---------- */
 .kartu {
-  background: #fff;
-  border: 1px solid var(--garis);
-  border-radius: 14px;
-  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 
 /* ---------- Notifikasi (toast) ---------- */
@@ -122,29 +110,29 @@ small {
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   max-width: calc(100vw - 32px);
-  padding: 11px 16px;
-  border: 1px solid var(--garis);
-  border-left: 3px solid var(--hijau);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--teks);
-  font-size: 13px;
-  box-shadow: 0 8px 24px rgba(31, 42, 28, 0.1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary-700);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-sm);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .cart-toast--success svg {
-  color: var(--hijau);
+  color: var(--color-primary-700);
 }
 
 .cart-toast--error {
-  border-left-color: var(--merah);
+  border-left-color: var(--color-danger);
 }
 
 .cart-toast--error svg {
-  color: var(--merah);
+  color: var(--color-danger);
 }
 
 .cart-toast.is-hidden {
@@ -154,8 +142,8 @@ small {
 }
 
 .cart-error {
-  color: var(--merah);
-  font-size: 13px;
+  color: var(--color-danger);
+  font-size: var(--fs-sm);
 }
 
 /* =====================================================
@@ -166,43 +154,43 @@ main.container {
 }
 
 .isi {
-  padding: 32px 0 56px;
-  font-size: 14px;
+  padding: var(--space-6) 0 var(--space-7);
+  font-size: var(--fs-base);
 }
 
 .kepala-halaman {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .kepala-halaman h1 {
-  color: var(--teks);
-  font-size: 26px;
+  color: var(--color-text);
+  font-size: var(--fs-h2);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--lh-tight);
 }
 
 .kepala-halaman p {
-  margin-top: 4px;
-  color: var(--teks-abu);
-  font-size: 13px;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
 }
 
 /* Layout: kiri produk, kanan ringkasan */
 .dua-kolom {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
-  gap: 24px;
+  gap: var(--space-5);
   align-items: start;
 }
 
 .daftar-produk {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -211,10 +199,10 @@ main.container {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px 12px 24px;
-  color: var(--teks-abu);
-  font-size: 13px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
 }
 
 /* =====================================================
@@ -223,21 +211,21 @@ main.container {
 .produk {
   display: flex;
   align-items: flex-start;
-  gap: 20px;
-  padding: 20px 20px 20px 24px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
 }
 
 .cart-item-select {
   display: inline-flex;
   flex: 0 0 auto;
-  padding-top: 2px;
+  padding-top: var(--space-1);
 }
 
 .cart-item-select input {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--hijau);
+  accent-color: var(--color-primary-700);
   cursor: pointer;
 }
 
@@ -250,18 +238,18 @@ main.container {
   flex: 0 0 130px;
   width: 130px;
   height: 130px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   object-fit: cover;
-  background: var(--foto-latar);
+  background: var(--color-bg);
 }
 
 .foto-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  color: var(--teks-abu);
-  font-size: 11px;
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -271,87 +259,87 @@ main.container {
 }
 
 .detail h2 {
-  margin-bottom: 8px;
-  color: var(--teks);
-  font-size: 17px;
+  margin-bottom: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-md);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: var(--lh-tight);
 }
 
 /* Label Tipe: Standar / Custom */
 .label {
   display: inline-block;
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 11px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .label-standar {
-  background: var(--hijau-muda);
-  color: var(--hijau);
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
 }
 
 .label-custom {
-  background: var(--merah-muda);
-  color: var(--merah);
+  background: var(--status-danger-bg);
+  color: var(--color-danger);
 }
 
 /* Tombol Ubah & Hapus */
 .aksi-produk {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--garis);
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .tombol-aksi {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--teks);
-  font-size: 13px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
   transition: background 0.15s ease;
 }
 
 .tombol-aksi:hover {
-  background: var(--abu-latar);
+  background: var(--color-bg);
 }
 
 .tombol-aksi--hapus {
-  border-color: var(--merah-garis);
-  color: var(--merah);
+  border-color: var(--color-border);
+  color: var(--color-danger);
 }
 
 .tombol-aksi--hapus:hover {
-  background: var(--merah-muda);
+  background: var(--status-danger-bg);
 }
 
 /* Spesifikasi */
 .spesifikasi {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--garis);
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .spesifikasi dt {
-  margin-bottom: 2px;
-  color: var(--teks-abu);
-  font-size: 12px;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .spesifikasi dd {
-  color: var(--teks);
-  font-size: 14px;
+  color: var(--color-text);
+  font-size: var(--fs-base);
   overflow-wrap: anywhere;
 }
 
@@ -369,16 +357,16 @@ main.container {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
 }
 
 .jumlah {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: var(--teks-abu);
-  font-size: 13px;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
 }
 
 .qty-stepper {
@@ -386,9 +374,9 @@ main.container {
   align-items: center;
   height: 40px;
   overflow: hidden;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .qty-stepper button {
@@ -396,29 +384,29 @@ main.container {
   height: 100%;
   border: 0;
   background: transparent;
-  color: var(--teks);
-  font-size: 16px;
+  color: var(--color-text);
+  font-size: var(--fs-md);
 }
 
 .qty-stepper button:hover:not(:disabled) {
-  background: var(--abu-latar);
+  background: var(--color-bg);
 }
 
 .qty-stepper button:disabled {
-  background: var(--abu-latar);
-  color: var(--abu);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
 .qty-stepper output {
   min-width: 36px;
-  color: var(--teks);
+  color: var(--color-text);
   font-weight: 700;
   text-align: center;
 }
 
 .catatan-harga {
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 /* ---------- Keranjang kosong ---------- */
@@ -428,25 +416,25 @@ main.container {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--space-5);
   text-align: center;
 }
 
 .kosong h2 {
-  font-size: 18px;
+  font-size: var(--fs-h4);
 }
 
 .kosong p {
-  margin: 8px 0 18px;
-  color: var(--teks-abu);
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
 }
 
 /* ---------- Paginasi ---------- */
 .paginasi {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .paginasi a {
@@ -455,14 +443,14 @@ main.container {
   justify-content: center;
   min-width: 36px;
   height: 36px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  background: #fff;
-  font-size: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--fs-sm);
 }
 
 .paginasi a:hover:not([aria-disabled="true"]) {
-  border-color: var(--hijau);
+  border-color: var(--color-primary-700);
 }
 
 .paginasi a[aria-disabled="true"] {
@@ -471,9 +459,9 @@ main.container {
 }
 
 .paginasi a.aktif {
-  border-color: var(--hijau);
-  background: var(--hijau);
-  color: #fff;
+  border-color: var(--color-primary-700);
+  background: var(--color-primary-700);
+  color: var(--color-surface);
 }
 
 /* =====================================================
@@ -482,51 +470,51 @@ main.container {
 .ringkasan {
   position: sticky;
   top: 88px;
-  padding: 22px 20px;
+  padding: var(--space-5) var(--space-4);
 }
 
 .ringkasan h2 {
-  margin-bottom: 16px;
-  color: var(--teks);
-  font-size: 18px;
+  margin-bottom: var(--space-4);
+  color: var(--color-text);
+  font-size: var(--fs-h4);
   font-weight: 700;
 }
 
 .kotak-abu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 8px;
-  background: var(--abu-latar);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
 }
 
 .baris {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  color: var(--teks-abu);
-  font-size: 13px;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
 }
 
 .baris b {
-  color: var(--teks);
+  color: var(--color-text);
   text-align: right;
 }
 
 .ringkasan h3 {
-  margin: 20px 0 12px;
-  color: var(--teks);
-  font-size: 13px;
+  margin: var(--space-4) 0 var(--space-3);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .langkah {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
   list-style: none;
   counter-reset: langkah;
 }
@@ -534,10 +522,10 @@ main.container {
 .langkah li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  color: var(--teks);
-  font-size: 13px;
-  line-height: 1.4;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
   counter-increment: langkah;
 }
 
@@ -550,9 +538,9 @@ main.container {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--hijau);
-  color: #fff;
-  font-size: 11px;
+  background: var(--color-primary-700);
+  color: var(--color-surface);
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -566,15 +554,15 @@ main.container {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1);
   width: 100%;
   min-height: 46px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: 8px;
-  background: var(--hijau);
-  color: #fff;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-700);
+  color: var(--color-surface);
+  font-size: var(--fs-base);
   font-weight: 700;
   transition: opacity 0.15s ease;
 }
@@ -589,9 +577,9 @@ main.container {
 }
 
 .catatan-pilihan {
-  margin-top: 12px;
-  color: var(--teks-abu);
-  font-size: 11px;
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -607,11 +595,11 @@ main.container {
   max-height: min(92vh, 720px);
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--garis);
-  border-radius: 18px;
-  background: #fff;
-  color: var(--teks);
-  box-shadow: 0 20px 60px rgba(31, 42, 28, 0.22);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
 }
 
 .edit-cart__dialog[open] {
@@ -619,7 +607,7 @@ main.container {
 }
 
 .edit-cart__dialog::backdrop {
-  background: rgba(25, 31, 26, 0.42);
+  background: color-mix(in srgb, var(--color-primary-900) 42.0%, transparent);
   backdrop-filter: blur(2px);
 }
 
@@ -629,44 +617,44 @@ main.container {
   width: 100%;
   max-height: min(92vh, 720px);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .edit-cart__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px 15px;
-  border-bottom: 1px solid var(--garis);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .edit-cart__header h3 {
-  font-size: 16px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
 .edit-cart__header p {
-  margin-top: 4px;
-  color: var(--teks-abu);
-  font-size: 11px;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__close {
   flex: 0 0 auto;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-1);
   border: 0;
   background: transparent;
-  color: var(--abu);
-  font-size: 24px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-h2);
   line-height: 1;
 }
 
 .edit-cart__body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 18px 20px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4);
   overflow-y: auto;
 }
 
@@ -678,9 +666,9 @@ main.container {
 
 .edit-cart__section legend,
 .edit-cart__note {
-  margin-bottom: 8px;
-  color: var(--teks-abu);
-  font-size: 10px;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -689,57 +677,57 @@ main.container {
 .edit-cart__segments {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--garis);
-  border-radius: 9px;
-  background: #f5f5f2;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
 }
 
 .edit-cart__segments button {
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--teks-abu);
-  font-size: 11px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
 .edit-cart__segments .is-active {
-  background: var(--hijau);
-  color: #fff;
+  background: var(--color-primary-700);
+  color: var(--color-surface);
   font-weight: 600;
 }
 
 .edit-cart__dimensions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .edit-cart__field {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
-  color: var(--teks-abu);
-  font-size: 10px;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__input-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   height: 36px;
-  padding: 0 9px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  background: #fff;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .edit-cart__input-wrap:focus-within {
-  border-color: var(--hijau);
+  border-color: var(--color-primary-700);
 }
 
 .edit-cart__input-wrap input {
@@ -750,34 +738,34 @@ main.container {
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--teks);
-  font-size: 12px;
+  color: var(--color-text);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__input-wrap > span {
-  color: var(--abu);
-  font-size: 9px;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__input-wrap input:disabled {
-  color: var(--teks-abu);
-  -webkit-text-fill-color: var(--teks-abu);
+  color: var(--color-text-muted);
+  -webkit-text-fill-color: var(--color-text-muted);
 }
 
 .edit-cart__hint {
-  margin-top: 8px;
-  padding: 9px 10px;
-  border: 1px solid #efeee8;
-  border-radius: 7px;
-  background: #f8f8f5;
-  color: var(--teks-abu);
-  font-size: 10px;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--color-primary-100);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__extras {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  gap: var(--space-2);
 }
 
 .edit-cart__extra {
@@ -785,12 +773,12 @@ main.container {
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 9px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  color: var(--teks);
-  font-size: 10px;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__stepper {
@@ -798,8 +786,8 @@ main.container {
   flex: 0 0 auto;
   align-items: center;
   height: 28px;
-  border: 1px solid var(--garis);
-  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 .edit-cart__stepper button {
@@ -807,7 +795,7 @@ main.container {
   height: 26px;
   border: 0;
   background: transparent;
-  color: var(--teks-abu);
+  color: var(--color-text-muted);
 }
 
 .edit-cart__stepper input {
@@ -817,7 +805,7 @@ main.container {
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   text-align: center;
   -moz-appearance: textfield;
 }
@@ -835,12 +823,12 @@ main.container {
 .edit-cart__note textarea {
   width: 100%;
   min-height: 54px;
-  padding: 10px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  color: var(--teks);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
@@ -850,24 +838,24 @@ main.container {
 .edit-cart__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--garis);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
 
 .edit-cart__actions button {
   min-height: 34px;
-  padding: 0 13px;
-  border: 1px solid var(--garis);
-  border-radius: 8px;
-  background: #fff;
-  font-size: 11px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--fs-xs);
 }
 
 .edit-cart__actions .tombol {
-  border-color: var(--hijau);
-  background: var(--hijau);
-  color: #fff;
+  border-color: var(--color-primary-700);
+  background: var(--color-primary-700);
+  color: var(--color-surface);
 }
 
 /* =====================================================
@@ -875,9 +863,9 @@ main.container {
    ===================================================== */
 
 /* Tablet */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .isi {
-    padding: 24px 0 40px;
+    padding: var(--space-5) 0 var(--space-6);
   }
 
   .dua-kolom {
@@ -895,23 +883,23 @@ main.container {
 }
 
 /* HP */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .kepala-halaman {
     align-items: center;
   }
 
   .kepala-halaman h1 {
-    font-size: 21px;
+    font-size: var(--fs-h3);
   }
 
   .kepala-halaman .tombol-garis {
     height: 38px;
-    padding: 0 12px;
-    font-size: 12px;
+    padding: 0 var(--space-3);
+    font-size: var(--fs-xs);
   }
 
   .kartu {
-    padding: 16px;
+    padding: var(--space-4);
   }
 
   .kosong {
@@ -919,14 +907,14 @@ main.container {
   }
 
   .pilih-semua {
-    padding: 10px 12px 10px 16px;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
   }
 
   .produk {
     display: grid;
     grid-template-columns: auto 88px minmax(0, 1fr);
-    gap: 12px;
-    padding: 16px;
+    gap: var(--space-3);
+    padding: var(--space-4);
   }
 
   .foto-produk {
@@ -935,27 +923,27 @@ main.container {
   }
 
   .detail h2 {
-    font-size: 15px;
+    font-size: var(--fs-base);
   }
 
   .aksi-produk {
-    padding-bottom: 12px;
+    padding-bottom: var(--space-3);
   }
 
   .tombol-aksi {
     height: 32px;
-    padding: 0 11px;
-    font-size: 12px;
+    padding: 0 var(--space-3);
+    font-size: var(--fs-xs);
   }
 
   .spesifikasi {
     grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 12px 0;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
   }
 
   .spesifikasi dd {
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
 
   .cart-toast {
@@ -980,12 +968,12 @@ main.container {
   }
 
   .edit-cart__header {
-    padding: 15px 16px 12px;
+    padding: var(--space-4) var(--space-4) var(--space-3);
   }
 
   .edit-cart__body {
-    gap: 14px;
-    padding: 15px 16px;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4);
   }
 
   .edit-cart__dimensions,
@@ -994,6 +982,6 @@ main.container {
   }
 
   .edit-cart__actions {
-    padding: 10px 14px;
+    padding: var(--space-2) var(--space-3);
   }
 }

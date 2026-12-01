@@ -84,15 +84,9 @@ $shippingName = match ($shippingMethod) {
     default => $shippingMethod,
 };
 $shippingReference = trim((string) ($instant ? $order['nomor_telepon_kurir'] : $order['nomor_resi']));
-$courierPhone = preg_replace('/[^0-9+]/', '', $shippingReference);
-$trackingUrl = match ($shippingMethod) {
-    'EKSPEDISI_JNE' => 'https://jne.co.id/tracking-package',
-    'EKSPEDISI_JNT' => 'https://jet.co.id/track?' . http_build_query(['bills' => $shippingReference, 'lang' => 'id-id']),
-    default => '',
-};
 [$statusText, $statusColor] = match ($status) {
     'MENUNGGU_VERIFIKASI' => ['Menunggu Verifikasi Admin', 'tunggu'],
-    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'bayar'],
+    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'info'],
     'DIPROSES' => ['Diproses', 'proses'],
     'DIKIRIM' => ['Dikirim', 'proses'],
     'SELESAI' => ['Selesai', 'selesai'],
@@ -111,7 +105,7 @@ $trackingUrl = match ($shippingMethod) {
 };
 [$shippingText, $shippingColor] = match ($status) {
     'DIPROSES' => ['Sedang Dikemas', 'proses'],
-    'DIKIRIM' => ['Dikirim', 'bayar'],
+    'DIKIRIM' => ['Dikirim', 'info'],
     'SELESAI' => ['Telah Diterima', 'selesai'],
     'DIBATALKAN' => ['Tidak Dikirim', 'netral'],
     default => ['Belum Dikirim', 'netral'],
@@ -137,10 +131,8 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Detail Pesanan - Griya Sprei</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/customer/pesanan_saya.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/pesanan_saya.css') ?>">
     <link rel="stylesheet" href="/assets/css/customer/detail_pesanan.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/detail_pesanan.css') ?>">
@@ -287,12 +279,8 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
                             </button>
                         </form>
                     <?php endif; ?>
-                    <?php if ($status === 'DIKIRIM' && $shippingReference !== ''): ?>
-                        <?php if ($instant && preg_match('/\d/', $courierPhone)): ?>
-                            <a class="tombol tombol-garis" href="tel:<?= $escape($courierPhone) ?>">Hubungi Kurir</a>
-                        <?php elseif ($trackingUrl !== ''): ?>
-                            <a class="tombol tombol-garis" href="<?= $escape($trackingUrl) ?>" target="_blank" rel="noopener noreferrer">Lacak Paket</a>
-                        <?php endif; ?>
+                    <?php if ($status === 'DIKIRIM'): ?>
+                        <?= courier_dialog_button($shippingMethod, $shippingReference, $invoice) ?>
                     <?php endif; ?>
                 </div>
                 <?php if ($awaitingPayment && $final): ?><p class="detail-muted detail-summary-note">Tagihan sudah final dan ditetapkan oleh Admin.</p><?php endif; ?>
@@ -321,7 +309,9 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
             </section>
         </aside>
     </div>
+    <?php require __DIR__ . '/../layouts/dialog_kurir.php'; ?>
 </main>
+<script src="/assets/js/customer/dialog_kurir.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/dialog_kurir.js') ?>"></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>
 </body>
 </html>

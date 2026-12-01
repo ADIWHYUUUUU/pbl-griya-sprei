@@ -133,28 +133,15 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
 <html lang="id">
 
 <head>
-    <meta charset="UTF-8">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1">
 
     <title>
         <?= aman($produk['nama']) ?> - Griya Sprei
     </title>
 
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com">
 
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin>
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
 
     <link
         rel="stylesheet"
@@ -201,9 +188,9 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
         <?php if ($cartMessage !== ''): ?>
 
             <p
-                class="form__message form__message--<?= $cartMessageType === 'success' ? 'ok' : 'error' ?>"
+                class="form__message form__message--visible form__message--<?= $cartMessageType === 'success' ? 'ok' : 'error' ?>"
                 role="alert"
-                style="display:block;margin-bottom:16px;">
+            >
                 <?= aman($cartMessage) ?>
             </p>
 
@@ -242,9 +229,9 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
                 <!-- INFORMASI -->
                 <div class="panel panel--info">
 
-                    <h2 class="product-title">
+                    <h1 class="product-title">
                         <?= aman($produk['nama']) ?>
-                    </h2>
+                    </h1>
 
                     <p class="product-size">
 

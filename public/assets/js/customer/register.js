@@ -34,7 +34,7 @@ document.querySelectorAll(".password-toggle").forEach((button) => {
       "aria-label",
       isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
     );
-    button.style.color = isHidden ? "var(--green)" : "";
+    button.style.color = isHidden ? "var(--color-primary-600)" : "";
   });
 });
 

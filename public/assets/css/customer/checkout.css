@@ -3,20 +3,11 @@
    ===================================================== */
 
 /* ---------- Warna utama ---------- */
-:root {
-    --hijau: var(--green-dark);
-    --hijau-muda: #e6ece2;
-    --hiaju : #526b50;
-    --putih : #e6ece2;
-    --latar: var(--bg);
-    --garis: var(--border);
-    --abu: #8a9086;
-    --teks: #1f2a1c;
-}
+
 
 small {
-    color: var(--abu);
-    font-size: 11px;
+    color: var(--color-text-muted);
+    font-size: var(--fs-xs);
 }
 
 main.container {
@@ -26,21 +17,21 @@ main.container {
 .breadcrumb b,
 .tutup-modal:hover,
 .info-tinggi b {
-    color: var(--teks);
+    color: var(--color-text);
 }
 
 /* ---------- Tombol ---------- */
 .tombol {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    background: var(--hijau);
-    color: white;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-primary-700);
+    color: var(--color-surface);
     border: none;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 13px;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
 }
@@ -55,19 +46,19 @@ main.container {
 }
 
 .tombol-garis {
-    background: white;
-    color: var(--hijau);
-    border: 1px solid var(--hijau);
+    background: var(--color-surface);
+    color: var(--color-primary-700);
+    border: 1px solid var(--color-primary-700);
 }
 
 .tombol-abu {
-    background: var(--latar);
-    color: var(--teks);
-    border: 1px solid var(--garis);
+    background: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
 }
 
 .tombol-abu:hover {
-    background: var(--garis);
+    background: var(--color-border);
     opacity: 1;
 }
 
@@ -80,79 +71,79 @@ main.container {
     width: 100%;
     max-width: 420px;
     justify-content: center;
-    padding: 13px 20px;
-    font-size: 14px;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--fs-base);
 }
 
 .tombol-kecil {
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
-    gap: 5px;
+    gap: var(--space-1);
     margin-left: auto;
-    padding: 5px 11px;
-    background: var(--latar);
-    border: 1px solid var(--garis);
-    border-radius: 20px;
-    font-family: inherit;
-    font-size: 11px;
+    padding: var(--space-1) var(--space-3);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    font-family: var(--font-sans);
+    font-size: var(--fs-xs);
     font-weight: 600;
-    color: var(--teks);
+    color: var(--color-text);
     cursor: pointer;
 }
 
 .tombol-kecil:hover {
-    border-color: var(--hijau);
+    border-color: var(--color-primary-700);
 }
 
 /* =====================================================
    ISI HALAMAN & KARTU
    ===================================================== */
 .isi {
-    max-width: 900px;
+    max-width: 1024px;
     margin: 0 auto;
-    padding: 24px 0 50px;
-    font-size: 14px;
+    padding: var(--space-5) 0 var(--space-7);
+    font-size: var(--fs-base);
 }
 
 .breadcrumb {
-    font-size: 12px;
-    color: var(--abu);
-    margin-bottom: 18px;
+    font-size: var(--fs-xs);
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-4);
 }
 
 .breadcrumb a:hover {
-    color: var(--hijau);
+    color: var(--color-primary-700);
 }
 
 .checkout-message {
-    margin-bottom: 16px;
-    padding: 12px 14px;
-    border: 1px solid #e2b9b2;
-    border-radius: 8px;
-    background: #fff3f0;
-    color: #8d3528;
-    font-size: 13px;
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--status-danger-fg);
+    font-size: var(--fs-sm);
 }
 
 .kartu {
-    background: white;
-    border: 1px solid var(--garis);
-    border-radius: 12px;
-    padding: 20px 22px;
-    margin-bottom: 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4) var(--space-5);
+    margin-bottom: var(--space-4);
 }
 
 .kepala {
     display: flex;
-    gap: 12px;
+    gap: var(--space-3);
     align-items: flex-start;
-    margin-bottom: 18px;
+    margin-bottom: var(--space-4);
 }
 
 .kepala h2 {
-    font-size: 15px;
-    margin-bottom: 2px;
+    font-size: var(--fs-base);
+    margin-bottom: var(--space-1);
 }
 
 .ikon-bulat {
@@ -163,15 +154,15 @@ main.container {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--hijau-muda);
-    color: var(--hijau);
+    background: var(--color-primary-100);
+    color: var(--color-primary-700);
 }
 
 .judul-kecil {
     display: block;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     letter-spacing: 0.5px;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
 }
 
 /* =====================================================
@@ -180,31 +171,31 @@ main.container {
 .dua-kolom {
     display: grid;
     grid-template-columns: 1fr 1.6fr;
-    gap: 20px;
-    padding-left: 44px;
+    gap: var(--space-4);
+    padding-left: var(--space-7);
 }
 
 .baris-ikon {
-    font-size: 13px;
-    margin-bottom: 5px;
+    font-size: var(--fs-sm);
+    margin-bottom: var(--space-1);
 }
 
 .kotak-alamat {
-    background: #f7f8f4;
-    border: 1px solid var(--garis);
-    border-radius: 8px;
-    padding: 12px 14px;
-    font-size: 13px;
-    line-height: 1.55;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-3);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-base);
 }
 
 .catatan-alamat {
-    margin-top: 8px;
-    padding: 6px 9px;
-    font-size: 11px;
-    background: white;
-    color: var(--green-dark);
-    border-radius: 6px;
+    margin-top: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--fs-xs);
+    background: var(--color-surface);
+    color: var(--color-primary-700);
+    border-radius: var(--radius-sm);
 }
 
 /* =====================================================
@@ -212,23 +203,23 @@ main.container {
    ===================================================== */
 .produk {
     display: flex;
-    gap: 18px;
-    padding-left: 44px;
+    gap: var(--space-4);
+    padding-left: var(--space-7);
 }
 
 .produk + .produk {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--garis);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
 }
 
 .foto-produk {
     width: 86px;
     height: 86px;
     object-fit: cover;
-    border: 1px solid var(--garis);
-    border-radius: 6px;
-    background: #eceee7;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-100);
     color: transparent;
     font-size: 0;
 }
@@ -238,37 +229,37 @@ main.container {
 }
 
 .detail h3 {
-    font-size: 15px;
-    margin-bottom: 6px;
+    font-size: var(--fs-base);
+    margin-bottom: var(--space-1);
 }
 
 .detail p {
-    font-size: 12px;
-    margin-bottom: 4px;
+    font-size: var(--fs-xs);
+    margin-bottom: var(--space-1);
 }
 
 .catatan-produk {
-    background: var(--hijau-muda);
-    border-radius: 6px;
-    padding: 7px 10px;
-    margin-top: 8px;
+    background: var(--color-primary-100);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-2);
+    margin-top: var(--space-2);
 }
 
 .label {
-    font-size: 10px;
-    padding: 3px 9px;
-    border-radius: 20px;
-    margin-left: 6px;
+    font-size: var(--fs-xs);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-xl);
+    margin-left: var(--space-1);
 }
 
 .label-standar {
-    background: var(--hijau-muda);
-    color: var(--hijau);
+    background: var(--color-primary-100);
+    color: var(--color-primary-700);
 }
 
 .label-custom {
-    color: var(--green-dark);
-    background: var(--hijau-muda);
+    color: var(--color-primary-700);
+    background: var(--color-primary-100);
 }
 
 /* =====================================================
@@ -277,78 +268,78 @@ main.container {
 .pilihan-kirim {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 18px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .opsi {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px;
-    background: #f7f8f4;
-    border: 1px solid var(--garis);
-    border-radius: 10px;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s;
 }
 
 .opsi:hover {
-    border-color: var(--abu);
+    border-color: var(--color-text-muted);
 }
 
 .opsi.terpilih {
-    border-color: var(--hijau);
-    background: var(--hijau-muda);
+    border-color: var(--color-primary-700);
+    background: var(--color-primary-100);
 }
 
 .opsi input {
     position: absolute;
     top: 12px;
     right: 12px;
-    accent-color: var(--hijau);
+    accent-color: var(--color-primary-700);
 }
 
 .opsi b {
-    font-size: 14px;
-    margin-top: 4px;
+    font-size: var(--fs-base);
+    margin-top: var(--space-1);
 }
 
 .opsi .waktu {
-    margin-top: 6px;
-    font-size: 10px;
+    margin-top: var(--space-1);
+    font-size: var(--fs-xs);
 }
 
 .kelompok {
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 700;
 }
 
 .kelompok-instan {
-    color: var(--hijau);
+    color: var(--color-primary-700);
 }
 
 .kelompok-reguler {
-    color:#1f2a1c;
+    color:var(--color-text);
 }
 
 .label-catatan {
     display: block;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 600;
 }
 
 .label-catatan textarea {
     display: block;
     width: 100%;
-    margin-top: 4px;
-    padding: 8px 10px;
-    border: 1px solid var(--garis);
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 13px;
-    color: var(--teks);
+    margin-top: var(--space-1);
+    padding: var(--space-2) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+    color: var(--color-text);
     resize: vertical;
 }
 
@@ -356,58 +347,58 @@ main.container {
    ALUR & PERSETUJUAN
    ===================================================== */
 .kartu-info {
-    background: #eef1ea;
+    background: var(--color-bg);
 }
 
 .teks-alur {
-    font-size: 12px;
-    line-height: 1.7;
-    color: #444;
-    margin-top: 6px;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-relaxed);
+    color: var(--color-primary-900);
+    margin-top: var(--space-1);
 }
 
 .status {
     display: inline-block;
-    padding: 2px 8px;
-    font-size: 10px;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--fs-xs);
     font-weight: 700;
-    background: white;
-    color:#303431;
-    border-radius: 20px;
+    background: var(--color-surface);
+    color:var(--color-text);
+    border-radius: var(--radius-xl);
 }
 
 .persetujuan {
     display: flex;
-    gap: 10px;
+    gap: var(--space-2);
     align-items: flex-start;
-    padding: 12px 14px;
-    background: white;
-    border: 1px solid var(--garis);
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.55;
+    padding: var(--space-3) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
     cursor: pointer;
 }
 
 .persetujuan input {
-    margin-top: 3px;
+    margin-top: var(--space-1);
     width: 15px;
     height: 15px;
     flex-shrink: 0;
-    accent-color: var(--hijau);
+    accent-color: var(--color-primary-700);
 }
 
 .persetujuan.perlu {
-    border-color: var(--green-dark);
-    background: var(--hijau-muda);
+    border-color: var(--color-primary-700);
+    background: var(--color-primary-100);
 }
 
 .bagian-kirim {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    margin-top: 22px;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
 }
 
 /* =====================================================
@@ -420,8 +411,8 @@ main.container {
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    background: rgba(31, 42, 28, 0.45);
+    padding: var(--space-4);
+    background: color-mix(in srgb, var(--color-primary-900) 45.0%, transparent);
 }
 
 .modal-latar.tampil {
@@ -436,11 +427,12 @@ body.ada-modal {
     width: 100%;
     max-width: 440px;
     max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
     overflow-y: auto;
-    background: white;
-    border-radius: 14px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
-    font-size: 14px;
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    font-size: var(--fs-base);
     animation: modalMasuk 0.25s ease;
 }
 
@@ -450,24 +442,24 @@ body.ada-modal {
 
 .modal-alamat {
     max-width: 500px;
-    border: 1px solid #e4e7e4;
-    border-radius: 12px;
+    border: 1px solid var(--color-primary-100);
+    border-radius: var(--radius-lg);
 }
 
 .modal-alamat .modal-kepala {
     align-items: center;
-    padding: 18px 30px 16px;
+    padding: var(--space-4) var(--space-6) var(--space-4);
 }
 
 .modal-alamat .modal-kepala h2 {
-    gap: 7px;
-    color: #303a31;
-    font-size: 18px;
+    gap: var(--space-2);
+    color: var(--color-text);
+    font-size: var(--fs-h4);
 }
 
 .modal-alamat .modal-kepala h2 svg {
     flex-shrink: 0;
-    color: #526b50;
+    color: var(--color-primary-700);
 }
 
 .modal-alamat .tutup-modal {
@@ -475,23 +467,23 @@ body.ada-modal {
 }
 
 .modal-alamat .modal-isi {
-    padding: 22px 30px 2px;
+    padding: var(--space-5) var(--space-6) var(--space-1);
 }
 
 .modal-alamat .isian {
-    margin-bottom: 16px;
-    font-size: 12px;
+    margin-bottom: var(--space-4);
+    font-size: var(--fs-xs);
     font-weight: 500;
 }
 
 .modal-alamat .isian input,
 .modal-alamat .isian textarea {
-    margin-top: 5px;
-    padding: 11px 14px;
-    border-color: #e0e4e8;
-    border-radius: 8px;
-    font-size: 13px;
-    line-height: 1.6;
+    margin-top: var(--space-1);
+    padding: var(--space-3) var(--space-3);
+    border-color: var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-relaxed);
 }
 
 .modal-alamat .isian textarea {
@@ -500,27 +492,27 @@ body.ada-modal {
 }
 
 .modal-alamat .isian input[readonly] {
-    background: #fff;
-    color: var(--teks);
+    background: var(--color-surface);
+    color: var(--color-text);
     opacity: 1;
 }
 
 .modal-alamat .isian input:focus,
 .modal-alamat .isian textarea:focus {
-    border-color: #526b50;
-    box-shadow: 0 0 0 2px rgba(82, 107, 80, 0.1);
+    border-color: var(--color-primary-700);
+    box-shadow: var(--shadow-sm);
 }
 
 .modal-alamat .modal-kaki {
-    gap: 8px;
-    margin: 0 30px;
-    padding: 16px 0 22px;
+    gap: var(--space-2);
+    margin: 0 var(--space-6);
+    padding: var(--space-4) 0 var(--space-5);
 }
 
 .modal-alamat .modal-kaki .tombol {
     min-height: 38px;
-    padding: 9px 16px;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--fs-xs);
 }
 
 .modal-alamat .modal-kaki .tombol-abu {
@@ -543,51 +535,51 @@ body.ada-modal {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 12px;
-    padding: 18px 22px 14px;
-    border-bottom: 1px solid var(--garis);
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .modal-kepala h2 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 16px;
+    gap: var(--space-2);
+    font-size: var(--fs-md);
 }
 
 .modal-kepala small {
     display: block;
-    margin-top: 3px;
-    padding-left: 26px;
+    margin-top: var(--space-1);
+    padding-left: var(--space-5);
 }
 
 .tutup-modal {
     background: none;
     border: none;
-    padding: 0 4px;
-    font-size: 22px;
+    padding: 0 var(--space-1);
+    font-size: var(--fs-h3);
     line-height: 1;
-    color: var(--abu);
+    color: var(--color-text-muted);
 }
 
 .modal-isi {
-    padding: 16px 22px 6px;
+    padding: var(--space-4) var(--space-5) var(--space-1);
 }
 
 .modal-kaki {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 22px 18px;
-    border-top: 1px solid var(--garis);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    border-top: 1px solid var(--color-border);
 }
 
 /* ---------- Form di dalam modal ---------- */
 .isian {
     display: block;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-3);
 }
 
 .isian input,
@@ -595,19 +587,19 @@ body.ada-modal {
 .isian-lepas {
     display: block;
     width: 100%;
-    margin-top: 6px;
-    padding: 9px 12px;
-    border: 1px solid var(--garis);
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 13px;
+    margin-top: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
     font-weight: 400;
-    color: var(--teks);
+    color: var(--color-text);
     resize: vertical;
 }
 
 .isian-lepas {
-    margin: 8px 0 14px;
+    margin: var(--space-2) 0 var(--space-3);
 }
 
 .isian input:focus,
@@ -615,27 +607,27 @@ body.ada-modal {
 .isian-lepas:focus,
 .label-catatan textarea:focus {
     outline: none;
-    border-color: var(--hijau);
+    border-color: var(--color-primary-700);
 }
 
 .judul-bagian {
     display: block;
-    font-size: 10px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.5px;
-    margin: 4px 0 8px;
+    margin: var(--space-1) 0 var(--space-2);
 }
 
 /* ---------- Pilihan tipe Standar / Custom ---------- */
 .pilih-tipe {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 4px;
-    padding: 4px;
-    margin-bottom: 16px;
-    background: var(--latar);
-    border: 1px solid var(--garis);
-    border-radius: 8px;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    margin-bottom: var(--space-4);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
 }
 
 .pilih-tipe input {
@@ -646,17 +638,17 @@ body.ada-modal {
 
 .pilih-tipe span {
     display: block;
-    padding: 8px;
-    border-radius: 6px;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
     text-align: center;
-    font-size: 13px;
-    color: var(--abu);
+    font-size: var(--fs-sm);
+    color: var(--color-text-muted);
     cursor: pointer;
 }
 
 .pilih-tipe input:checked + span {
-    background: var(--hijau);
-    color: white;
+    background: var(--color-primary-700);
+    color: var(--color-surface);
     font-weight: 600;
 }
 
@@ -664,12 +656,12 @@ body.ada-modal {
 .tiga-kolom {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .tiga-kolom .isian {
     font-weight: 400;
-    margin-bottom: 10px;
+    margin-bottom: var(--space-2);
 }
 
 .input-satuan {
@@ -678,7 +670,7 @@ body.ada-modal {
 }
 
 .input-satuan input {
-    padding-right: 34px;
+    padding-right: var(--space-6);
 }
 
 .input-satuan i {
@@ -686,69 +678,69 @@ body.ada-modal {
     right: 11px;
     top: 50%;
     transform: translateY(-50%);
-    margin-top: 3px;
+    margin-top: var(--space-1);
     font-style: normal;
-    font-size: 11px;
-    color: var(--abu);
+    font-size: var(--fs-xs);
+    color: var(--color-text-muted);
 }
 
 .info-tinggi {
-    margin-bottom: 16px;
-    padding: 7px 10px;
-    background: var(--latar);
-    border-radius: 6px;
-    font-size: 11px;
-    color: var(--abu);
+    margin-bottom: var(--space-4);
+    padding: var(--space-2) var(--space-2);
+    background: var(--color-bg);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
+    color: var(--color-text-muted);
 }
 
 /* ---------- Penghitung sarung bantal & guling ---------- */
 .dua-penghitung {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 }
 
 .penghitung-kotak {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 1px solid var(--garis);
-    border-radius: 8px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
 }
 
 .penghitung-kotak b {
     display: block;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .penghitung {
     display: flex;
     align-items: center;
-    border: 1px solid var(--garis);
-    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
 }
 
 .penghitung button {
     width: 28px;
     height: 28px;
-    background: white;
+    background: var(--color-surface);
     border: none;
 }
 
 .penghitung button:hover {
-    background: var(--latar);
+    background: var(--color-bg);
 }
 
 .penghitung input {
     width: 30px;
     border: none;
     text-align: center;
-    font-family: inherit;
-    font-size: 13px;
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
     -moz-appearance: textfield;
 }
 
@@ -759,67 +751,67 @@ body.ada-modal {
 
 /* ---------- Modal pesanan berhasil ---------- */
 .modal-sukses {
-    padding: 26px 24px 22px;
+    padding: var(--space-5) var(--space-5) var(--space-5);
     text-align: center;
 }
 
 .ikon-sukses {
     width: 52px;
     height: 52px;
-    margin: 0 auto 14px;
+    margin: 0 auto var(--space-3);
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--hijau-muda);
-    color: var(--hijau);
+    background: var(--color-primary-100);
+    color: var(--color-primary-700);
 }
 
 .modal-sukses h2 {
-    font-size: 20px;
-    margin-bottom: 10px;
+    font-size: var(--fs-h3);
+    margin-bottom: var(--space-2);
 }
 
 .modal-sukses p {
     max-width: 300px;
-    margin: 0 auto 8px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--abu);
+    margin: 0 auto var(--space-2);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-relaxed);
+    color: var(--color-text-muted);
 }
 
 .modal-sukses .kode-pesanan {
-    color: var(--teks);
-    font-size: 11px;
+    color: var(--color-text);
+    font-size: var(--fs-xs);
 }
 
 .aksi-sukses {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 18px;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
 }
 
 @media (max-width: 480px) {
     #modalAlamat {
-        padding: 12px;
+        padding: var(--space-3);
     }
 
     .modal-alamat .modal-kepala {
-        padding: 16px 20px 14px;
+        padding: var(--space-4) var(--space-4) var(--space-3);
     }
 
     .modal-alamat .modal-kepala h2 {
-        font-size: 16px;
+        font-size: var(--fs-md);
     }
 
     .modal-alamat .modal-isi {
-        padding: 18px 20px 2px;
+        padding: var(--space-4) var(--space-4) var(--space-1);
     }
 
     .modal-alamat .modal-kaki {
-        margin: 0 20px;
+        margin: 0 var(--space-4);
     }
 }
 /* =====================================================
@@ -828,18 +820,18 @@ body.ada-modal {
    ===================================================== */
 
 /* Tablet */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .isi {
-        padding: 20px 0 40px;
-        font-size: 14px;
+        padding: var(--space-4) 0 var(--space-6);
+        font-size: var(--fs-base);
     }
 
     .kartu {
-        padding: 18px;
+        padding: var(--space-4);
     }
 
     .kepala h2 {
-        font-size: 14px;
+        font-size: var(--fs-base);
     }
 
     .dua-kolom,
@@ -849,61 +841,61 @@ body.ada-modal {
 
     .dua-kolom {
         grid-template-columns: 1fr 1.4fr;
-        gap: 16px;
+        gap: var(--space-4);
     }
 
     .detail h3 {
-        font-size: 14px;
+        font-size: var(--fs-base);
     }
 
     .opsi b {
-        font-size: 13px;
+        font-size: var(--fs-sm);
     }
 
     .tombol {
-        font-size: 12px;
+        font-size: var(--fs-xs);
     }
 
     .tombol-besar {
-        padding: 12px 18px;
-        font-size: 13px;
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--fs-sm);
     }
 }
 
 /* Tablet potret */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .pilihan-kirim {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: var(--space-2);
     }
 }
 
 /* HP */
 @media (max-width: 480px) {
     .isi {
-        padding: 14px 0 32px;
-        font-size: 14px;
+        padding: var(--space-3) 0 var(--space-6);
+        font-size: var(--fs-base);
     }
 
     .breadcrumb {
-        font-size: 11px;
-        margin-bottom: 12px;
+        font-size: var(--fs-xs);
+        margin-bottom: var(--space-3);
     }
 
     .checkout-message {
-        font-size: 12px;
-        padding: 10px 12px;
+        font-size: var(--fs-xs);
+        padding: var(--space-2) var(--space-3);
     }
 
     .kartu {
-        padding: 14px;
-        border-radius: 10px;
-        margin-bottom: 12px;
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        margin-bottom: var(--space-3);
     }
 
     .kepala {
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: var(--space-2);
+        margin-bottom: var(--space-3);
         flex-wrap: wrap;
     }
 
@@ -913,7 +905,7 @@ body.ada-modal {
     }
 
     .kepala h2 {
-        font-size: 13.5px;
+        font-size: var(--fs-sm);
     }
 
     .ikon-bulat {
@@ -927,22 +919,22 @@ body.ada-modal {
     }
 
     .tombol-kecil {
-        padding: 4px 9px;
-        font-size: 10px;
+        padding: var(--space-1) var(--space-2);
+        font-size: var(--fs-xs);
     }
 
     .dua-kolom {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: var(--space-3);
     }
 
     .baris-ikon,
     .kotak-alamat {
-        font-size: 12px;
+        font-size: var(--fs-xs);
     }
 
     .produk {
-        gap: 12px;
+        gap: var(--space-3);
     }
 
     .foto-produk {
@@ -956,29 +948,29 @@ body.ada-modal {
     }
 
     .detail h3 {
-        font-size: 13px;
+        font-size: var(--fs-sm);
     }
 
     .detail p {
-        font-size: 11px;
+        font-size: var(--fs-xs);
         overflow-wrap: anywhere;
     }
 
     .label {
-        padding: 2px 7px;
-        font-size: 9px;
+        padding: var(--space-1) var(--space-2);
+        font-size: var(--fs-xs);
     }
 
     .pilihan-kirim {
-        gap: 8px;
+        gap: var(--space-2);
     }
 
     .opsi {
-        padding: 10px 12px;
+        padding: var(--space-2) var(--space-3);
     }
 
     .opsi b {
-        font-size: 12.5px;
+        font-size: var(--fs-xs);
     }
 
     .opsi input {
@@ -989,52 +981,53 @@ body.ada-modal {
     .label-catatan,
     .teks-alur,
     .persetujuan {
-        font-size: 11.5px;
+        font-size: var(--fs-xs);
     }
 
     .label-catatan textarea {
-        font-size: 12px;
+        font-size: var(--fs-xs);
     }
 
     .persetujuan {
-        padding: 10px 12px;
+        padding: var(--space-2) var(--space-3);
     }
 
     .tombol {
-        padding: 8px 14px;
-        font-size: 12px;
+        padding: var(--space-2) var(--space-3);
+        font-size: var(--fs-xs);
     }
 
     .tombol-besar {
         max-width: none;
-        padding: 12px 16px;
-        font-size: 13px;
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--fs-sm);
     }
 
     /* Modal */
     .modal-latar {
-        padding: 12px;
+        padding: var(--space-3);
     }
 
     .modal {
-        font-size: 13px;
+        font-size: var(--fs-sm);
         max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
     }
 
     .modal-kepala {
-        padding: 14px 16px 12px;
+        padding: var(--space-3) var(--space-4) var(--space-3);
     }
 
     .modal-kepala h2 {
-        font-size: 15px;
+        font-size: var(--fs-base);
     }
 
     .modal-isi {
-        padding: 14px 16px 4px;
+        padding: var(--space-3) var(--space-4) var(--space-1);
     }
 
     .modal-kaki {
-        padding: 12px 16px 14px;
+        padding: var(--space-3) var(--space-4) var(--space-3);
     }
 
     .modal-kaki .tombol {
@@ -1047,11 +1040,11 @@ body.ada-modal {
     }
 
     .modal-sukses {
-        padding: 22px 16px 18px;
+        padding: var(--space-5) var(--space-4) var(--space-4);
     }
 
     .modal-sukses h2 {
-        font-size: 17px;
+        font-size: var(--fs-md);
     }
 
     .ikon-sukses {
@@ -1061,7 +1054,7 @@ body.ada-modal {
 }
 
 /* HP kecil */
-@media (max-width: 380px) {
+@media (max-width: 480px) {
     .pilihan-kirim {
         grid-template-columns: 1fr;
     }
@@ -1085,58 +1078,58 @@ body.ada-modal {
 .isi {
     width: 100%;
     max-width: 1180px;
-    padding: 18px 0 42px;
-    font-size: 14px;
+    padding: var(--space-4) 0 var(--space-7);
+    font-size: var(--fs-base);
 }
 
 .breadcrumb {
-    margin-bottom: 8px;
-    font-size: 12px;
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-xs);
 }
 
 .checkout-page-title {
-    margin: 0 0 14px;
-    color: #25352a;
-    font-size: 26px;
+    margin: 0 0 var(--space-3);
+    color: var(--color-text);
+    font-size: var(--fs-h2);
     font-weight: 700;
 }
 
 .checkout-message {
-    margin-bottom: 12px;
+    margin-bottom: var(--space-3);
 }
 
 .checkout-message--success {
-    border-color: #b8d5bd;
-    background: #f0f8f1;
-    color: #2f6840;
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--status-success-fg);
 }
 
 .checkout-message--error {
-    border-color: #e2b9b2;
-    background: #fff3f0;
-    color: #8d3528;
+    border-color: var(--color-border);
+    background: var(--color-bg);
+    color: var(--status-danger-fg);
 }
 
 .checkout-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
     align-items: start;
-    gap: 16px;
+    gap: var(--space-4);
 }
 
 .checkout-main-column {
     display: grid;
     min-width: 0;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
 .checkout-layout .kartu {
     min-width: 0;
     margin: 0;
-    padding: 16px;
-    border-color: #e5e4de;
-    border-radius: 11px;
-    background: #fff;
+    padding: var(--space-4);
+    border-color: var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
     box-shadow: none;
 }
 
@@ -1144,58 +1137,58 @@ body.ada-modal {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
 }
 
 .section-title-row h2 {
-    color: #26332c;
-    font-size: 17px;
+    color: var(--color-text);
+    font-size: var(--fs-md);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--lh-base);
 }
 
 .section-title-row h2 > span,
 .field-label > span:not(.optional) {
-    color: #a94737;
+    color: var(--status-danger-fg);
 }
 
 .section-title-row p,
 .title-meta {
-    color: #788276;
-    font-size: 12px;
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
     font-weight: 400;
-    line-height: 1.5;
+    line-height: var(--lh-base);
 }
 
 .text-link {
     flex: 0 0 auto;
-    margin-top: 2px;
-    color: #405642;
-    font-size: 12px;
+    margin-top: var(--space-1);
+    color: var(--color-primary-900);
+    font-size: var(--fs-xs);
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
 .customer-identity {
     display: grid;
-    gap: 2px;
-    margin-bottom: 10px;
-    font-size: 12px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-xs);
 }
 
 .customer-identity strong {
-    color: #26332c;
-    font-size: 14px;
+    color: var(--color-text);
+    font-size: var(--fs-base);
 }
 
 .customer-identity > span:last-child {
-    color: #788276;
+    color: var(--color-primary-600);
 }
 
 .eyebrow {
-    color: #788276;
-    font-size: 11px;
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1205,31 +1198,31 @@ body.ada-modal {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
     min-height: 64px;
-    padding: 11px 12px;
-    border: 1px solid #e2e4dd;
-    border-radius: 8px;
-    background: #f7f6f2;
+    padding: var(--space-3) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
 }
 
 .saved-address-copy {
     display: grid;
     min-width: 0;
-    gap: 3px;
+    gap: var(--space-1);
 }
 
 .saved-address-copy p {
-    color: #354238;
-    font-size: 13px;
-    line-height: 1.45;
+    color: var(--color-primary-900);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-base);
     overflow-wrap: anywhere;
 }
 
 .saved-address-note {
-    color: #788276;
-    font-size: 11px;
-    line-height: 1.4;
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .button {
@@ -1237,32 +1230,32 @@ body.ada-modal {
     align-items: center;
     justify-content: center;
     min-height: 34px;
-    padding: 7px 13px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 600;
     cursor: pointer;
 }
 
 .button-primary {
-    background: #4f6350;
-    color: #fff;
+    background: var(--color-primary-700);
+    color: var(--color-surface);
 }
 
 .button-primary:hover {
-    background: #405642;
+    background: var(--color-primary-900);
 }
 
 .button-outline {
-    border-color: #dddcd5;
-    background: #fff;
-    color: #354238;
+    border-color: var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-primary-900);
 }
 
 .button-outline:hover {
-    border-color: #aab4a5;
+    border-color: var(--color-primary-400);
 }
 
 .address-editor[hidden],
@@ -1272,30 +1265,30 @@ body.ada-modal {
 
 .address-editor {
     display: grid;
-    gap: 6px;
+    gap: var(--space-1);
 }
 
 .address-notice {
-    margin-bottom: 5px;
-    padding: 9px 10px;
-    border: 1px solid #e2ddd2;
-    border-radius: 7px;
-    background: #f7f6f2;
-    color: #59645a;
-    font-size: 12px;
-    line-height: 1.5;
+    margin-bottom: var(--space-1);
+    padding: var(--space-2) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-primary-700);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .field-label {
     display: block;
-    margin-top: 2px;
-    color: #354238;
-    font-size: 12px;
+    margin-top: var(--space-1);
+    color: var(--color-primary-900);
+    font-size: var(--fs-xs);
     font-weight: 600;
 }
 
 .field-label .optional {
-    color: #788276;
+    color: var(--color-primary-600);
     font-weight: 400;
 }
 
@@ -1304,14 +1297,14 @@ body.ada-modal {
 .shipping-note {
     width: 100%;
     min-height: 36px;
-    padding: 9px 10px;
-    border: 1px solid #dddcd5;
-    border-radius: 6px;
-    background: #fff;
-    color: #354238;
+    padding: var(--space-2) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-primary-900);
     font: inherit;
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .address-editor textarea {
@@ -1322,27 +1315,27 @@ body.ada-modal {
 .address-editor textarea::placeholder,
 .address-editor input::placeholder,
 .shipping-note::placeholder {
-    color: #92978d;
+    color: var(--color-primary-600);
 }
 
 .address-editor textarea:focus,
 .address-editor input:focus,
 .shipping-note:focus {
-    border-color: #71856f;
-    outline: 2px solid rgba(79, 99, 80, 0.12);
+    border-color: var(--color-primary-600);
+    outline: 2px solid color-mix(in srgb, var(--color-primary-700) 12.0%, transparent);
 }
 
 .field-help {
-    color: #788276;
-    font-size: 11px;
-    line-height: 1.4;
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .address-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 3px;
+    gap: var(--space-2);
+    margin-top: var(--space-1);
 }
 
 .checkout-products {
@@ -1352,28 +1345,28 @@ body.ada-modal {
 .checkout-product {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--space-2);
     min-width: 0;
-    padding: 9px 0;
-    border-top: 1px solid #eeece6;
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-primary-100);
 }
 
 .checkout-product:first-child {
-    border-top: 1px solid #eeece6;
+    border-top: 1px solid var(--color-primary-100);
 }
 
 .product-thumb {
     flex: 0 0 46px;
     width: 46px;
     height: 46px;
-    border: 1px solid #e4e3dc;
-    border-radius: 6px;
-    background: #eceee7;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-100);
     object-fit: cover;
 }
 
 .product-thumb-placeholder {
-    background: linear-gradient(145deg, #705243 0 55%, #c3ad91 55% 100%);
+    background: linear-gradient(145deg, var(--color-primary-700) 0 55%, var(--color-primary-400) 55% 100%);
 }
 
 .product-copy {
@@ -1381,49 +1374,49 @@ body.ada-modal {
 }
 
 .product-copy h3 {
-    margin: 0 0 2px;
-    color: #27342b;
-    font-size: 12px;
+    margin: 0 0 var(--space-1);
+    color: var(--color-text);
+    font-size: var(--fs-xs);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--lh-base);
 }
 
 .product-copy p {
-    margin: 2px 0 0;
-    color: #697468;
-    font-size: 11px;
-    line-height: 1.4;
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .product-copy .label {
     display: inline-flex;
-    margin-left: 3px;
-    padding: 2px 5px;
-    border-radius: 999px;
-    font-size: 9px;
+    margin-left: var(--space-1);
+    padding: var(--space-1) var(--space-1);
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
     vertical-align: 1px;
 }
 
 .label-standar {
-    background: #e7eee4;
-    color: #405642;
+    background: var(--color-primary-100);
+    color: var(--color-primary-900);
 }
 
 .label-custom {
-    background: #eee8f5;
-    color: #60498a;
+    background: var(--status-info-bg);
+    color: var(--status-info-fg);
 }
 
 .shipping-options {
     display: grid;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
 }
 
 .shipping-group-title {
-    margin: 2px 0 1px;
-    color: #788276;
-    font-size: 10px;
+    margin: var(--space-1) 0 var(--space-1);
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1433,22 +1426,22 @@ body.ada-modal {
     display: grid;
     grid-template-columns: 14px 28px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-height: 44px;
-    padding: 6px 8px;
-    border: 1px solid #dddcd5;
-    border-radius: 7px;
-    background: #fff;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
     cursor: pointer;
 }
 
 .opsi:hover {
-    border-color: #9eaa99;
+    border-color: var(--color-primary-400);
 }
 
 .opsi.terpilih {
-    border: 1.5px solid #4f6350;
-    background: #f2f6f0;
+    border: 1.5px solid var(--color-primary-700);
+    background: var(--color-bg);
 }
 
 .opsi input {
@@ -1456,7 +1449,7 @@ body.ada-modal {
     width: 13px;
     height: 13px;
     margin: 0;
-    accent-color: #4f6350;
+    accent-color: var(--color-primary-700);
 }
 
 .courier-logo {
@@ -1464,34 +1457,34 @@ body.ada-modal {
     place-items: center;
     width: 26px;
     height: 26px;
-    border-radius: 6px;
-    background: #f0efeb;
-    color: #364438;
-    font-size: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-primary-900);
+    font-size: var(--fs-xs);
     font-weight: 700;
 }
 
 .courier-logo-gojek {
-    color: #376a46;
+    color: var(--color-primary-700);
 }
 
 .courier-copy {
     display: grid;
     min-width: 0;
-    gap: 2px;
+    gap: var(--space-1);
 }
 
 .courier-copy strong {
-    color: #29372d;
-    font-size: 12px;
+    color: var(--color-text);
+    font-size: var(--fs-xs);
     font-weight: 600;
 }
 
 .courier-copy small,
 .opsi .waktu {
-    color: #788276;
-    font-size: 10px;
-    line-height: 1.35;
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-tight);
 }
 
 .opsi .waktu {
@@ -1499,7 +1492,7 @@ body.ada-modal {
 }
 
 .shipping-note-label {
-    margin-top: 5px;
+    margin-top: var(--space-1);
 }
 
 .shipping-note {
@@ -1511,32 +1504,32 @@ body.ada-modal {
     position: sticky;
     top: 16px;
     min-width: 0;
-    padding: 16px;
-    border: 1px solid #e5e4de;
-    border-radius: 11px;
-    background: #fff;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
 }
 
 .checkout-summary > h2 {
-    margin-bottom: 12px;
-    color: #26332c;
-    font-size: 17px;
+    margin-bottom: var(--space-3);
+    color: var(--color-text);
+    font-size: var(--fs-md);
 }
 
 .summary-totals {
     display: grid;
-    gap: 6px;
-    padding-bottom: 11px;
-    border-bottom: 1px solid #ecebe5;
+    gap: var(--space-1);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-primary-100);
 }
 
 .summary-totals > div {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
-    color: #70796f;
-    font-size: 11px;
-    line-height: 1.4;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .summary-totals dt,
@@ -1545,25 +1538,25 @@ body.ada-modal {
 }
 
 .summary-totals dd {
-    color: #354238;
+    color: var(--color-primary-900);
     font-weight: 600;
     text-align: right;
 }
 
 .summary-process {
-    padding: 11px 0;
-    border-bottom: 1px solid #ecebe5;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-primary-100);
 }
 
 .summary-process h3 {
-    margin-bottom: 8px;
-    color: #354238;
-    font-size: 12px;
+    margin-bottom: var(--space-2);
+    color: var(--color-primary-900);
+    font-size: var(--fs-xs);
 }
 
 .summary-process ol {
     display: grid;
-    gap: 7px;
+    gap: var(--space-2);
     list-style: none;
 }
 
@@ -1571,7 +1564,7 @@ body.ada-modal {
     display: grid;
     grid-template-columns: 17px minmax(0, 1fr);
     align-items: start;
-    gap: 7px;
+    gap: var(--space-2);
 }
 
 .summary-process li > span {
@@ -1580,30 +1573,30 @@ body.ada-modal {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #e7eee4;
-    color: #405642;
-    font-size: 10px;
+    background: var(--color-primary-100);
+    color: var(--color-primary-900);
+    font-size: var(--fs-xs);
     font-weight: 700;
 }
 
 .summary-process p {
-    color: #576357;
-    font-size: 11px;
-    line-height: 1.45;
+    color: var(--color-primary-700);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .persetujuan {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    margin: 11px 0 9px;
-    padding: 9px;
-    border: 1px solid #e1dfd7;
-    border-radius: 7px;
-    background: #fff;
-    color: #566256;
-    font-size: 11px;
-    line-height: 1.45;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-primary-700);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
     cursor: pointer;
 }
 
@@ -1611,85 +1604,85 @@ body.ada-modal {
     flex: 0 0 13px;
     width: 13px;
     height: 13px;
-    margin: 1px 0 0;
-    accent-color: #4f6350;
+    margin: var(--space-1) 0 0;
+    accent-color: var(--color-primary-700);
 }
 
 .persetujuan.perlu {
-    border-color: #a94737;
-    background: #fff8f6;
+    border-color: var(--status-danger-fg);
+    background: var(--color-bg);
 }
 
 .checkout-checklist {
     display: grid;
-    gap: 5px;
-    margin: 8px 0 11px;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 var(--space-3);
     list-style: none;
 }
 
 .checkout-checklist li {
     position: relative;
-    padding-left: 14px;
-    color: #9b7236;
-    font-size: 11px;
-    line-height: 1.4;
+    padding-left: var(--space-3);
+    color: var(--color-price);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
 }
 
 .checkout-checklist li::before {
     position: absolute;
     left: 0;
     content: "○";
-    color: #c58c38;
+    color: var(--color-price);
     font-weight: 700;
 }
 
 .checkout-checklist li.complete {
-    color: #4f6350;
+    color: var(--color-primary-700);
 }
 
 .checkout-checklist li.complete::before {
     content: "✓";
-    color: #4f8a58;
+    color: var(--color-primary-600);
 }
 
 .checkout-summary .tombol-besar {
     width: 100%;
     max-width: none;
     min-height: 38px;
-    padding: 9px 12px;
-    border-radius: 6px;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
 }
 
 .checkout-summary .tombol-besar:disabled {
-    background: #aab3a9;
+    background: var(--color-primary-400);
     opacity: 1;
     cursor: not-allowed;
 }
 
 .summary-footnote {
     display: block;
-    margin-top: 7px;
-    color: #788276;
-    font-size: 10px;
-    line-height: 1.4;
+    margin-top: var(--space-2);
+    color: var(--color-primary-600);
+    font-size: var(--fs-xs);
+    line-height: var(--lh-base);
     text-align: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .isi {
         max-width: 760px;
     }
 
     .checkout-layout {
         grid-template-columns: minmax(0, 1fr) 270px;
-        gap: 12px;
+        gap: var(--space-3);
     }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
     .isi {
-        padding: 14px 0 28px;
+        padding: var(--space-3) 0 var(--space-5);
     }
 
     .checkout-layout {
@@ -1706,16 +1699,16 @@ body.ada-modal {
     }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
     .checkout-layout .kartu,
     .checkout-summary {
-        padding: 13px;
+        padding: var(--space-3);
     }
 
     .opsi {
         grid-template-columns: 13px 25px minmax(0, 1fr) auto;
-        gap: 6px;
-        padding: 6px;
+        gap: var(--space-1);
+        padding: var(--space-1);
     }
 
     .courier-logo {

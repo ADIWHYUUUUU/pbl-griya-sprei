@@ -4,50 +4,50 @@
 
 /* 1. HERO */
 .about-hero {
-  background: var(--bg);
+  background: var(--color-bg);
 }
 .about-hero__inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
-  gap: 60px;
+  gap: var(--space-8);
   align-items: center;
-  padding-top: 56px;
-  padding-bottom: 56px;
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
 }
 .about-eyebrow {
   display: inline-block;
-  margin-bottom: 12px;
-  font-size: 12px;
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--green-dark);
+  color: var(--color-primary-700);
 }
 .about-hero__title {
   max-width: 560px;
-  font-size: 40px;
+  font-size: var(--fs-h1);
   font-weight: 600;
-  line-height: 1.12;
+  line-height: var(--lh-tight);
   letter-spacing: -0.03em;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 .about-hero__desc {
   max-width: 520px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--muted);
-  margin-bottom: 28px;
+  font-size: var(--fs-md);
+  line-height: var(--lh-relaxed);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-5);
 }
 .btn--lg {
   height: 44px;
-  padding: 0 24px;
-  font-size: 14px;
+  padding: 0 var(--space-5);
+  font-size: var(--fs-base);
 }
 .about-hero__image {
   height: 320px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: #dfe5da;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-border);
   overflow: hidden;
 }
 .about-hero__image img {
@@ -59,88 +59,88 @@
 
 /* 2. SECTION UMUM */
 .about-section {
-  margin: 56px 0;
+  margin: var(--space-7) 0;
 }
 .about-title {
-  font-size: 22px;
+  font-size: var(--fs-h3);
   font-weight: 600;
   letter-spacing: -0.02em;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .about-subtitle {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 20px;
+  font-size: var(--fs-base);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-4);
 }
 .about-text {
   max-width: 620px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--muted);
+  font-size: var(--fs-base);
+  line-height: var(--lh-relaxed);
+  color: var(--color-text-muted);
 }
 .about-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 .about-card h3 {
-  font-size: 15px;
+  font-size: var(--fs-base);
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .about-card p {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+  color: var(--color-text-muted);
 }
 
 /* 3. CERITA KAMI */
 .about-story {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-  gap: 40px;
+  gap: var(--space-6);
   align-items: start;
 }
 .about-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px 24px;
+  gap: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
 }
 .about-stat strong {
-  font-size: 28px;
+  font-size: var(--fs-h2);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 .about-stat span {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
 }
 
 /* 4. YANG KAMI PEGANG */
 .about-values {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 /* 4b. KAMI MELAYANI */
 .about-services {
   list-style: none;
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .about-services li {
   position: relative;
-  padding-left: 28px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--muted);
+  padding-left: var(--space-5);
+  font-size: var(--fs-base);
+  line-height: var(--lh-relaxed);
+  color: var(--color-text-muted);
 }
 .about-services li::before {
   content: "✓";
@@ -150,11 +150,11 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #e6ebe2;
-  color: var(--green-dark);
-  font-size: 12px;
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+  font-size: var(--fs-xs);
   font-weight: 700;
-  line-height: 20px;
+  line-height: var(--lh-relaxed);
   text-align: center;
 }
 
@@ -162,39 +162,39 @@
 .about-visit {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-4);
 }
 .about-visit__info {
-  padding: 24px;
+  padding: var(--space-5);
 }
 .about-visit__info .about-title {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 .about-visit__info dt {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  margin-top: 14px;
+  margin-top: var(--space-3);
 }
 .about-visit__info dt:first-child {
   margin-top: 0;
 }
 .about-visit__info dd {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+  color: var(--color-text-muted);
 }
 .about-visit__info dd a {
-  color: var(--green-dark);
+  color: var(--color-primary-700);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .about-visit__map {
   min-height: 300px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  background: #dfe5da;
+  background: var(--color-border);
 }
 .about-visit__map iframe {
   display: block;
@@ -209,30 +209,30 @@
    ========================================= */
 
 /* ---------- TABLET (<= 900px) ---------- */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .about-hero__inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding-top: 36px;
-    padding-bottom: 40px;
+    gap: var(--space-5);
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-6);
   }
   .about-hero__title {
-    font-size: 30px;
+    font-size: var(--fs-h1);
   }
   .about-hero__desc {
-    font-size: 15px;
-    margin-bottom: 22px;
+    font-size: var(--fs-base);
+    margin-bottom: var(--space-5);
   }
   .about-hero__image {
     height: 240px;
   }
 
   .about-section {
-    margin: 40px 0;
+    margin: var(--space-6) 0;
   }
   .about-story {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--space-4);
   }
   .about-values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -245,11 +245,11 @@
 /* ---------- HP (<= 480px) ---------- */
 @media (max-width: 480px) {
   .about-hero__title {
-    font-size: 24px;
-    line-height: 1.2;
+    font-size: var(--fs-h2);
+    line-height: var(--lh-tight);
   }
   .about-hero__desc {
-    font-size: 13.5px;
+    font-size: var(--fs-sm);
   }
   .btn--lg {
     width: 100%;
@@ -257,21 +257,21 @@
   }
   .about-hero__image {
     height: 180px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
 
   .about-section {
-    margin: 32px 0;
+    margin: var(--space-6) 0;
   }
   .about-title {
-    font-size: 18px;
+    font-size: var(--fs-h4);
   }
   .about-values {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: var(--space-2);
   }
   .about-card {
-    padding: 16px;
+    padding: var(--space-4);
   }
   .about-visit__map,
   .about-visit__map iframe {
