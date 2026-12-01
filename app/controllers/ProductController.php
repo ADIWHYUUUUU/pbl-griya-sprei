@@ -115,9 +115,8 @@ class ProductController
         $isPillowBolster = $kategori === 'SARUNG_BANTAL_GULING';
         $coverSizes = $this->readStandardCoverSizes($isPillowBolster);
         if ($isPillowBolster) {
-            // Existing catalog and order code still reads the shared dimensions.
-            $panjang = $coverSizes['panjang_sarung_bantal_standar'];
-            $lebar = $coverSizes['lebar_sarung_bantal_standar'];
+            $panjang = null;
+            $lebar = null;
         }
         $tinggi = $isPillowBolster
             ? null
@@ -142,8 +141,7 @@ class ProductController
             strlen($nama) > 150 ||
             !in_array($kategori, ['SPREI', 'BED_COVER', 'SARUNG_BANTAL_GULING'], true) ||
             !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
-            $panjang === false || $panjang <= 0 ||
-            $lebar === false || $lebar <= 0 ||
+            (!$isPillowBolster && ($panjang === false || $panjang <= 0 || $lebar === false || $lebar <= 0)) ||
             in_array(false, $coverSizes, true) ||
             (!$isPillowBolster && ($tinggi === false || $tinggi <= 0)) ||
             $harga === false || !is_finite($harga) || $harga <= 0 ||
@@ -296,9 +294,8 @@ class ProductController
         $isPillowBolster = $kategori === 'SARUNG_BANTAL_GULING';
         $coverSizes = $this->readStandardCoverSizes($isPillowBolster);
         if ($isPillowBolster) {
-            // Existing catalog and order code still reads the shared dimensions.
-            $panjang = $coverSizes['panjang_sarung_bantal_standar'];
-            $lebar = $coverSizes['lebar_sarung_bantal_standar'];
+            $panjang = null;
+            $lebar = null;
         }
         $tinggi = $isPillowBolster
             ? null
@@ -330,8 +327,7 @@ class ProductController
             strlen($nama) > 150 ||
             !in_array($kategori, ['SPREI', 'BED_COVER', 'SARUNG_BANTAL_GULING'], true) ||
             !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
-            $panjang === false || $panjang <= 0 ||
-            $lebar === false || $lebar <= 0 ||
+            (!$isPillowBolster && ($panjang === false || $panjang <= 0 || $lebar === false || $lebar <= 0)) ||
             in_array(false, $coverSizes, true) ||
             (!$isPillowBolster && ($tinggi === false || $tinggi <= 0)) ||
             $harga === false || !is_finite($harga) || $harga <= 0 ||

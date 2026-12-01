@@ -142,8 +142,8 @@ class OrderController
             }
 
             $dimensions = [
-                'panjang' => (int) $product['panjang_standar'],
-                'lebar' => (int) $product['lebar_standar'],
+                'panjang' => (int) ($product['panjang_standar'] ?? $product['panjang_sarung_bantal_standar']),
+                'lebar' => (int) ($product['lebar_standar'] ?? $product['lebar_sarung_bantal_standar']),
                 'tinggi' => $isPillowBolster ? null : (int) $product['tinggi_standar'],
             ];
             $fabric = is_string($item['jenis_kain'] ?? null)
@@ -338,8 +338,8 @@ class OrderController
         }
 
         $dimensions = [
-            'length' => (int) $product['panjang_standar'],
-            'width' => (int) $product['lebar_standar'],
+            'length' => (int) ($product['panjang_standar'] ?? $product['panjang_sarung_bantal_standar']),
+            'width' => (int) ($product['lebar_standar'] ?? $product['lebar_sarung_bantal_standar']),
             'height' => $isPillowBolster ? null : (int) $product['tinggi_standar'],
         ];
         $fabric = (string) ($product['jenis_kain'] ?? '');
@@ -510,10 +510,10 @@ class OrderController
             $keepStandardSize = ($cart[$itemId]['mode'] ?? 'standard') === 'standard';
             $dimensions = [
                 'panjang' => (int) ($isPillowBolster
-                    ? $product['panjang_standar']
+                    ? ($product['panjang_standar'] ?? $product['panjang_sarung_bantal_standar'])
                     : ($keepStandardSize ? ($cart[$itemId]['panjang'] ?? $product['panjang_standar']) : $product['panjang_standar'])),
                 'lebar' => (int) ($isPillowBolster
-                    ? $product['lebar_standar']
+                    ? ($product['lebar_standar'] ?? $product['lebar_sarung_bantal_standar'])
                     : ($keepStandardSize ? ($cart[$itemId]['lebar'] ?? $product['lebar_standar']) : $product['lebar_standar'])),
                 'tinggi' => $isPillowBolster
                     ? null
