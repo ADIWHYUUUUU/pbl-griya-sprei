@@ -19,6 +19,8 @@ const submitButton = form.querySelector('button[type="submit"]');
 
 const rememberBox = document.getElementById("remember");
 let isSubmitting = false;
+const blockedEmails = new Map();
+let blockTimer;
 
 rememberBox.addEventListener("change", () => {
   if (!rememberBox.checked) {
@@ -26,7 +28,6 @@ rememberBox.addEventListener("change", () => {
   }
 });
 
-const MIN_PASSWORD = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function showLoginMessage(message) {
@@ -50,6 +51,39 @@ function clearLoginMessage() {
   loginMessage.hidden = true;
 }
 
+function updateLoginBlock() {
+  const email = emailInput.value.trim().toLowerCase();
+  const blockedUntil = blockedEmails.get(email) || 0;
+  const secondsLeft = Math.ceil((blockedUntil - Date.now()) / 1000);
+
+  clearTimeout(blockTimer);
+  submitButton.disabled = isSubmitting || secondsLeft > 0;
+
+  if (secondsLeft <= 0) {
+    blockedEmails.delete(email);
+    if (loginMessage.querySelector('[role="timer"]')) {
+      clearLoginMessage();
+    }
+    return;
+  }
+
+  let countdown = loginMessage.querySelector('[role="timer"]');
+  if (!countdown) {
+    showLoginMessage("Login diblokir sementara setelah 5 kali percobaan gagal. Coba lagi dalam ");
+    countdown = document.createElement("span");
+    countdown.setAttribute("role", "timer");
+    loginMessage.append(countdown);
+  }
+
+  const minutes = Math.floor(secondsLeft / 60);
+  const seconds = secondsLeft % 60;
+  const remaining = minutes === 0 ? `${seconds} detik` : `${minutes} menit`;
+  countdown.textContent = minutes > 0 && seconds > 0
+    ? `${remaining} ${seconds} detik.`
+    : `${remaining}.`;
+  blockTimer = setTimeout(updateLoginBlock, 1000);
+}
+
 /* =========================================
    2. VALIDASI
    ========================================= */
@@ -63,7 +97,7 @@ function validateEmail() {
 }
 
 function validatePassword() {
-  const valid = passwordInput.value.length >= MIN_PASSWORD;
+  const valid = passwordInput.value !== "";
 
   passwordField.classList.toggle("field--error", !valid);
   passwordHint.hidden = valid;
@@ -78,6 +112,7 @@ function validatePassword() {
 // Tombol hapus email
 emailInput.addEventListener("input", () => {
   clearLoginMessage();
+  updateLoginBlock();
   clearEmailBtn.hidden = emailInput.value === "";
 
   if (emailField.classList.contains("field--error")) {
@@ -87,7 +122,7 @@ emailInput.addEventListener("input", () => {
 
 clearEmailBtn.addEventListener("click", () => {
   emailInput.value = "";
-  clearEmailBtn.hidden = true;
+  emailInput.dispatchEvent(new Event("input"));
 
   emailInput.focus();
 });
@@ -107,7 +142,9 @@ toggleBtn.addEventListener("click", () => {
 });
 
 passwordInput.addEventListener("input", () => {
-  clearLoginMessage();
+  if (!loginMessage.querySelector('[role="timer"]')) {
+    clearLoginMessage();
+  }
 
   if (passwordField.classList.contains("field--error")) {
     validatePassword();
@@ -126,7 +163,8 @@ emailInput.addEventListener("blur", () => {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (isSubmitting) {
+  updateLoginBlock();
+  if (submitButton.disabled) {
     return;
   }
 
@@ -158,9 +196,13 @@ form.addEventListener("submit", async (e) => {
 
     // Login gagal
     if (!result.success) {
-      showLoginMessage(result.message || "Email atau kata sandi salah.");
       isSubmitting = false;
-      submitButton.disabled = false;
+      if (response.status === 429 && Number.isInteger(result.retry_after) && result.retry_after > 0) {
+        blockedEmails.set(email.toLowerCase(), Date.now() + result.retry_after * 1000);
+      } else {
+        showLoginMessage(result.message || "Email atau kata sandi salah.");
+      }
+      updateLoginBlock();
       return;
     }
 
@@ -178,7 +220,7 @@ form.addEventListener("submit", async (e) => {
 
     showLoginMessage("Terjadi kesalahan saat login. Silakan coba lagi.");
     isSubmitting = false;
-    submitButton.disabled = false;
+    updateLoginBlock();
   }
 });
 

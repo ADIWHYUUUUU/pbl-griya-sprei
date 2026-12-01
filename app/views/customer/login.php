@@ -85,7 +85,7 @@ unset($_SESSION['login_return_url']);
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 11v5m0-8v.01" />
                     </svg>
-                    <span>Kata sandi minimal 8 karakter</span>
+                    <span>Kata sandi wajib diisi</span>
                 </p>
             </div>
 
