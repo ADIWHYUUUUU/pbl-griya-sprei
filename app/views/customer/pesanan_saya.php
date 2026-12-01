@@ -56,9 +56,10 @@ $orderStatusLabels = [
 ];
 $requestedStatus = $_GET['status'] ?? '';
 $statusFilter = is_string($requestedStatus) && isset($orderStatusLabels[$requestedStatus]) ? $requestedStatus : '';
-if ($statusFilter !== '') {
-    $orders = array_values(array_filter($orders, static fn (array $order): bool => $order['status_pesanan'] === $statusFilter));
-}
+$hasMatchingOrders = $statusFilter === ''
+    ? $orders !== []
+    : in_array($statusFilter, array_column($orders, 'status_pesanan'), true);
+$hasFilters = $cari !== '' || $statusFilter !== '';
 $statusFilters = ['' => 'Semua'] + array_map(static fn (array $status): string => $status[0], $orderStatusLabels);
 $statusFilters['MENUNGGU_VERIFIKASI'] = 'Menunggu Verifikasi';
 $shippingLabels = [
@@ -123,9 +124,7 @@ unset($order);
 
             <form method="get" action="/" class="kotak-cari kartu" role="search">
                 <input type="hidden" name="page" value="customer-orders">
-                <?php if ($statusFilter !== ''): ?>
-                    <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
-                <?php endif; ?>
+                <input type="hidden" name="status" id="statusPesanan" value="<?= e($statusFilter) ?>"<?= $statusFilter === '' ? ' disabled' : '' ?>>
                 <label class="sr-only" for="cariPesanan">Cari nomor invoice atau nama produk</label>
                 <input id="cariPesanan" type="search" name="cari" placeholder="Cari nomor invoice atau nama produk..." value="<?= e($cari) ?>">
                 <button type="submit" class="tombol">Cari</button>
@@ -134,21 +133,15 @@ unset($order);
             <nav class="filter-pesanan" aria-label="Filter status pesanan">
                 <?php foreach ($statusFilters as $status => $label): ?>
                     <?php $filterQuery = array_filter(['page' => 'customer-orders', 'status' => $status, 'cari' => $cari], static fn (string $value): bool => $value !== ''); ?>
-                    <a class="filter-pesanan-chip" href="/?<?= e(http_build_query($filterQuery)) ?>" <?= $status === $statusFilter ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+                    <a class="filter-pesanan-chip" data-status-filter="<?= e($status) ?>" href="/?<?= e(http_build_query($filterQuery)) ?>" <?= $status === $statusFilter ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
                 <?php endforeach; ?>
             </nav>
 
-            <?php if ($orders === []): ?>
-                <?php $hasFilters = $cari !== '' || $statusFilter !== ''; ?>
-                <div class="kartu kosong">
-                    <p><?= $hasFilters ? 'Pesanan tidak ditemukan.' : 'Anda belum memiliki pesanan.' ?></p>
-                    <?php if ($hasFilters): ?>
-                        <a href="/?page=customer-orders" class="tombol">Tampilkan Semua</a>
-                    <?php else: ?>
-                        <a href="/?page=customer-catalog" class="tombol">Mulai Belanja</a>
-                    <?php endif; ?>
-                </div>
-            <?php endif; ?>
+            <div class="kartu kosong" id="pesananKosong"<?= $hasMatchingOrders ? ' hidden' : '' ?>>
+                <p id="pesananKosongMessage"><?= $hasFilters ? 'Pesanan tidak ditemukan.' : 'Anda belum memiliki pesanan.' ?></p>
+                <a href="/?page=customer-orders" class="tombol" id="resetStatusPesanan"<?= $hasFilters ? '' : ' hidden' ?>>Tampilkan Semua</a>
+                <a href="/?page=customer-catalog" class="tombol" id="mulaiBelanja"<?= $hasFilters ? ' hidden' : '' ?>>Mulai Belanja</a>
+            </div>
 
             <?php foreach ($orders as $order): ?>
                 <?php
@@ -183,7 +176,7 @@ unset($order);
                     default => ['Belum Dikirim', 'netral'],
                 };
                 ?>
-                <article class="kartu pesanan" data-pesanan-card>
+                <article class="kartu pesanan" data-pesanan-card="<?= e($order['status_pesanan']) ?>"<?= $statusFilter !== '' && $order['status_pesanan'] !== $statusFilter ? ' hidden' : '' ?>>
                     <div class="pesanan-kepala">
                         <div class="info-waktu">
                             <b>[<?= e($order['kode']) ?>]</b>

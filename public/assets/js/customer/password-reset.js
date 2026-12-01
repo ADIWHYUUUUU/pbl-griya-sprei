@@ -19,13 +19,13 @@ async function submitResetForm(form) {
     const result = await response.json();
     if (result.redirect) {
       window.location.href = result.redirect;
-      return result.success === true;
+      return result;
     }
     showResetMessage(result.message || "Permintaan gagal diproses.", result.success === true);
-    return result.success === true;
+    return result;
   } catch {
     showResetMessage("Terjadi kesalahan. Silakan coba lagi.");
-    return false;
+    return null;
   } finally {
     if (button) button.disabled = false;
   }
@@ -42,25 +42,26 @@ const resendForm = document.getElementById("resendCodeForm");
 const resendButton = document.getElementById("resendCodeButton");
 if (resendForm && resendButton) {
   let timer;
-  const startCountdown = () => {
-    let remaining = 60;
-    resendButton.disabled = true;
-    resendButton.textContent = `Kirim ulang kode (${remaining})`;
-    clearInterval(timer);
-    timer = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        clearInterval(timer);
-        resendButton.textContent = "Kirim ulang kode";
-        resendButton.disabled = false;
-      } else {
-        resendButton.textContent = `Kirim ulang kode (${remaining})`;
-      }
-    }, 1000);
+  const startCountdown = (seconds) => {
+    const deadline = Date.now() + seconds * 1000;
+    clearTimeout(timer);
+
+    function updateCountdown() {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      resendButton.disabled = remaining > 0;
+      resendButton.textContent = remaining > 0
+        ? `Kirim ulang kode (${remaining} detik)`
+        : "Kirim ulang kode";
+      if (remaining > 0) timer = setTimeout(updateCountdown, 1000);
+    }
+
+    updateCountdown();
   };
-  startCountdown();
+  startCountdown(Number(resendButton.dataset.retryAfter));
   resendForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!resendButton.disabled && await submitResetForm(resendForm)) startCountdown();
+    if (resendButton.disabled) return;
+    const result = await submitResetForm(resendForm);
+    if (result?.success) startCountdown(result.retry_after);
   });
 }

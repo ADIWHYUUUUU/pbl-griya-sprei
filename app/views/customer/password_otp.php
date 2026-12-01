@@ -1,4 +1,7 @@
-<?php $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+<?php
+$csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8');
+$resendSeconds = max(0, (int) ($_SESSION['password_reset_resend_at'] ?? 0) - time());
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -24,7 +27,7 @@
         </form>
         <form id="resendCodeForm" action="/?action=<?= $passwordResetPrefix ?>-password-reset-resend" method="post">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-            <button type="submit" class="btn-home" id="resendCodeButton">Kirim ulang kode</button>
+            <button type="submit" class="btn-home" id="resendCodeButton" data-retry-after="<?= $resendSeconds ?>"<?= $resendSeconds > 0 ? ' disabled' : '' ?>>Kirim ulang kode<?= $resendSeconds > 0 ? " ({$resendSeconds} detik)" : '' ?></button>
         </form>
         <a class="reset-back" href="/?page=<?= $passwordResetPrefix ?>-password-forgot">Gunakan email lain</a>
     </main>

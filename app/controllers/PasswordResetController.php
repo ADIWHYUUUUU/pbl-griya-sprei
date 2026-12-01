@@ -30,6 +30,7 @@ class PasswordResetController
         $userId = $this->service->requestCode($email, $this->ip(), $flow);
         $_SESSION['password_reset_user_id'] = $userId;
         $_SESSION['password_reset_flow'] = $flow;
+        $this->startResendCooldown();
         unset($_SESSION['password_reset_grant']);
         $this->respond([
             'success' => true,
@@ -49,7 +50,12 @@ class PasswordResetController
             $this->ip(),
             $_SESSION['password_reset_flow']
         );
-        $this->respond(['success' => true, 'message' => 'Jika email terdaftar, kode verifikasi akan dikirim.']);
+        $this->startResendCooldown();
+        $this->respond([
+            'success' => true,
+            'message' => 'Jika email terdaftar, kode verifikasi akan dikirim.',
+            'retry_after' => PasswordResetService::RESEND_COOLDOWN_SECONDS,
+        ]);
     }
 
     public function verifyCode()
@@ -151,7 +157,12 @@ class PasswordResetController
 
     private function clearFlow()
     {
-        unset($_SESSION['password_reset_user_id'], $_SESSION['password_reset_flow'], $_SESSION['password_reset_grant']);
+        unset($_SESSION['password_reset_user_id'], $_SESSION['password_reset_flow'], $_SESSION['password_reset_grant'], $_SESSION['password_reset_resend_at']);
+    }
+
+    private function startResendCooldown(): void
+    {
+        $_SESSION['password_reset_resend_at'] = time() + PasswordResetService::RESEND_COOLDOWN_SECONDS;
     }
 
     private function respond($data, $status = 200)

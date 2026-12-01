@@ -2,6 +2,8 @@
 
 class PasswordResetService
 {
+    public const RESEND_COOLDOWN_SECONDS = 60;
+
     private $pdo;
     private $role;
     private $secret;
@@ -219,7 +221,7 @@ class PasswordResetService
                         password_reset_request_window_started_at AS window_started,
                         password_reset_request_window_started_at > CURRENT_TIMESTAMP - INTERVAL \'1 hour\' AS request_window_active,
                         password_reset_last_sent_at > CURRENT_TIMESTAMP - INTERVAL \'10 minutes\' AS code_recent,
-                        password_reset_last_sent_at > CURRENT_TIMESTAMP - INTERVAL \'60 seconds\' AS cooling
+                        password_reset_last_sent_at > CURRENT_TIMESTAMP - INTERVAL \'' . self::RESEND_COOLDOWN_SECONDS . ' seconds\' AS cooling
                  FROM public.password_reset_state WHERE id_user = :id_user FOR UPDATE'
             );
             $stmt->execute([':id_user' => $userId]);

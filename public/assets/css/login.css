@@ -234,8 +234,9 @@ button { cursor: pointer; }
   font-weight: var(--fw-semibold);
   transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
-.btn-home:hover { background: var(--color-bg); }
-.btn-home:active { background: var(--color-primary-100); transform: translateY(1px); }
+.btn-home:not(:disabled):hover { background: var(--color-bg); }
+.btn-home:not(:disabled):active { background: var(--color-primary-100); transform: translateY(1px); }
+.btn-home:disabled { opacity: .6; cursor: default; }
 
 .register {
   margin-top: var(--space-5);
