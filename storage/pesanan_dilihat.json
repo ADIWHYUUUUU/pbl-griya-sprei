@@ -17,13 +17,11 @@
         "16": "DIPROSES|0||"
     },
     "14": {
-        "86": "DIBATALKAN|0||",
-        "89": "DIBATALKAN|0||",
-        "90": "DIBATALKAN|0||",
+        "98": "MENUNGGU_VERIFIKASI|0||",
+        "94": "MENUNGGU_VERIFIKASI|0||",
+        "93": "MENUNGGU_PEMBAYARAN|0||",
         "88": "DIBATALKAN|0||",
         "87": "DIBATALKAN|0||",
-        "84": "DIBATALKAN|0||",
-        "59": "DIBATALKAN|0||",
         "42": "DIBATALKAN|0||",
         "41": "DIBATALKAN|0||",
         "40": "DIBATALKAN|0||"
