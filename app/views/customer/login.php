@@ -110,6 +110,7 @@ unset($_SESSION['login_return_url']);
         <p class="register">Belum memiliki akun? <a href="/?page=customer-register">Daftar Sekarang</a></p>
     </main>
 
+    <script src="/assets/js/login-block.js"></script>
     <script src="/assets/js/customer/login.js"></script>
 </body>
 

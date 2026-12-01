@@ -67,6 +67,7 @@ $loginMessage = $resetMessage ?: ($needsAdminSession ? 'Masuk kembali sebagai ad
     <p class="register">Belum punya akun admin? <a href="/?page=admin-register">Daftar akun</a></p>
 </main>
 <script src="/assets/js/logout.js" defer></script>
+<script src="/assets/js/login-block.js"></script>
 <script src="/assets/js/admin/login.js"></script>
 </body>
 </html>

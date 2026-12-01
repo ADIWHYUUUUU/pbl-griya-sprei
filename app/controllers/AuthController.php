@@ -2,9 +2,9 @@
 
 class AuthController
 {
-    private const CUSTOMER_LOGIN_MAX_ATTEMPTS = 5;
-    private const CUSTOMER_LOGIN_WINDOW_SECONDS = 900;
-    private const CUSTOMER_LOGIN_BLOCK_SECONDS = 300;
+    private const LOGIN_MAX_ATTEMPTS = 5;
+    private const LOGIN_WINDOW_SECONDS = 900;
+    private const LOGIN_BLOCK_SECONDS = 300;
 
     private $model;
     private $admin;
@@ -51,21 +51,14 @@ class AuthController
         }
 
         global $pdo;
-        [$user, $retryAfter] = $this->checkCustomerLogin($email, $password);
+        [$user, $retryAfter] = $this->checkLoginAttempts('customer', $email, function () use ($email, $password) {
+            $user = $this->model->findByEmail($email);
+            return $user && $user['role'] === 'CUSTOMER' && password_verify($password, $user['password'])
+                ? $user
+                : null;
+        });
         if ($retryAfter > 0) {
-            http_response_code(429);
-            header('Retry-After: ' . $retryAfter);
-            $minutes = intdiv($retryAfter, 60);
-            $seconds = $retryAfter % 60;
-            $wait = $minutes > 0 ? "{$minutes} menit" : "{$seconds} detik";
-            if ($minutes > 0 && $seconds > 0) {
-                $wait .= " {$seconds} detik";
-            }
-            echo json_encode([
-                'success' => false,
-                'message' => "Login diblokir sementara karena terlalu banyak percobaan gagal. Coba lagi dalam {$wait}.",
-                'retry_after' => $retryAfter
-            ]);
+            $this->respondLoginBlocked($retryAfter);
             return;
         }
 
@@ -128,10 +121,27 @@ class AuthController
     }
 
 
-    private function checkCustomerLogin(string $email, string $password): array
+    private function respondLoginBlocked(int $retryAfter): void
+    {
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        $minutes = intdiv($retryAfter, 60);
+        $seconds = $retryAfter % 60;
+        $wait = $minutes > 0 ? "{$minutes} menit" : "{$seconds} detik";
+        if ($minutes > 0 && $seconds > 0) {
+            $wait .= " {$seconds} detik";
+        }
+        echo json_encode([
+            'success' => false,
+            'message' => "Login diblokir sementara karena terlalu banyak percobaan gagal. Coba lagi dalam {$wait}.",
+            'retry_after' => $retryAfter
+        ]);
+    }
+
+    private function checkLoginAttempts(string $role, string $email, callable $authenticate): array
     {
         $key = hash('sha256', strtolower($email));
-        $file = fopen(__DIR__ . "/../../storage/customer-login-{$key}.json", 'c+b');
+        $file = fopen(__DIR__ . "/../../storage/{$role}-login-{$key}.json", 'c+b');
         if ($file === false) {
             throw new RuntimeException('Penyimpanan percobaan login tidak tersedia.');
         }
@@ -148,20 +158,20 @@ class AuthController
             $state = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
             $attempts = (int) ($state['attempts'] ?? 0);
             $expiresAt = (int) ($state['expires_at'] ?? 0);
-            if ($attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS) {
+            if ($attempts >= self::LOGIN_MAX_ATTEMPTS) {
                 // Older files used the full login window as the block duration.
-                $blockedAt = (int) ($state['blocked_at'] ?? ($expiresAt - self::CUSTOMER_LOGIN_WINDOW_SECONDS));
-                $expiresAt = min($expiresAt, $blockedAt + self::CUSTOMER_LOGIN_BLOCK_SECONDS);
+                $blockedAt = (int) ($state['blocked_at'] ?? ($expiresAt - self::LOGIN_WINDOW_SECONDS));
+                $expiresAt = min($expiresAt, $blockedAt + self::LOGIN_BLOCK_SECONDS);
             }
             $secondsLeft = $expiresAt - time();
             $attempts = $secondsLeft > 0 ? $attempts : 0;
 
-            if ($attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS) {
+            if ($attempts >= self::LOGIN_MAX_ATTEMPTS) {
                 return [null, $secondsLeft];
             }
 
-            $user = $this->model->findByEmail($email);
-            if ($user && $user['role'] === 'CUSTOMER' && password_verify($password, $user['password'])) {
+            $user = $authenticate();
+            if ($user) {
                 if (!ftruncate($file, 0) || !fflush($file)) {
                     throw new RuntimeException('Percobaan login tidak dapat direset.');
                 }
@@ -169,12 +179,12 @@ class AuthController
             }
 
             $attempts++;
-            $blocked = $attempts >= self::CUSTOMER_LOGIN_MAX_ATTEMPTS;
+            $blocked = $attempts >= self::LOGIN_MAX_ATTEMPTS;
             if ($blocked) {
                 $blockedAt = time();
-                $expiresAt = $blockedAt + self::CUSTOMER_LOGIN_BLOCK_SECONDS;
+                $expiresAt = $blockedAt + self::LOGIN_BLOCK_SECONDS;
             } elseif ($attempts === 1) {
-                $expiresAt = time() + self::CUSTOMER_LOGIN_WINDOW_SECONDS;
+                $expiresAt = time() + self::LOGIN_WINDOW_SECONDS;
             }
             $state = ['attempts' => $attempts, 'expires_at' => $expiresAt];
             if ($blocked) {
@@ -185,7 +195,7 @@ class AuthController
                 || !ftruncate($file, strlen($updated)) || !fflush($file)) {
                 throw new RuntimeException('Percobaan login tidak dapat disimpan.');
             }
-            return [null, $blocked ? self::CUSTOMER_LOGIN_BLOCK_SECONDS : 0];
+            return [null, $blocked ? self::LOGIN_BLOCK_SECONDS : 0];
         } finally {
             fclose($file);
         }
@@ -195,21 +205,30 @@ class AuthController
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $email = trim($_POST['email'] ?? '');
+        $submittedEmail = $_POST['email'] ?? '';
+        $email = is_string($submittedEmail) ? trim($submittedEmail) : '';
         $password = $_POST['password'] ?? '';
-        if ($email === '' || $password === '') {
+        if ($email === '' || !is_string($password) || $password === '') {
             echo json_encode(['success' => false, 'message' => 'Email dan kata sandi wajib diisi.']);
             return;
         }
 
-        $isConfiguredAdmin = $email === $this->admin['email']
-            && password_verify($password, $this->admin['password_hash']);
-        $user = $isConfiguredAdmin ? false : $this->model->findByEmail($email);
-        $isRegisteredAdmin = $user
-            && $user['role'] === 'ADMIN'
-            && password_verify($password, $user['password']);
+        [$user, $retryAfter] = $this->checkLoginAttempts('admin', $email, function () use ($email, $password) {
+            if ($email === $this->admin['email'] && password_verify($password, $this->admin['password_hash'])) {
+                return ['nama' => 'Admin', 'email' => $email];
+            }
 
-        if (!$isConfiguredAdmin && !$isRegisteredAdmin) {
+            $user = $this->model->findByEmail($email);
+            return $user && $user['role'] === 'ADMIN' && password_verify($password, $user['password'])
+                ? $user
+                : null;
+        });
+
+        if ($retryAfter > 0) {
+            $this->respondLoginBlocked($retryAfter);
+            return;
+        }
+        if (!$user) {
             echo json_encode(['success' => false, 'message' => 'Email atau kata sandi admin salah.']);
             return;
         }
@@ -218,10 +237,10 @@ class AuthController
         $_SESSION = [];
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $_SESSION['login'] = true;
-        $_SESSION['nama'] = $isConfiguredAdmin ? 'Admin' : $user['nama'];
+        $_SESSION['nama'] = $user['nama'];
         $_SESSION['email'] = $email;
         $_SESSION['role'] = 'ADMIN';
-        if ($isRegisteredAdmin) {
+        if (isset($user['id_user'])) {
             $_SESSION['id_user'] = $user['id_user'];
         }
 
