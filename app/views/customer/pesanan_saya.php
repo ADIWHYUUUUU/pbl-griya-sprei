@@ -18,6 +18,7 @@ function rupiah($amount): string
 }
 
 require_once __DIR__ . '/../../helpers/order_display.php';
+require_once __DIR__ . '/../../helpers/product_pricing.php';
 
 $customerId = filter_var($_SESSION['id_user'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1],
@@ -201,11 +202,19 @@ unset($order);
                         <div class="info-produk">
                             <h3><?= e($order['nama_produk']) ?></h3>
                             <?php foreach ($order['produk'] as $product): ?>
+                                <?php $coverSizes = product_cover_size_labels($product); ?>
+                                <?php if ($coverSizes !== []): ?>
+                                    <?php foreach ($coverSizes as $label => $size): ?>
+                                        <p><small><?= e($label) ?>:</small> <?= e($size) ?></p>
+                                    <?php endforeach; ?>
+                                    <p><?= (int) $product['jumlah'] ?> set</p>
+                                <?php else: ?>
                                 <p>
                                     <small><?= e($product['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar') ?>:</small>
                                     <?= (int) $product['panjang'] ?> × <?= (int) $product['lebar'] ?><?= $product['tinggi'] === null ? '' : ' × ' . (int) $product['tinggi'] ?> cm
                                     · <?= (int) $product['jumlah'] ?> pcs
                                 </p>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                             <?php if ($order['tambahan'] !== '-'): ?>
                                 <p><small>Kelengkapan:</small> <?= e($order['tambahan']) ?></p>

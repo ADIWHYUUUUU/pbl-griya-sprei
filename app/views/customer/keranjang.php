@@ -104,7 +104,7 @@ $items = array_reverse($items);
     <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Keranjang - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/base.css">
-    <link rel="stylesheet" href="/assets/css/customer/keranjang.css">
+    <link rel="stylesheet" href="/assets/css/customer/keranjang.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/keranjang.css') ?>">
 </head>
 <body>
     <?php require __DIR__ . '/../layouts/header.php'; ?>
@@ -161,6 +161,7 @@ $items = array_reverse($items);
                             $stock = (int) ($product['stok'] ?? 0);
                             $isPillowBolster = $product
                                 && product_is_pillow_bolster_category((string) $product['kategori_produk']);
+                            $coverSizes = $product ? product_standard_cover_sizes($product) : [];
                             $isCustom = !$isPillowBolster && ($item['mode'] ?? '') === 'custom';
                             $otherStandardQuantity = 0;
                             foreach ($cart as $otherId => $otherItem) {
@@ -258,6 +259,11 @@ $items = array_reverse($items);
 
                                                         <fieldset class="edit-cart__section">
                                                             <legend><?= $isPillowBolster ? 'Ukuran produk' : 'Dimensi kasur' ?></legend>
+                                                            <?php if ($coverSizes !== []): ?>
+                                                                <?php foreach ($coverSizes as $label => $size): ?>
+                                                                    <p><?= aman($label) ?> <strong><?= aman($size) ?></strong></p>
+                                                                <?php endforeach; ?>
+                                                            <?php else: ?>
                                                             <div class="edit-cart__dimensions">
                                                                 <label class="edit-cart__field">Panjang
                                                                     <span class="edit-cart__input-wrap"><input type="number" name="panjang" min="1" step="1" value="<?= $itemLength ?>" data-standard="<?= aman($product['panjang_standar']) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
@@ -271,6 +277,7 @@ $items = array_reverse($items);
                                                                     </label>
                                                                 <?php endif; ?>
                                                             </div>
+                                                            <?php endif; ?>
                                                             <p class="edit-cart__hint" data-edit-dimension-hint>Dimensi standar produk. Ukuran standar tidak dapat diubah.</p>
                                                         </fieldset>
 
@@ -310,20 +317,22 @@ $items = array_reverse($items);
                                                 </form>
                                             </dialog>
                                         <?php endif; ?>
-                                        <form action="/?action=customer-cart-remove" method="POST" onsubmit="return confirm('Hapus produk ini dari keranjang?')">
-                                            <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
-                                            <input type="hidden" name="item_id" value="<?= aman($entry['id']) ?>">
-                                            <button type="submit" class="tombol-aksi tombol-aksi--hapus">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                                                </svg>
-                                                Hapus
-                                            </button>
-                                        </form>
+                                        <button type="button" class="tombol-aksi tombol-aksi--hapus" aria-haspopup="dialog" data-remove-cart-item="<?= aman($entry['id']) ?>" data-product-name="<?= aman($entry['name']) ?>">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                                            </svg>
+                                            Hapus
+                                        </button>
                                     </div>
 
                                     <dl class="spesifikasi">
-                                        <div><dt>Ukuran (<?= $isPillowBolster ? 'P × L' : 'P × L × T' ?>)</dt><dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?><?= $isPillowBolster ? '' : ' × ' . aman(formatUkuran($itemHeight)) ?> cm</strong></dd></div>
+                                        <?php if ($coverSizes !== []): ?>
+                                            <?php foreach ($coverSizes as $label => $size): ?>
+                                                <div><dt><?= aman($label) ?></dt><dd><strong><?= aman($size) ?></strong></dd></div>
+                                            <?php endforeach; ?>
+                                        <?php else: ?>
+                                            <div><dt>Ukuran (<?= $isPillowBolster ? 'P × L' : 'P × L × T' ?>)</dt><dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?><?= $isPillowBolster ? '' : ' × ' . aman(formatUkuran($itemHeight)) ?> cm</strong></dd></div>
+                                        <?php endif; ?>
                                         <div><dt>Harga satuan</dt><dd><strong><?= $isCustom ? 'Dikonfirmasi Admin' : 'Rp ' . number_format($itemPrice, 0, ',', '.') ?></strong></dd></div>
                                         <div><dt>Tambahan</dt><dd><strong><?= aman($extras === [] ? 'Tanpa tambahan' : implode(' + ', $extras)) ?></strong></dd></div>
                                         <div class="penuh"><dt>Catatan</dt><dd><?= aman(trim($itemNote) ?: 'Tidak ada catatan') ?></dd></div>
@@ -381,7 +390,20 @@ $items = array_reverse($items);
         </div>
     </main>
 
+    <dialog id="removeCartDialog" class="edit-cart__dialog remove-cart-dialog" role="alertdialog" aria-labelledby="removeCartTitle" aria-describedby="removeCartDescription">
+        <form action="/?action=customer-cart-remove" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
+            <input type="hidden" name="item_id" id="removeCartItem">
+            <h2 id="removeCartTitle">Hapus produk dari keranjang?</h2>
+            <p id="removeCartDescription"><strong id="removeCartName"></strong> akan dihapus dari keranjang.</p>
+            <div class="remove-cart-dialog__actions">
+                <button type="button" class="tombol-aksi" id="cancelRemoveCart" autofocus>Batal</button>
+                <button type="submit" class="tombol-aksi remove-cart-dialog__confirm">Hapus Produk</button>
+            </div>
+        </form>
+    </dialog>
+
     <?php require __DIR__ . '/../layouts/footer.php'; ?>
-    <script src="/assets/js/customer/keranjang.js"></script>
+    <script src="/assets/js/customer/keranjang.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/keranjang.js') ?>"></script>
 </body>
 </html>

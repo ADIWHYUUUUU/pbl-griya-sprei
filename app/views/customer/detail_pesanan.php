@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/PaymentModel.php';
 require_once __DIR__ . '/../../models/OrderModel.php';
 require_once __DIR__ . '/../../helpers/order_display.php';
+require_once __DIR__ . '/../../helpers/product_pricing.php';
 require_once __DIR__ . '/../../helpers/storage.php';
 
 $positiveInt = ['options' => ['min_range' => 1]];
@@ -192,11 +193,19 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
                         <?php endif; ?>
                         <div>
                             <strong><?= $escape($item['nama_produk']) ?></strong>
+                            <?php $coverSizes = product_cover_size_labels($item); ?>
+                            <?php if ($coverSizes !== []): ?>
+                                <?php foreach ($coverSizes as $label => $size): ?>
+                                    <p class="detail-muted"><?= $escape($label) ?> <?= $escape($size) ?></p>
+                                <?php endforeach; ?>
+                                <p class="detail-muted"><?= (int) $item['jumlah'] ?> set</p>
+                            <?php else: ?>
                             <p class="detail-muted">
                                 <?= $item['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar' ?>:
                                 <?= (int) $item['panjang'] ?> × <?= (int) $item['lebar'] ?><?= $item['tinggi'] === null ? '' : ' × ' . (int) $item['tinggi'] ?> cm
                                 · <?= (int) $item['jumlah'] ?> pcs
                             </p>
+                            <?php endif; ?>
                             <?php if ($item['tambah_sarban'] > 0): ?><p class="detail-muted">+ <?= (int) $item['tambah_sarban'] ?> sarung bantal</p><?php endif; ?>
                             <?php if ($item['tambah_sargul'] > 0): ?><p class="detail-muted">+ <?= (int) $item['tambah_sargul'] ?> sarung guling</p><?php endif; ?>
                             <?php if (!empty($item['catatan_pesanan'])): ?><p class="detail-muted">Catatan: <?= $escape($item['catatan_pesanan']) ?></p><?php endif; ?>

@@ -41,6 +41,8 @@ class PaymentModel
         $itemStatement = $this->pdo->prepare(
             'SELECT d.jumlah, COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
                     d.panjang, d.lebar, d.tinggi, d.tambah_sarban, d.tambah_sargul,
+                    d.panjang_sarung_bantal, d.lebar_sarung_bantal,
+                    d.panjang_sarung_guling, d.lebar_sarung_guling,
                     d.tipe_ukuran::text AS tipe_ukuran, d.catatan_pesanan,
                     produk.nama_produk, produk.gambar_produk
              FROM detail_pesanan d

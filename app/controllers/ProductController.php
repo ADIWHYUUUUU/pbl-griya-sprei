@@ -16,6 +16,25 @@ class ProductController
         $this->model = new ProductModel($pdo);
     }
 
+    private function readStandardCoverSizes(bool $isPillowBolster): array
+    {
+        $sizes = [];
+        foreach ([
+            'panjang_sarung_bantal_standar',
+            'lebar_sarung_bantal_standar',
+            'panjang_sarung_guling_standar',
+            'lebar_sarung_guling_standar',
+        ] as $field) {
+            $sizes[$field] = $isPillowBolster
+                ? filter_var($_POST[$field] ?? null, FILTER_VALIDATE_INT, [
+                    'options' => ['min_range' => 1, 'max_range' => 2147483647],
+                ])
+                : null;
+        }
+
+        return $sizes;
+    }
+
     private function authorizeAdminPost(bool $redirectOnFailure = false)
     {
         ensure_session_started();
@@ -94,6 +113,12 @@ class ProductController
         );
 
         $isPillowBolster = $kategori === 'SARUNG_BANTAL_GULING';
+        $coverSizes = $this->readStandardCoverSizes($isPillowBolster);
+        if ($isPillowBolster) {
+            // Existing catalog and order code still reads the shared dimensions.
+            $panjang = $coverSizes['panjang_sarung_bantal_standar'];
+            $lebar = $coverSizes['lebar_sarung_bantal_standar'];
+        }
         $tinggi = $isPillowBolster
             ? null
             : filter_var($_POST['tinggi_standar'] ?? null, FILTER_VALIDATE_INT);
@@ -119,6 +144,7 @@ class ProductController
             !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
             $panjang === false || $panjang <= 0 ||
             $lebar === false || $lebar <= 0 ||
+            in_array(false, $coverSizes, true) ||
             (!$isPillowBolster && ($tinggi === false || $tinggi <= 0)) ||
             $harga === false || !is_finite($harga) || $harga <= 0 ||
             $stok === false || $stok < 0
@@ -182,6 +208,7 @@ class ProductController
             'panjang_standar' => $panjang,
             'lebar_standar'   => $lebar,
             'tinggi_standar'  => $tinggi,
+            ...$coverSizes,
             'harga_dasar'     => $harga,
             'stok'            => $stok,
             'deskripsi'       => $deskripsi,
@@ -267,6 +294,12 @@ class ProductController
         );
 
         $isPillowBolster = $kategori === 'SARUNG_BANTAL_GULING';
+        $coverSizes = $this->readStandardCoverSizes($isPillowBolster);
+        if ($isPillowBolster) {
+            // Existing catalog and order code still reads the shared dimensions.
+            $panjang = $coverSizes['panjang_sarung_bantal_standar'];
+            $lebar = $coverSizes['lebar_sarung_bantal_standar'];
+        }
         $tinggi = $isPillowBolster
             ? null
             : filter_var($_POST['tinggi_standar'] ?? null, FILTER_VALIDATE_INT);
@@ -299,6 +332,7 @@ class ProductController
             !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
             $panjang === false || $panjang <= 0 ||
             $lebar === false || $lebar <= 0 ||
+            in_array(false, $coverSizes, true) ||
             (!$isPillowBolster && ($tinggi === false || $tinggi <= 0)) ||
             $harga === false || !is_finite($harga) || $harga <= 0 ||
             $stok === false || $stok < 0
@@ -378,6 +412,7 @@ class ProductController
             'panjang_standar' => $panjang,
             'lebar_standar'   => $lebar,
             'tinggi_standar'  => $tinggi,
+            ...$coverSizes,
             'harga_dasar'     => $harga,
             'stok'            => $stok,
             'deskripsi'       => $deskripsi,

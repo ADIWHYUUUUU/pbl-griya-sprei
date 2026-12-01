@@ -9,6 +9,7 @@ $escape = static function ($value): string {
 $product = is_array($product ?? null) ? $product : [];
 $category = product_normalize_category($product['kategori_produk'] ?? 'SPREI');
 $hasHeight = $category === 'SPREI';
+$isPillowBolster = $category === 'SARUNG_BANTAL_GULING';
 $photoUrl = $isEdit && !empty($product['gambar_produk']) ? product_image_url($product['gambar_produk']) : null;
 $title = $isEdit ? 'Edit Produk' : 'Tambah Katalog Produk';
 $assetUrl = static function (string $path): string {
@@ -66,7 +67,7 @@ $assetUrl = static function (string $path): string {
                     <fieldset class="product-categories" aria-label="Kategori">
                         <label><input type="radio" name="kategori_produk" value="SPREI" <?= $category === 'SPREI' ? 'checked' : '' ?>><strong>Sprei</strong><small>Fitted sheet, ada tinggi karet</small></label>
                         <label><input type="radio" name="kategori_produk" value="BED_COVER" <?= $category === 'BED_COVER' ? 'checked' : '' ?>><strong>Bed Cover</strong><small>Hanya panjang &amp; lebar</small></label>
-                        <label><input type="radio" name="kategori_produk" value="SARUNG_BANTAL_GULING" <?= $category === 'SARUNG_BANTAL_GULING' ? 'checked' : '' ?>><strong>Sarung Bantal &amp; Guling</strong><small>Hanya panjang &amp; lebar</small></label>
+                        <label><input type="radio" name="kategori_produk" value="SARUNG_BANTAL_GULING" <?= $isPillowBolster ? 'checked' : '' ?>><strong>Sarung Bantal &amp; Guling</strong><small>Ukuran terpisah per sarung</small></label>
                     </fieldset>
                     <div class="product-form-grid">
                         <label class="product-form-field product-form-field--full" for="nama_produk">
@@ -96,19 +97,19 @@ $assetUrl = static function (string $path): string {
 
                 <section class="product-form-section">
                     <h2><span>2</span><strong id="productSizeTitle"><?= $hasHeight ? 'Ukuran Kasur' : 'Ukuran Produk' ?></strong></h2>
-                    <p>Isi ukuran dalam sentimeter. Hanya Sprei yang memakai tinggi. Bed Cover serta Sarung Bantal &amp; Guling cukup panjang dan lebar.</p>
-                    <div class="product-size-grid<?= $hasHeight ? '' : ' without-height' ?>">
+                    <p>Isi ukuran standar dalam sentimeter.</p>
+                    <div id="generalProductSizes" class="product-size-grid<?= $hasHeight ? '' : ' without-height' ?>"<?= $isPillowBolster ? ' hidden' : '' ?>>
                         <label class="product-form-field">
                             <span>Panjang <b>*</b></span>
                             <span class="product-input-suffix">
-                                <input type="number" id="panjang_standar" name="panjang_standar" value="<?= $escape($product['panjang_standar'] ?? '') ?>" min="1" step="1" required>
+                                <input type="number" id="panjang_standar" name="panjang_standar" value="<?= $escape($product['panjang_standar'] ?? '') ?>" min="1" step="1" <?= $isPillowBolster ? 'disabled' : 'required' ?>>
                                 <span aria-hidden="true">cm</span>
                             </span>
                         </label>
                         <label class="product-form-field">
                             <span>Lebar <b>*</b></span>
                             <span class="product-input-suffix">
-                                <input type="number" id="lebar_standar" name="lebar_standar" value="<?= $escape($product['lebar_standar'] ?? '') ?>" min="1" step="1" required>
+                                <input type="number" id="lebar_standar" name="lebar_standar" value="<?= $escape($product['lebar_standar'] ?? '') ?>" min="1" step="1" <?= $isPillowBolster ? 'disabled' : 'required' ?>>
                                 <span aria-hidden="true">cm</span>
                             </span>
                         </label>
@@ -120,6 +121,28 @@ $assetUrl = static function (string $path): string {
                             </span>
                             <small>Tinggi karet, khusus kategori Sprei.</small>
                         </label>
+                    </div>
+                    <div id="coverProductSizes"<?= $isPillowBolster ? '' : ' hidden' ?>>
+                        <?php if ($isEdit && $isPillowBolster && (!isset($product['panjang_sarung_bantal_standar']) || !isset($product['panjang_sarung_guling_standar']))): ?>
+                            <p>Ukuran sebelumnya <?= $escape($product['panjang_standar']) ?> × <?= $escape($product['lebar_standar']) ?> cm. Isi ukuran masing-masing sarung untuk melengkapi data produk.</p>
+                        <?php endif; ?>
+                        <?php foreach (['bantal' => 'Sarung Bantal', 'guling' => 'Sarung Guling'] as $type => $label): ?>
+                            <fieldset class="product-cover-size">
+                                <legend><?= $label ?></legend>
+                                <div class="product-size-grid without-height">
+                                    <?php foreach (['panjang' => 'Panjang', 'lebar' => 'Lebar'] as $dimension => $dimensionLabel): ?>
+                                        <?php $field = "{$dimension}_sarung_{$type}_standar"; ?>
+                                        <label class="product-form-field">
+                                            <span><?= $dimensionLabel ?> <b>*</b></span>
+                                            <span class="product-input-suffix">
+                                                <input type="number" name="<?= $field ?>" value="<?= $escape($product[$field] ?? '') ?>" min="1" max="2147483647" step="1" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
+                                                <span aria-hidden="true">cm</span>
+                                            </span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </fieldset>
+                        <?php endforeach; ?>
                     </div>
                 </section>
 
@@ -198,7 +221,7 @@ $assetUrl = static function (string $path): string {
                     <ul class="product-checklist">
                         <li data-check="nama_produk">Kategori &amp; nama produk</li>
                         <li data-check="jenis_kain">Jenis kain</li>
-                        <li data-check="panjang_standar,lebar_standar,tinggi_standar">Ukuran kasur</li>
+                        <li data-check="panjang_standar,lebar_standar,tinggi_standar,panjang_sarung_bantal_standar,lebar_sarung_bantal_standar,panjang_sarung_guling_standar,lebar_sarung_guling_standar">Ukuran standar</li>
                         <li data-check="harga_dasar,stok">Harga &amp; stok</li>
                         <li class="product-photo-check" data-check="gambar_produk">
                             <span id="productPhotoCheckLabel">Foto produk belum dipilih</span>

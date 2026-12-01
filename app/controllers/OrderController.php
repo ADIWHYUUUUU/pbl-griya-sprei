@@ -182,6 +182,7 @@ class OrderController
                 'panjang' => $dimensions['panjang'],
                 'lebar' => $dimensions['lebar'],
                 'tinggi' => $dimensions['tinggi'],
+                'cover_dimensions' => product_standard_cover_dimensions($product),
                 'bantal' => $pillows,
                 'guling' => $bolsters,
                 'catatan' => trim($note),
@@ -257,6 +258,7 @@ class OrderController
                         'tinggi' => $item['tinggi'],
                         'tambah_sarban' => $item['bantal'],
                         'tambah_sargul' => $item['guling'],
+                        ...$item['cover_dimensions'],
                         'catatan_pesanan' => $item['catatan'],
                     ];
                 }, $items)

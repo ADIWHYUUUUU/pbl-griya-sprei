@@ -218,6 +218,12 @@ main.container + .footer {
   font-weight: 700;
   line-height: var(--lh-tight);
 }
+
+.card__cover-sizes {
+  list-style: none;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+}
 .card__fabric {
   margin: 0 0 var(--space-1);
   color: var(--color-text-muted);

@@ -44,6 +44,10 @@ class OrderModel
                 d.tinggi,
                 d.tambah_sarban,
                 d.tambah_sargul,
+                d.panjang_sarung_bantal,
+                d.lebar_sarung_bantal,
+                d.panjang_sarung_guling,
+                d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
                 d.id_produk,
@@ -117,6 +121,10 @@ class OrderModel
                     'tinggi' => $row['tinggi'] === null ? null : (int) $row['tinggi'],
                     'tambah_sarban' => (int) $row['tambah_sarban'],
                     'tambah_sargul' => (int) $row['tambah_sargul'],
+                    'panjang_sarung_bantal' => $row['panjang_sarung_bantal'],
+                    'lebar_sarung_bantal' => $row['lebar_sarung_bantal'],
+                    'panjang_sarung_guling' => $row['panjang_sarung_guling'],
+                    'lebar_sarung_guling' => $row['lebar_sarung_guling'],
                     'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
                 ];
                 $orders[$orderId]['subtotal'] += $price * $quantity;
@@ -490,6 +498,10 @@ class OrderModel
                     tinggi,
                     tambah_sarban,
                     tambah_sargul,
+                    panjang_sarung_bantal,
+                    lebar_sarung_bantal,
+                    panjang_sarung_guling,
+                    lebar_sarung_guling,
                     catatan_pesanan
                 ) VALUES (
                     :id_pesanan,
@@ -502,6 +514,10 @@ class OrderModel
                     :tinggi,
                     :tambah_sarban,
                     :tambah_sargul,
+                    :panjang_sarung_bantal,
+                    :lebar_sarung_bantal,
+                    :panjang_sarung_guling,
+                    :lebar_sarung_guling,
                     :catatan_pesanan
                 )'
             );
@@ -517,6 +533,10 @@ class OrderModel
                     ':tinggi' => $item['tinggi'],
                     ':tambah_sarban' => $item['tambah_sarban'],
                     ':tambah_sargul' => $item['tambah_sargul'],
+                    ':panjang_sarung_bantal' => $item['panjang_sarung_bantal'] ?? null,
+                    ':lebar_sarung_bantal' => $item['lebar_sarung_bantal'] ?? null,
+                    ':panjang_sarung_guling' => $item['panjang_sarung_guling'] ?? null,
+                    ':lebar_sarung_guling' => $item['lebar_sarung_guling'] ?? null,
                     ':catatan_pesanan' => $item['catatan_pesanan'],
                 ]);
             }

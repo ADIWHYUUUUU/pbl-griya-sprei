@@ -104,6 +104,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
             'jenis' => $isCustom ? 'custom' : 'standar',
             'kain' => product_fabric_label((string) ($cartItem['jenis_kain'] ?? $product['jenis_kain'] ?? '')),
             'ukuran' => implode(' × ', $dimensions) . ' cm',
+            'ukuran_sarung' => product_standard_cover_sizes($product),
             'jumlah' => (int) ($cartItem['qtySprei'] ?? 0),
             'harga_satuan' => $isCustom
                 ? null
@@ -262,7 +263,10 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                                 <?php endif; ?>
                                 <div class="product-copy">
                                     <h3><?= checkoutEscape($produk['nama']) ?> <span class="label label-<?= checkoutEscape($produk['jenis']) ?>"><?= strtoupper(checkoutEscape($produk['jenis'])) ?></span></h3>
-                                    <p><?= checkoutEscape($produk['kain']) ?> · <?= checkoutEscape($produk['ukuran']) ?> · <?= (int) $produk['jumlah'] ?> pcs</p>
+                                    <p><?= checkoutEscape($produk['kain']) ?><?= $produk['ukuran_sarung'] === [] ? ' · ' . checkoutEscape($produk['ukuran']) : '' ?> · <?= (int) $produk['jumlah'] ?> <?= $produk['ukuran_sarung'] === [] ? 'pcs' : 'set' ?></p>
+                                    <?php foreach ($produk['ukuran_sarung'] as $label => $size): ?>
+                                        <p><?= checkoutEscape($label) ?> <?= checkoutEscape($size) ?></p>
+                                    <?php endforeach; ?>
                                     <p><?= $produk['harga_satuan'] === null ? 'Harga dikonfirmasi Admin' : 'Rp ' . number_format($produk['harga_satuan'], 0, ',', '.') . ' / pcs' ?></p>
                                     <?php if ($produk['tambahan'] !== '-'): ?>
                                         <p>Tambahan: <?= checkoutEscape($produk['tambahan']) ?></p>
@@ -335,7 +339,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
 
                 <label class="persetujuan">
                     <input type="checkbox" name="setuju" id="cekSetuju" value="1" required>
-                    <span>Ukuran kasur (P × L × T) sudah saya ukur dengan akurat. Pesanan yang sudah masuk tahap pemotongan kain tidak dapat dibatalkan atau diubah.</span>
+                    <span>Saya sudah memeriksa ukuran setiap produk. Pesanan yang sudah masuk tahap pemotongan kain tidak dapat dibatalkan atau diubah.</span>
                 </label>
 
                 <ul class="checkout-checklist" aria-live="polite">

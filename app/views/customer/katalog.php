@@ -25,6 +25,10 @@ $catalogProducts = array_map(static function ($product) {
     $fabricLabel = product_fabric_label($fabric);
     $price = (float) ($product['harga_dasar'] ?? 0);
     $imageName = (string) ($product['gambar_produk'] ?? '');
+    $coverSizes = [];
+    foreach (product_standard_cover_sizes($product) as $label => $size) {
+        $coverSizes[] = "{$label} {$size}";
+    }
     return [
         // ID ASLI DATABASE
         'id' => (int) $product['id_produk'],
@@ -35,6 +39,7 @@ $catalogProducts = array_map(static function ($product) {
         'fabric' => $fabric,
         'fabricLabel' => $fabricLabel,
         'size' => implode(' × ', $dimensions),
+        'coverSizes' => $coverSizes,
         'price' => $price,
         'color' => '#e8e4d8',
         'desc' => $product['deskripsi'] ?? '',
@@ -62,7 +67,7 @@ $email     = "griyasprei@gmail.com";
     Katalog Produk - <?= htmlspecialchars($nama_toko, ENT_QUOTES, 'UTF-8') ?>
   </title>
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/customer/katalog.css">
+  <link rel="stylesheet" href="/assets/css/customer/katalog.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/katalog.css') ?>">
 </head>
 <body>
   <!-- HEADER -->
@@ -70,7 +75,7 @@ $email     = "griyasprei@gmail.com";
   <main class="container">
     <section class="catalog-heading">
       <h1>Katalog</h1>
-      <p>Klik produk untuk melihat detail dan memesan. Isi ukuran kasur Anda saat memesan. Ukuran produk ditulis P × L × T (cm).</p>
+      <p>Klik produk untuk melihat detail dan memesan. Ukuran ditampilkan dalam sentimeter.</p>
     </section>
     <!-- TOOLBAR -->
     <section class="toolbar">
@@ -152,6 +157,6 @@ $email     = "griyasprei@gmail.com";
         JSON_HEX_QUOT
     ); ?>;
   </script>
-  <script src="/assets/js/customer/katalog.js"></script>
+  <script src="/assets/js/customer/katalog.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/katalog.js') ?>"></script>
 </body>
 </html>

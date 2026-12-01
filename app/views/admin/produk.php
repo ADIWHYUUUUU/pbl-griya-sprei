@@ -165,8 +165,13 @@ function e($value)
                                 <span class="product-category"><?= e($categories[product_normalize_category($key)] ?? $key) ?></span>
                             </td>
                             <td class="product-nowrap">
+                                <?php if (product_normalize_category($key) === 'SARUNG_BANTAL_GULING' && isset($product['panjang_sarung_bantal_standar'], $product['panjang_sarung_guling_standar'])): ?>
+                                    <div>Bantal <?= e($product['panjang_sarung_bantal_standar']) ?> × <?= e($product['lebar_sarung_bantal_standar']) ?> cm</div>
+                                    <div>Guling <?= e($product['panjang_sarung_guling_standar']) ?> × <?= e($product['lebar_sarung_guling_standar']) ?> cm</div>
+                                <?php else: ?>
                                 <?= e($product['panjang_standar']) ?> ×
                                 <?= e($product['lebar_standar']) ?><?= $product['tinggi_standar'] !== null ? ' × ' . e($product['tinggi_standar']) : '' ?> cm
+                                <?php endif; ?>
                             </td>
                             <td class="product-nowrap product-price">Rp <?= number_format((float) $product['harga_dasar'], 0, ',', '.') ?></td>
                             <td><?= (int) $product['stok'] ?></td>

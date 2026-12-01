@@ -38,6 +38,13 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById(id).textContent = value;
   }
 
+  function coverSize(type) {
+    const dimensions = ["panjang", "lebar"].map((dimension) => field(`${dimension}_sarung_${type}_standar`));
+    return dimensions.every((input) => !input.disabled && input.value && input.validity.valid)
+      ? dimensions.map((input) => input.value).join(" × ") + " cm"
+      : "";
+  }
+
   function productDetails() {
     const category = form.querySelector('input[name="kategori_produk"]:checked');
     const fabric = field("jenis_kain");
@@ -46,9 +53,11 @@ document.addEventListener("DOMContentLoaded", function () {
       ["Nama produk", field("nama_produk").value.trim()],
       ["Jenis kain", fabric.value ? fabric.selectedOptions[0].textContent : ""],
       ["Motif", field("motif").value.trim()],
-      ["Panjang", field("panjang_standar").value],
-      ["Lebar", field("lebar_standar").value],
+      ["Panjang", field("panjang_standar").disabled ? "" : field("panjang_standar").value],
+      ["Lebar", field("lebar_standar").disabled ? "" : field("lebar_standar").value],
       ["Tinggi karet", field("tinggi_standar").disabled ? "" : field("tinggi_standar").value],
+      ["Ukuran sarung bantal", coverSize("bantal")],
+      ["Ukuran sarung guling", coverSize("guling")],
       ["Harga dasar", field("harga_dasar").value ? "Rp" + formatNumber.format(field("harga_dasar").value) : ""],
       ["Stok", field("stok").value ? field("stok").value + " set" : ""],
       ["Foto", photoInput.files[0]?.name ?? defaultPhotoNameForSummary],
@@ -107,7 +116,14 @@ document.addEventListener("DOMContentLoaded", function () {
       fabric.value ? fabric.selectedOptions[0].textContent : "",
     ].filter(Boolean).join(" · "));
     showText("catalogName", field("nama_produk").value.trim() || "Nama produk");
-    showText("catalogSize", dimensions.length ? dimensions.join(" × ") + " cm" : "Ukuran belum diisi");
+    const coverPreview = [
+      ["Bantal", coverSize("bantal")],
+      ["Guling", coverSize("guling")],
+    ].filter(([, size]) => size).map(([label, size]) => label + " " + size).join(" · ");
+    const sizePreview = category.value === "SARUNG_BANTAL_GULING"
+      ? coverPreview
+      : dimensions.length ? dimensions.join(" × ") + " cm" : "";
+    showText("catalogSize", sizePreview || "Ukuran belum diisi");
     showText("catalogPrice", displayPrice || "Harga belum diisi");
     showText("productPriceHelp", displayPrice ? "Tampil di katalog: " + displayPrice : "Harga yang tampil di katalog.");
     showText("catalogStock", stock.value && stock.validity.valid ? "Stok: " + stock.value + " set" : "Stok belum diisi");

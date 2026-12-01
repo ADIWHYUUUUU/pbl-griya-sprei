@@ -52,6 +52,7 @@ $produk = [
     'deskripsi' => $dataProduk['deskripsi']
 ];
 $ukuranStandarSaja = product_is_pillow_bolster_category((string) $produk['varian']);
+$coverSizes = product_standard_cover_sizes($dataProduk);
 $bolehTambahSarung = $produk['varian'] === 'SPREI';
 $jenisKainProduk = (string) ($dataProduk['jenis_kain'] ?? '');
 $labelJenisKain = product_fabric_label($jenisKainProduk);
@@ -233,6 +234,11 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
                         <?= aman($produk['nama']) ?>
                     </h1>
 
+                    <?php if ($coverSizes !== []): ?>
+                        <?php foreach ($coverSizes as $label => $size): ?>
+                            <p class="product-size"><?= aman($label) ?> <strong><?= aman($size) ?></strong></p>
+                        <?php endforeach; ?>
+                    <?php else: ?>
                     <p class="product-size">
 
                         <span id="selectedSizeLabel"><?= $ukuranStandarSaja ? 'Ukuran Produk:' : 'Ukuran Standar Kasur:' ?></span>
@@ -243,6 +249,7 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
                         </strong>
 
                     </p>
+                    <?php endif; ?>
 
                     <p class="product-fabric">
                         Jenis kain: <strong><?= aman($labelJenisKain) ?></strong>
@@ -385,6 +392,11 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
 
                     <legend class="dimension__title"><?= $ukuranStandarSaja ? 'Ukuran Produk (cm)' : 'Dimensi Kasur (cm)' ?></legend>
 
+                    <?php if ($coverSizes !== []): ?>
+                        <?php foreach ($coverSizes as $label => $size): ?>
+                            <p class="product-size"><?= aman($label) ?> <strong><?= aman($size) ?></strong></p>
+                        <?php endforeach; ?>
+                    <?php else: ?>
                     <div class="dimension__grid <?= $ukuranStandarSaja ? 'dimension__grid--two' : '' ?>">
 
                         <?php foreach ($dimensi as $d): ?>
@@ -424,6 +436,7 @@ unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
 
                     </div>
 
+                    <?php endif; ?>
                 </fieldset>
 
                 <!-- ==================================

@@ -57,7 +57,7 @@ function getFilteredProducts() {
   const query = searchInput.value.trim().toLocaleLowerCase("id-ID");
   const selectedFabric = fabricFilter.value;
   const matchingProducts = products.filter((product) => {
-    const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size]
+    const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size, ...product.coverSizes]
       .join(" ")
       .toLocaleLowerCase("id-ID");
     return (
@@ -91,6 +91,7 @@ function renderProducts() {
   } else {
     productGrid.innerHTML = pageProducts
       .map((product) => {
+        const coverSizes = product.coverSizes;
         const imageUrl = product.image
           ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
           : "";
@@ -102,9 +103,10 @@ function renderProducts() {
             <div class="card__body">
               <div class="card__meta">
                 <span class="card__type">${escapeHtml(product.type)}</span>
-                <span class="card__size">${escapeHtml(product.size || "Ukuran custom")}</span>
+                ${coverSizes.length ? "" : `<span class="card__size">${escapeHtml(product.size || "Ukuran custom")}</span>`}
               </div>
               <h2 class="card__title">${escapeHtml(product.name)}</h2>
+              ${coverSizes.length ? `<ul class="card__cover-sizes">${coverSizes.map((size) => `<li>${escapeHtml(size)}</li>`).join("")}</ul>` : ""}
               <p class="card__fabric">Jenis kain: ${escapeHtml(product.fabricLabel || "Belum diatur")}</p>
               <p class="card__desc">${escapeHtml(product.desc)}</p>
               <div class="card__footer">
