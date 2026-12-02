@@ -6,10 +6,10 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../app/config/database.php';
+require_once __DIR__ . '/../app/models/OrderModel.php';
 
 try {
-    $statement = $pdo->query('SELECT public.auto_cancel_expired_orders()');
-    $cancelledCount = (int) $statement->fetchColumn();
+    $cancelledCount = (new OrderModel($pdo))->autoCancelExpiredOrders();
 
     $utc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
     $wib = $utc->setTimezone(new DateTimeZone('Asia/Jakarta'));
