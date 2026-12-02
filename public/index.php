@@ -281,6 +281,20 @@ if (
 	exit;
 }
 
+$autoCancelPages = array_merge($orderPages, [
+	'admin-orders', 'admin-order-verification', 'admin-payments',
+	'admin-resi-list', 'admin-resi-input', 'admin-dashboard',
+]);
+if (in_array($page, $autoCancelPages, true)) {
+	try {
+		require_once __DIR__ . '/../app/config/database.php';
+		require_once __DIR__ . '/../app/models/OrderModel.php';
+		(new OrderModel($pdo))->autoCancelExpiredOrders();
+	} catch (Throwable $autoCancelError) {
+		error_log('[auto-cancel] ' . $autoCancelError->getMessage());
+	}
+}
+
 if (!isset($pages[$page])) {
 	http_response_code(404);
 	echo 'Halaman tidak ditemukan.';

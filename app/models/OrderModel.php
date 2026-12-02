@@ -11,6 +11,36 @@ class OrderModel
         $this->pdo = $pdo;
     }
 
+    public function autoCancelExpiredOrders(): int
+    {
+        $paymentDeadline = PAYMENT_DEADLINE_SQL;
+        $sql = "
+            WITH expired_orders AS MATERIALIZED (
+                SELECT p.id_pesanan
+                FROM pesanan AS p
+                WHERE p.status_pesanan IN ('MENUNGGU_VERIFIKASI', 'MENUNGGU_PEMBAYARAN')
+                  AND ($paymentDeadline) <= (clock_timestamp() AT TIME ZONE 'UTC')
+                  AND NOT EXISTS (
+                        SELECT 1
+                        FROM pembayaran AS b
+                        WHERE b.id_pesanan = p.id_pesanan
+                          AND b.status_pembayaran IN ('MENUNGGU_VERIFIKASI', 'TERVERIFIKASI')
+                  )
+                ORDER BY p.tanggal_pesan, p.id_pesanan
+                FOR UPDATE OF p SKIP LOCKED
+            ), cancelled AS (
+                UPDATE pesanan AS p
+                SET status_pesanan = 'DIBATALKAN'
+                FROM expired_orders AS e
+                WHERE p.id_pesanan = e.id_pesanan
+                  AND p.status_pesanan IN ('MENUNGGU_VERIFIKASI', 'MENUNGGU_PEMBAYARAN')
+                RETURNING p.id_pesanan
+            )
+            SELECT COUNT(*)::integer FROM cancelled
+        ";
+        return (int) $this->pdo->query($sql)->fetchColumn();
+    }
+
     public function getCustomerOrders(int $customerId): array
     {
         $paymentDeadline = PAYMENT_DEADLINE_SQL;
