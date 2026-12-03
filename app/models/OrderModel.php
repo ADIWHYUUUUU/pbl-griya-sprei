@@ -614,6 +614,7 @@ class OrderModel
         $categoryCode = match ($firstItem['kategori_produk'] ?? '') {
             'SPREI' => 'SP',
             'BED_COVER' => 'BC',
+            'SPREI_BED_COVER' => 'SPBC',
             'SARUNG_BANTAL' => 'SB',
             'SARUNG_GULING' => 'SG',
             'SARUNG_BANTAL_GULING' => 'SBG',

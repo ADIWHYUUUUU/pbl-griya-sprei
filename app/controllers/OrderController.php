@@ -159,7 +159,7 @@ class OrderController
                 }
             }
 
-            $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
+            $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
             $extras = $this->validateExtras($allowsExtras, $item['qtyBantal'] ?? 0, $item['qtyGuling'] ?? 0);
             $note = $item['catatan'] ?? '';
             if ($extras === null || !$this->isValidNote($note)) {
@@ -355,7 +355,7 @@ class OrderController
             }
         }
 
-        $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
+        $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
         $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
         if ($extras === null) {
             $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
@@ -530,7 +530,7 @@ class OrderController
                 }
             }
 
-            $allowsExtras = ($product['kategori_produk'] ?? '') === 'SPREI';
+            $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
             $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
             if ($extras === null) {
                 $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');

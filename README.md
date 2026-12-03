@@ -39,6 +39,17 @@ psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/27_re
 
 Jalankan migration tersebut pada database aplikasi sebelum menggunakan fitur **Ingat saya**.
 
+Form admin produk yang baru memerlukan migration `30_kategori_produk_paket_sprei_bedcover.sql`
+dan `31_variasi_harga_produk.sql`, secara berurutan. Kedua migration ini bersifat aditif:
+migration pertama menambahkan kategori paket ke enum, sedangkan migration kedua menambahkan
+biaya set sarung dan tabel harga per ukuran tanpa mengubah atau menghapus harga produk lama.
+Harga lama tidak disalin ke ukuran lain secara otomatis.
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/30_kategori_produk_paket_sprei_bedcover.sql
+psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/31_variasi_harga_produk.sql
+```
+
 ## Uji di Laragon
 
 1. Jalankan Apache dan PostgreSQL di Laragon, isi konfigurasi Brevo, jalankan migration, lalu buka `http://localhost/?page=customer-login`.

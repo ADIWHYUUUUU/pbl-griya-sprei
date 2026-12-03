@@ -63,6 +63,52 @@ class ProductModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    public function getProductVariants($id): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT jenis_variasi, panjang_kasur, lebar_kasur,
+                    panjang_bedcover, lebar_bedcover, isi_sarung, harga
+             FROM public.produk_variasi
+             WHERE id_produk = :id_produk
+             ORDER BY panjang_kasur, lebar_kasur, jenis_variasi'
+        );
+        $statement->execute([':id_produk' => $id]);
+
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function saveProductVariants(int $productId, array $variants): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO public.produk_variasi (
+                id_produk, jenis_variasi, panjang_kasur, lebar_kasur,
+                panjang_bedcover, lebar_bedcover, isi_sarung, harga
+             ) VALUES (
+                :id_produk, :jenis_variasi, :panjang_kasur, :lebar_kasur,
+                :panjang_bedcover, :lebar_bedcover, :isi_sarung, :harga
+             )
+             ON CONFLICT (id_produk, jenis_variasi, panjang_kasur, lebar_kasur)
+             DO UPDATE SET
+                panjang_bedcover = EXCLUDED.panjang_bedcover,
+                lebar_bedcover = EXCLUDED.lebar_bedcover,
+                isi_sarung = EXCLUDED.isi_sarung,
+                harga = EXCLUDED.harga'
+        );
+
+        foreach ($variants as $variant) {
+            $statement->execute([
+                ':id_produk' => $productId,
+                ':jenis_variasi' => $variant['jenis_variasi'],
+                ':panjang_kasur' => $variant['panjang_kasur'],
+                ':lebar_kasur' => $variant['lebar_kasur'],
+                ':panjang_bedcover' => $variant['panjang_bedcover'],
+                ':lebar_bedcover' => $variant['lebar_bedcover'],
+                ':isi_sarung' => $variant['isi_sarung'],
+                ':harga' => $variant['harga'],
+            ]);
+        }
+    }
+
     // =========================================
     // CREATE - TAMBAH PRODUK
     // =========================================
@@ -83,7 +129,8 @@ class ProductModel
                     harga_dasar,
                     stok,
                     deskripsi,
-                    gambar_produk
+                    gambar_produk,
+                    tambahan_set_sarung_harga
                 )
                 VALUES (
                     :nama_produk,
@@ -100,28 +147,44 @@ class ProductModel
                     :harga_dasar,
                     :stok,
                     :deskripsi,
-                    :gambar_produk
+                    :gambar_produk,
+                    :tambahan_set_sarung_harga
                 )";
+        $sql .= ' RETURNING id_produk';
 
         $stmt = $this->pdo->prepare($sql);
+        $this->pdo->beginTransaction();
 
-        return $this->executeProductStatement($stmt, [
-            ':nama_produk'     => $data['nama_produk'],
-            ':kategori_produk' => $data['kategori_produk'],
-            ':jenis_kain'      => $data['jenis_kain'],
-            ':motif'           => $data['motif'],
-            ':panjang_standar' => $data['panjang_standar'],
-            ':lebar_standar'   => $data['lebar_standar'],
-            ':tinggi_standar'  => $data['tinggi_standar'],
-            ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
-            ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
-            ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
-            ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
-            ':harga_dasar'     => $data['harga_dasar'],
-            ':stok'            => $data['stok'],
-            ':deskripsi'       => $data['deskripsi'],
-            ':gambar_produk'   => $data['gambar_produk']
-        ]);
+        try {
+            $this->executeProductStatement($stmt, [
+                ':nama_produk'     => $data['nama_produk'],
+                ':kategori_produk' => $data['kategori_produk'],
+                ':jenis_kain'      => $data['jenis_kain'],
+                ':motif'           => $data['motif'],
+                ':panjang_standar' => $data['panjang_standar'],
+                ':lebar_standar'   => $data['lebar_standar'],
+                ':tinggi_standar'  => $data['tinggi_standar'],
+                ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
+                ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
+                ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
+                ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
+                ':harga_dasar'     => $data['harga_dasar'],
+                ':stok'            => $data['stok'],
+                ':deskripsi'       => $data['deskripsi'],
+                ':gambar_produk'   => $data['gambar_produk'],
+                ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
+            ]);
+            $productId = (int) $stmt->fetchColumn();
+            $this->saveProductVariants($productId, $data['variasi']);
+            $this->pdo->commit();
+
+            return true;
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
     }
 
     // =========================================
@@ -144,29 +207,43 @@ class ProductModel
                     harga_dasar = :harga_dasar,
                     stok = :stok,
                     deskripsi = :deskripsi,
-                    gambar_produk = :gambar_produk
+                    gambar_produk = :gambar_produk,
+                    tambahan_set_sarung_harga = :tambahan_set_sarung_harga
                 WHERE id_produk = :id_produk";
 
         $stmt = $this->pdo->prepare($sql);
+        $this->pdo->beginTransaction();
 
-        return $this->executeProductStatement($stmt, [
-            ':id_produk'       => $id,
-            ':nama_produk'     => $data['nama_produk'],
-            ':kategori_produk' => $data['kategori_produk'],
-            ':jenis_kain'      => $data['jenis_kain'],
-            ':motif'           => $data['motif'],
-            ':panjang_standar' => $data['panjang_standar'],
-            ':lebar_standar'   => $data['lebar_standar'],
-            ':tinggi_standar'  => $data['tinggi_standar'],
-            ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
-            ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
-            ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
-            ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
-            ':harga_dasar'     => $data['harga_dasar'],
-            ':stok'            => $data['stok'],
-            ':deskripsi'       => $data['deskripsi'],
-            ':gambar_produk'   => $data['gambar_produk']
-        ]);
+        try {
+            $this->executeProductStatement($stmt, [
+                ':id_produk'       => $id,
+                ':nama_produk'     => $data['nama_produk'],
+                ':kategori_produk' => $data['kategori_produk'],
+                ':jenis_kain'      => $data['jenis_kain'],
+                ':motif'           => $data['motif'],
+                ':panjang_standar' => $data['panjang_standar'],
+                ':lebar_standar'   => $data['lebar_standar'],
+                ':tinggi_standar'  => $data['tinggi_standar'],
+                ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
+                ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
+                ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
+                ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
+                ':harga_dasar'     => $data['harga_dasar'],
+                ':stok'            => $data['stok'],
+                ':deskripsi'       => $data['deskripsi'],
+                ':gambar_produk'   => $data['gambar_produk'],
+                ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
+            ]);
+            $this->saveProductVariants((int) $id, $data['variasi']);
+            $this->pdo->commit();
+
+            return true;
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
     }
 
     // =========================================

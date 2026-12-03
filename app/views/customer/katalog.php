@@ -13,11 +13,13 @@ $catalogProducts = array_map(static function ($product) {
     $categoryLabel = match ($categoryKey) {
       'SPREI' => 'Sprei',
       'BEDCOVER' => 'Bed Cover',
+      'SPREIBEDCOVER' => 'Sprei + Bedcover',
       'SARUNGBANTAL', 'SARUNGGULING', 'SARUNGBANTALGULING' => 'Sarung Bantal & Guling',
       default => $category,
     };
     $categoryFilter = match ($categoryKey) {
       'BEDCOVER' => 'bedcover',
+      'SPREIBEDCOVER' => 'paket',
       'SARUNGBANTAL', 'SARUNGGULING', 'SARUNGBANTALGULING' => 'sarung',
       default => 'sprei',
     };
@@ -117,6 +119,7 @@ $email     = "griyasprei@gmail.com";
         <button class="category-chip" type="button" data-category="all">Semua</button>
         <button class="category-chip" type="button" data-category="sprei">Sprei</button>
         <button class="category-chip" type="button" data-category="bedcover">Bed Cover</button>
+        <button class="category-chip" type="button" data-category="paket">Sprei + Bedcover</button>
         <button class="category-chip" type="button" data-category="sarung">Sarung Bantal &amp; Guling</button>
       </div>
     </div>

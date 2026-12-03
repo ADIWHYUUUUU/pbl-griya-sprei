@@ -21,6 +21,7 @@ if (!$product) {
     http_response_code(404);
     exit('Produk tidak ditemukan.');
 }
+$product['variasi'] = $controller->getProductVariants($id);
 
 $isEdit = true;
 require __DIR__ . '/product-form.php';

@@ -15,6 +15,85 @@ function product_normalize_category($category)
     return $category;
 }
 
+function product_category_label(string $category): string
+{
+    return match (product_normalize_category($category)) {
+        'SPREI' => 'Sprei',
+        'BED_COVER' => 'Bedcover',
+        'SPREI_BED_COVER' => 'Sprei + Bedcover',
+        'SARUNG_BANTAL_GULING' => 'Sarung Bantal & Guling',
+        default => $category,
+    };
+}
+
+function product_variant_catalog(): array
+{
+    $mattressSizes = [
+        [90, 200],
+        [100, 200],
+        [120, 200],
+        [140, 200],
+        [160, 200],
+        [180, 200],
+        [200, 200],
+    ];
+    $bedcoverSizes = [
+        [150, 240],
+        [150, 240],
+        [150, 240],
+        [150, 240],
+        [200, 240],
+        [200, 240],
+        [225, 240],
+    ];
+    $packageBedcoverSizes = [
+        [150, 240],
+        [150, 240],
+        [150, 240],
+        [150, 240],
+        [200, 240],
+        [225, 240],
+        [225, 240],
+    ];
+
+    $variants = [];
+    foreach ($mattressSizes as $index => [$length, $width]) {
+        $variants['SPREI'][] = [
+            'length' => $length,
+            'width' => $width,
+            'bedcover_length' => null,
+            'bedcover_width' => null,
+            'included_sets' => $length >= 160 ? 2 : 1,
+        ];
+        $variants['BED_COVER'][] = [
+            'length' => $length,
+            'width' => $width,
+            'bedcover_length' => $bedcoverSizes[$index][0],
+            'bedcover_width' => $bedcoverSizes[$index][1],
+            'included_sets' => null,
+        ];
+        $variants['SPREI_BED_COVER'][] = [
+            'length' => $length,
+            'width' => $width,
+            'bedcover_length' => $packageBedcoverSizes[$index][0],
+            'bedcover_width' => $packageBedcoverSizes[$index][1],
+            'included_sets' => null,
+        ];
+    }
+
+    return $variants;
+}
+
+function product_category_variant_type(string $category): ?string
+{
+    return match (product_normalize_category($category)) {
+        'SPREI' => 'SPREI',
+        'BED_COVER' => 'BED_COVER',
+        'SPREI_BED_COVER' => 'PAKET',
+        default => null,
+    };
+}
+
 function product_is_pillow_bolster_category(string $category): bool
 {
     return in_array(strtoupper($category), [

@@ -23,7 +23,7 @@ const escapeHtml = (value) =>
     "'": "&#39;",
   })[character]);
 
-const availableCategories = ["all", "sprei", "bedcover", "sarung"];
+const availableCategories = ["all", "sprei", "bedcover", "paket", "sarung"];
 let activeCategory = availableCategories.includes(window.catalogCategory)
   ? window.catalogCategory
   : "all";

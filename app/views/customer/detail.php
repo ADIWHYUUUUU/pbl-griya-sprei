@@ -53,12 +53,13 @@ $produk = [
 ];
 $ukuranStandarSaja = product_is_pillow_bolster_category((string) $produk['varian']);
 $coverSizes = product_standard_cover_sizes($dataProduk);
-$bolehTambahSarung = $produk['varian'] === 'SPREI';
+$bolehTambahSarung = in_array($produk['varian'], ['SPREI', 'SPREI_BED_COVER'], true);
 $jenisKainProduk = (string) ($dataProduk['jenis_kain'] ?? '');
 $labelJenisKain = product_fabric_label($jenisKainProduk);
 $labelProduk = match ($produk['varian']) {
     'SPREI' => 'Sprei',
     'BED_COVER' => 'Bed Cover',
+    'SPREI_BED_COVER' => 'Sprei + Bedcover',
     'SARUNG_BANTAL' => 'Sarung Bantal & Guling',
     'SARUNG_GULING' => 'Sarung Bantal & Guling',
     'SARUNG_BANTAL_GULING' => 'Sarung Bantal & Guling',

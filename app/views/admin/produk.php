@@ -9,6 +9,7 @@ $categories = [
     '' => 'Semua',
     'SPREI' => 'Sprei',
     'BED_COVER' => 'Bed Cover',
+    'SPREI_BED_COVER' => 'Sprei + Bedcover',
     'SARUNG_BANTAL_GULING' => 'Sarung Bantal & Guling',
 ];
 $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';

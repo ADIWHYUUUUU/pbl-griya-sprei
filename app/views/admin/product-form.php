@@ -8,13 +8,45 @@ $escape = static function ($value): string {
 };
 $product = is_array($product ?? null) ? $product : [];
 $category = product_normalize_category($product['kategori_produk'] ?? 'SPREI');
-$hasHeight = $category === 'SPREI';
 $isPillowBolster = $category === 'SARUNG_BANTAL_GULING';
 $photoUrl = $isEdit && !empty($product['gambar_produk']) ? product_image_url($product['gambar_produk']) : null;
-$title = $isEdit ? 'Edit Produk' : 'Tambah Katalog Produk';
+$title = $isEdit ? 'Edit Produk' : 'Tambah Produk';
 $assetUrl = static function (string $path): string {
     return $path . '?v=' . filemtime(__DIR__ . '/../../../public' . $path);
 };
+$categories = [
+    'SPREI' => ['Sprei', 'Sudah termasuk sarung bantal & guling.'],
+    'BED_COVER' => ['Bedcover', 'Bedcover saja.'],
+    'SPREI_BED_COVER' => ['Sprei + Bedcover', 'Paket sprei dan bedcover.'],
+    'SARUNG_BANTAL_GULING' => ['Sarung Bantal & Guling', 'Dihitung per set, ukuran standar.'],
+];
+$variantCatalog = product_variant_catalog();
+$savedVariantPrices = [];
+foreach ($product['variasi'] ?? [] as $savedVariant) {
+    $savedVariantPrices[$savedVariant['jenis_variasi']][
+        (int) $savedVariant['panjang_kasur'] . 'x' . (int) $savedVariant['lebar_kasur']
+    ] = $savedVariant['harga'];
+}
+$variantType = product_category_variant_type($category);
+$legacyPrice = null;
+$legacySize = '';
+if (
+    $isEdit &&
+    $variantType !== null &&
+    empty($savedVariantPrices[$variantType]) &&
+    isset($product['panjang_standar'], $product['lebar_standar'], $product['harga_dasar'])
+) {
+    $legacyKey = (int) $product['panjang_standar'] . 'x' . (int) $product['lebar_standar'];
+    $legacyPrice = (float) $product['harga_dasar'];
+    $legacySize = str_replace('x', ' × ', $legacyKey);
+    foreach ($variantCatalog[$category] ?? [] as $variantSize) {
+        if ($legacyKey === $variantSize['length'] . 'x' . $variantSize['width']) {
+            $savedVariantPrices[$variantType][$legacyKey] = $product['harga_dasar'];
+            break;
+        }
+    }
+}
+$height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -41,12 +73,11 @@ $assetUrl = static function (string $path): string {
 
         <header class="product-form-heading">
             <h1><?= $escape($title) ?></h1>
-            <p><?= $isEdit ? 'Perbarui informasi produk di katalog Griya Sprei.' : 'Isi data di bawah, lalu cek pratinjau di kanan sebelum menyimpan.' ?> Tanda <b>*</b> wajib diisi.</p>
+            <p><?= $isEdit ? 'Perbarui informasi produk di katalog Griya Sprei.' : 'Isi data produk, lalu periksa pratinjau sebelum menyimpan.' ?> Tanda <b>*</b> wajib diisi.</p>
         </header>
 
-        <form class="product-form-card" action="/?action=<?= $isEdit ? 'admin-product-update' : 'admin-product-store' ?>" method="POST" enctype="multipart/form-data">
+        <form id="productForm" class="product-form-card" data-edit="<?= $isEdit ? 'true' : 'false' ?>" data-legacy-category="<?= $legacyPrice !== null ? $escape($category) : '' ?>" data-legacy-price="<?= $legacyPrice !== null ? $escape($legacyPrice) : '' ?>" action="/?action=<?= $isEdit ? 'admin-product-update' : 'admin-product-store' ?>" method="POST" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
-
             <?php if ($isEdit): ?>
                 <input type="hidden" name="id_produk" value="<?= (int) $product['id_produk'] ?>">
             <?php endif; ?>
@@ -55,140 +86,187 @@ $assetUrl = static function (string $path): string {
                 <?php if ($isEdit): ?>
                     <div class="product-edit-heading">
                         <div>
-                            <h2><?= $escape($product['nama_produk']) ?></h2>
+                            <h2><?= $escape($product['nama_produk'] ?? '') ?></h2>
                             <p>Periksa kembali perubahan sebelum menyimpannya.</p>
                         </div>
                         <span id="productChangeCount" role="status" hidden></span>
                     </div>
                 <?php endif; ?>
+
                 <section class="product-form-section">
-                    <h2><span>1</span>Jenis Produk</h2>
-                    <p>Pilih kategori produk. Isian ukuran akan menyesuaikan.</p>
-                    <fieldset class="product-categories" aria-label="Kategori">
-                        <label><input type="radio" name="kategori_produk" value="SPREI" <?= $category === 'SPREI' ? 'checked' : '' ?>><strong>Sprei</strong><small>Fitted sheet, ada tinggi karet</small></label>
-                        <label><input type="radio" name="kategori_produk" value="BED_COVER" <?= $category === 'BED_COVER' ? 'checked' : '' ?>><strong>Bed Cover</strong><small>Hanya panjang &amp; lebar</small></label>
-                        <label><input type="radio" name="kategori_produk" value="SARUNG_BANTAL_GULING" <?= $isPillowBolster ? 'checked' : '' ?>><strong>Sarung Bantal &amp; Guling</strong><small>Ukuran terpisah per sarung</small></label>
+                    <h2><span>1</span>Kategori &amp; Informasi Produk</h2>
+                    <p>Pilih satu kategori sesuai jenis produk yang akan dijual.</p>
+                    <fieldset class="product-categories" aria-label="Kategori produk">
+                        <?php foreach ($categories as $value => [$label, $description]): ?>
+                            <label>
+                                <input type="radio" name="kategori_produk" value="<?= $escape($value) ?>" <?= $category === $value ? 'checked' : '' ?> required>
+                                <strong><?= $escape($label) ?></strong>
+                                <small><?= $escape($description) ?></small>
+                            </label>
+                        <?php endforeach; ?>
                     </fieldset>
+
                     <div class="product-form-grid">
                         <label class="product-form-field product-form-field--full" for="nama_produk">
                             <span>Nama Produk <b>*</b></span>
-                            <input type="text" id="nama_produk" name="nama_produk" maxlength="150" value="<?= $escape($product['nama_produk'] ?? '') ?>" required>
-                            <small>Contoh penamaan: jenis + kain + motif. Maks. 150 karakter.</small>
+                            <input type="text" id="nama_produk" name="nama_produk" maxlength="150" value="<?= $escape($product['nama_produk'] ?? '') ?>" placeholder="Contoh: Ivory" required>
                         </label>
-
                         <label class="product-form-field" for="jenis_kain">
                             <span>Jenis Kain <b>*</b></span>
                             <select id="jenis_kain" name="jenis_kain" required>
                                 <option value="">Pilih jenis kain</option>
-                                <option value="TENCEL" <?= ($product['jenis_kain'] ?? '') === 'TENCEL' ? 'selected' : '' ?>>Tencel</option>
-                                <option value="KATUN_JEPANG" <?= ($product['jenis_kain'] ?? '') === 'KATUN_JEPANG' ? 'selected' : '' ?>>Katun Jepang</option>
-                                <option value="KATUN_LOKAL" <?= ($product['jenis_kain'] ?? '') === 'KATUN_LOKAL' ? 'selected' : '' ?>>Katun Lokal</option>
-                                <option value="MICROTENCEL" <?= ($product['jenis_kain'] ?? '') === 'MICROTENCEL' ? 'selected' : '' ?>>Microtencel</option>
-                                <option value="MICROTEX" <?= ($product['jenis_kain'] ?? '') === 'MICROTEX' ? 'selected' : '' ?>>Microtex</option>
+                                <?php foreach ([
+                                    'TENCEL' => 'Tencel',
+                                    'KATUN_JEPANG' => 'Katun Jepang',
+                                    'KATUN_LOKAL' => 'Katun Lokal',
+                                    'MICROTENCEL' => 'Premium Microtencel',
+                                    'MICROTEX' => 'Microtex',
+                                ] as $value => $label): ?>
+                                    <option value="<?= $escape($value) ?>" <?= ($product['jenis_kain'] ?? '') === $value ? 'selected' : '' ?>><?= $escape($label) ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </label>
-
                         <label class="product-form-field" for="motif">
                             <span>Motif <small>(Opsional)</small></span>
-                            <input type="text" id="motif" name="motif" value="<?= $escape($product['motif'] ?? '') ?>" placeholder="Contoh: Bunga kecil">
+                            <input type="text" id="motif" name="motif" maxlength="150" value="<?= $escape($product['motif'] ?? '') ?>" placeholder="Contoh: Polos">
                         </label>
-                    </div>
-                </section>
-
-                <section class="product-form-section">
-                    <h2><span>2</span><strong id="productSizeTitle"><?= $hasHeight ? 'Ukuran Kasur' : 'Ukuran Produk' ?></strong></h2>
-                    <p>Isi ukuran standar dalam sentimeter.</p>
-                    <div id="generalProductSizes" class="product-size-grid<?= $hasHeight ? '' : ' without-height' ?>"<?= $isPillowBolster ? ' hidden' : '' ?>>
-                        <label class="product-form-field">
-                            <span>Panjang <b>*</b></span>
+                        <label class="product-form-field product-field-height" id="tinggi_standar_field" for="tinggi_standar" <?= $category === 'SPREI' ? '' : 'hidden' ?>>
+                            <span>Tinggi Sprei Standar <b>*</b></span>
                             <span class="product-input-suffix">
-                                <input type="number" id="panjang_standar" name="panjang_standar" value="<?= $escape($product['panjang_standar'] ?? '') ?>" min="1" step="1" <?= $isPillowBolster ? 'disabled' : 'required' ?>>
+                                <input type="number" id="tinggi_standar" name="tinggi_standar" value="<?= $escape($height) ?>" min="1" max="1000" step="1" <?= $category === 'SPREI' ? 'required' : 'disabled' ?>>
                                 <span aria-hidden="true">cm</span>
                             </span>
                         </label>
-                        <label class="product-form-field">
-                            <span>Lebar <b>*</b></span>
-                            <span class="product-input-suffix">
-                                <input type="number" id="lebar_standar" name="lebar_standar" value="<?= $escape($product['lebar_standar'] ?? '') ?>" min="1" step="1" <?= $isPillowBolster ? 'disabled' : 'required' ?>>
-                                <span aria-hidden="true">cm</span>
-                            </span>
-                        </label>
-                        <label class="product-form-field" id="tinggi_standar_field" <?= $hasHeight ? '' : 'hidden' ?>>
-                            <span>Tinggi karet <b>*</b></span>
-                            <span class="product-input-suffix">
-                                <input type="number" id="tinggi_standar" name="tinggi_standar" value="<?= $escape($hasHeight ? ($product['tinggi_standar'] ?? '') : '') ?>" min="1" step="1" <?= $hasHeight ? 'required' : 'disabled' ?>>
-                                <span aria-hidden="true">cm</span>
-                            </span>
-                            <small>Tinggi karet, khusus kategori Sprei.</small>
-                        </label>
-                    </div>
-                    <div id="coverProductSizes"<?= $isPillowBolster ? '' : ' hidden' ?>>
-                        <?php if ($isEdit && $isPillowBolster && (!isset($product['panjang_sarung_bantal_standar']) || !isset($product['panjang_sarung_guling_standar']))): ?>
-                            <p>Ukuran sebelumnya <?= $escape($product['panjang_standar']) ?> × <?= $escape($product['lebar_standar']) ?> cm. Isi ukuran masing-masing sarung untuk melengkapi data produk.</p>
-                        <?php endif; ?>
-                        <?php foreach (['bantal' => 'Sarung Bantal', 'guling' => 'Sarung Guling'] as $type => $label): ?>
-                            <fieldset class="product-cover-size">
-                                <legend><?= $label ?></legend>
-                                <div class="product-size-grid without-height">
-                                    <?php foreach (['panjang' => 'Panjang', 'lebar' => 'Lebar'] as $dimension => $dimensionLabel): ?>
-                                        <?php $field = "{$dimension}_sarung_{$type}_standar"; ?>
-                                        <label class="product-form-field">
-                                            <span><?= $dimensionLabel ?> <b>*</b></span>
-                                            <span class="product-input-suffix">
-                                                <input type="number" name="<?= $field ?>" value="<?= $escape($product[$field] ?? '') ?>" min="1" max="2147483647" step="1" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
-                                                <span aria-hidden="true">cm</span>
-                                            </span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
-                            </fieldset>
-                        <?php endforeach; ?>
-                    </div>
-                </section>
-
-                <section class="product-form-section">
-                    <h2><span>3</span>Harga &amp; Stok</h2>
-                    <p>Harga dasar adalah harga untuk ukuran standar di atas.</p>
-                    <div class="product-form-grid">
-                        <label class="product-form-field" for="harga_dasar">
-                            <span>Harga Dasar <b>*</b></span>
-                            <span class="product-currency-control">
-                                <span class="product-currency-prefix" aria-hidden="true">Rp</span>
-                                <input type="number" id="harga_dasar" name="harga_dasar" value="<?= $escape($product['harga_dasar'] ?? '') ?>" min="<?= $isEdit ? '0.01' : '1' ?>" step="<?= $isEdit ? 'any' : '1' ?>" placeholder="Contoh: 185000" required>
-                            </span>
-                            <small id="productPriceHelp">Harga yang tampil di katalog.</small>
-                        </label>
-
                         <label class="product-form-field" for="stok">
                             <span>Stok <b>*</b></span>
                             <span class="product-input-suffix">
-                                <input type="number" id="stok" name="stok" value="<?= $escape($product['stok'] ?? '') ?>" min="0" step="1" placeholder="Jumlah stok" required>
-                                <span aria-hidden="true">Set</span>
+                                <input type="number" id="stok" name="stok" value="<?= $escape($product['stok'] ?? '') ?>" min="0" step="1" required>
+                                <span aria-hidden="true">set</span>
                             </span>
-                            <small>Isi 0 jika belum tersedia.</small>
                         </label>
                     </div>
                 </section>
 
                 <section class="product-form-section">
-                    <h2><span>4</span>Foto &amp; Deskripsi</h2>
+                    <h2><span>2</span>Varian Ukuran &amp; Harga</h2>
+                    <p>Isi harga untuk ukuran yang tersedia. Baris yang kosong tidak ditawarkan di katalog.</p>
+
+                    <?php foreach (['SPREI' => 'Harga sprei', 'BED_COVER' => 'Harga bedcover', 'SPREI_BED_COVER' => 'Harga paket'] as $formCategory => $priceLabel): ?>
+                        <?php $formType = product_category_variant_type($formCategory); ?>
+                        <div class="product-variant-section" data-variant-section="<?= $escape($formCategory) ?>"<?= $category === $formCategory ? '' : ' hidden' ?>>
+                            <div class="product-variant-heading">
+                                <strong><?= $escape(product_category_label($formCategory)) ?></strong>
+                                <small><?= $formCategory === 'SPREI_BED_COVER' ? 'Harga paket mencakup sprei + bedcover dan dapat diubah.' : 'Harga hanya disimpan untuk variasi yang diisi.' ?></small>
+                            </div>
+                            <div class="product-variant-table-scroll" tabindex="0" role="region" aria-label="Tabel variasi <?= $escape(product_category_label($formCategory)) ?>">
+                                <table class="product-variant-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Ukuran Kasur (cm)</th>
+                                            <?php if ($formCategory !== 'SPREI'): ?><th>Ukuran Bedcover (cm)</th><?php else: ?><th>Isi Sarbungul</th><?php endif; ?>
+                                            <th><?= $escape($priceLabel) ?></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($variantCatalog[$formCategory] as $variantSize): ?>
+                                            <?php
+                                            $sizeKey = $variantSize['length'] . 'x' . $variantSize['width'];
+                                            $priceValue = $savedVariantPrices[$formType][$sizeKey] ?? '';
+                                            ?>
+                                            <tr>
+                                                <th scope="row"><?= $variantSize['length'] ?> × <?= $variantSize['width'] ?></th>
+                                                <?php if ($formCategory === 'SPREI'): ?>
+                                                    <td><?= (int) $variantSize['included_sets'] ?> set</td>
+                                                <?php else: ?>
+                                                    <td><?= (int) $variantSize['bedcover_length'] ?> × <?= (int) $variantSize['bedcover_width'] ?></td>
+                                                <?php endif; ?>
+                                                <td>
+                                                    <label class="product-variant-price">
+                                                        <span>Rp</span>
+                                                        <input class="variant-price" type="number" name="variasi[<?= $escape($formCategory) ?>][<?= $escape($sizeKey) ?>]" value="<?= $escape($priceValue) ?>" min="1" max="9999999999" step="1" inputmode="numeric" placeholder="Harga">
+                                                    </label>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                    <?php if ($legacyPrice !== null && $legacySize !== '' && empty($savedVariantPrices[$variantType] ?? [])): ?>
+                        <p class="product-legacy-price-note">Harga lama untuk ukuran <?= $escape($legacySize) ?> cm: Rp <?= number_format($legacyPrice, 0, ',', '.') ?>. Nilai ini tetap dipakai sampai Anda mengisi harga variasi baru.</p>
+                    <?php endif; ?>
+
+                    <div class="product-variant-section product-pillow-section" data-variant-section="SARUNG_BANTAL_GULING"<?= $isPillowBolster ? '' : ' hidden' ?>>
+                        <div class="product-variant-heading">
+                            <strong>Sarung Bantal &amp; Guling</strong>
+                            <small>Harga dihitung per set: 1 sarung bantal + 1 sarung guling.</small>
+                        </div>
+                        <div class="product-variant-table-scroll" tabindex="0" role="region" aria-label="Ukuran standar sarung">
+                            <table class="product-variant-table product-pillow-table">
+                                <thead><tr><th>Isi Set</th><th>Ukuran (cm)</th></tr></thead>
+                                <tbody>
+                                    <?php foreach ([
+                                        'bantal' => ['Sarung Bantal', 'panjang_sarung_bantal_standar', 'lebar_sarung_bantal_standar', 50, 70],
+                                        'guling' => ['Sarung Guling', 'panjang_sarung_guling_standar', 'lebar_sarung_guling_standar', 75, 100],
+                                    ] as [$label, $lengthField, $widthField, $defaultLength, $defaultWidth]): ?>
+                                        <tr>
+                                            <th scope="row"><?= $escape($label) ?></th>
+                                            <td>
+                                                <span class="product-pillow-dimensions">
+                                                    <input type="number" name="<?= $escape($lengthField) ?>" value="<?= $escape($product[$lengthField] ?? $defaultLength) ?>" min="1" max="2147483647" step="1" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
+                                                    <span>×</span>
+                                                    <input type="number" name="<?= $escape($widthField) ?>" value="<?= $escape($product[$widthField] ?? $defaultWidth) ?>" min="1" max="2147483647" step="1" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
+                                                    <span>cm</span>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="product-form-grid product-extra-fields">
+                            <label class="product-form-field" for="harga_dasar_pillow">
+                                <span>Harga per Set <b>*</b></span>
+                                <span class="product-currency-control">
+                                    <span class="product-currency-prefix" aria-hidden="true">Rp</span>
+                                    <input type="number" id="harga_dasar_pillow" name="harga_dasar" value="<?= $escape($product['harga_dasar'] ?? '') ?>" min="1" max="9999999999" step="1" inputmode="numeric" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
+                                </span>
+                                <small>1 set = 1 sarung bantal + 1 sarung guling.</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="product-form-grid product-extra-fields" data-extra-set <?= in_array($category, ['SPREI', 'SPREI_BED_COVER'], true) ? '' : 'hidden' ?>>
+                        <label class="product-form-field product-extra-price-field" for="tambahan_set_sarung_harga">
+                            <span>Tambahan Set Bantal &amp; Guling</span>
+                            <span class="product-currency-control">
+                                <span class="product-currency-prefix" aria-hidden="true">Rp</span>
+                                <input type="number" id="tambahan_set_sarung_harga" name="tambahan_set_sarung_harga" value="<?= $escape($product['tambahan_set_sarung_harga'] ?? 0) ?>" min="0" max="9999999999" step="1" inputmode="numeric" <?= in_array($category, ['SPREI', 'SPREI_BED_COVER'], true) ? '' : 'disabled' ?>>
+                            </span>
+                            <small>Berlaku untuk Sprei dan Sprei + Bedcover.</small>
+                        </label>
+                    </div>
+                    <p class="product-package-note" data-package-note <?= $category === 'SPREI_BED_COVER' ? '' : 'hidden' ?>>Harga paket adalah gabungan harga sprei dan bedcover. Masukkan harga paket yang dapat diedit.</p>
+                    <p class="product-variant-error" id="variantError" role="status" aria-live="polite" tabindex="-1" hidden>Isi minimal satu harga variasi yang valid.</p>
+                </section>
+
+                <section class="product-form-section">
+                    <h2><span>3</span>Foto &amp; Deskripsi</h2>
                     <p>Foto yang jelas membantu pelanggan memilih.</p>
                     <div class="product-form-field product-form-photo">
-
                         <div class="product-photo-picker">
                             <span class="product-photo-preview" id="productPhotoPreview" aria-hidden="true">
                                 <?php if ($photoUrl): ?><img src="<?= $escape($photoUrl) ?>" alt=""><?php else: ?><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><?php endif; ?>
                             </span>
                             <div class="product-photo-copy">
                                 <strong id="productPhotoName"><?= $isEdit && $photoUrl ? 'Foto saat ini. Pilih foto baru untuk menggantinya.' : 'Seret foto ke sini, atau pilih dari perangkat' ?></strong>
-                                <small><?= $isEdit ? 'JPG atau PNG, maksimal 2 MB. Unggah jika ingin mengganti foto.' : 'JPG atau PNG, maksimal 2 MB. Disarankan rasio persegi.' ?></small>
+                                <small>JPG atau PNG, maksimal 2 MB. Foto produk wajib diunggah.</small>
                             </div>
                             <input type="file" aria-label="Foto Produk" id="gambar_produk" name="gambar_produk" accept=".jpg,.jpeg,.png,image/jpeg,image/png" <?= $isEdit ? '' : 'required' ?>>
                             <button type="button" class="product-photo-button" id="productPhotoButton"><?= $isEdit && $photoUrl ? 'Ganti Foto' : 'Pilih Foto' ?></button>
                         </div>
                         <small class="product-photo-error" id="productPhotoError" role="status" aria-live="polite" hidden></small>
                     </div>
-
                     <label class="product-form-field product-form-field--full" for="deskripsi">
                         <span>Deskripsi Singkat <small>(Opsional)</small></span>
                         <textarea id="deskripsi" name="deskripsi" rows="3" placeholder="Tambahkan informasi singkat tentang produk"><?= $escape($product['deskripsi'] ?? '') ?></textarea>
@@ -200,40 +278,42 @@ $assetUrl = static function (string $path): string {
                 <section class="product-form-section">
                     <h2>Pratinjau di Katalog</h2>
                     <div class="product-catalog-card">
-                        <div id="catalogPhoto" class="product-catalog-photo" aria-hidden="true"><?php if ($photoUrl): ?><img src="<?= $escape($photoUrl) ?>" alt=""><?php else: ?><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><?php endif; ?></div>
+                        <div id="catalogPhoto" class="product-catalog-photo" aria-hidden="true">
+                            <?php if ($photoUrl): ?><img src="<?= $escape($photoUrl) ?>" alt=""><?php else: ?><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><?php endif; ?>
+                        </div>
                         <div class="product-catalog-details">
-                            <small id="catalogCategory">Sprei</small>
-                            <strong id="catalogName">Nama produk</strong>
-                            <small id="catalogSize">Ukuran belum diisi</small>
+                            <small id="catalogFabric"><?= $escape(product_fabric_label($product['jenis_kain'] ?? null)) ?></small>
+                            <strong id="catalogName"><?= $escape($product['nama_produk'] ?? 'Nama produk') ?></strong>
+                            <small id="catalogVariants">0 varian ukuran · 1 kategori</small>
                             <strong id="catalogPrice">Harga belum diisi</strong>
-                            <small id="catalogStock">Stok belum diisi</small>
                         </div>
                     </div>
                 </section>
+
                 <?php if ($isEdit): ?>
                     <section class="product-form-section">
-                        <h2>Ringkasan Perubahan</h2>
+                        <h2>Perubahan Belum Disimpan</h2>
                         <div id="productChanges" class="product-edit-changes" aria-live="polite">Belum ada perubahan.</div>
                     </section>
-                <?php else: ?>
+                <?php endif; ?>
+
                 <section class="product-form-section">
                     <h2>Kelengkapan Data</h2>
                     <ul class="product-checklist">
-                        <li data-check="nama_produk">Kategori &amp; nama produk</li>
-                        <li data-check="jenis_kain">Jenis kain</li>
-                        <li data-check="panjang_standar,lebar_standar,tinggi_standar,panjang_sarung_bantal_standar,lebar_sarung_bantal_standar,panjang_sarung_guling_standar,lebar_sarung_guling_standar">Ukuran standar</li>
-                        <li data-check="harga_dasar,stok">Harga &amp; stok</li>
-                        <li class="product-photo-check" data-check="gambar_produk">
-                            <span id="productPhotoCheckLabel">Foto produk belum dipilih</span>
+                        <li data-check="identity">Kategori &amp; nama produk</li>
+                        <li data-check="fabric">Jenis kain</li>
+                        <li data-check="variants">Varian, harga &amp; biaya tambahan</li>
+                        <li class="product-photo-check" data-check="photo">
+                            <span id="productPhotoCheckLabel"><?= $photoUrl ? 'Foto produk tersedia' : 'Foto produk belum dipilih' ?></span>
                         </li>
                     </ul>
                 </section>
-                <?php endif; ?>
+
                 <footer class="product-form-actions">
-                    <a href="/?page=admin-products" class="product-form-cancel">Batal</a>
-                    <button type="submit" class="product-form-save">
+                    <a href="/?page=admin-products" class="product-form-cancel" id="productCancel">Batal</a>
+                    <button type="submit" class="product-form-save" id="productSaveButton">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
-                        <?= $isEdit ? 'Simpan Perubahan' : 'Simpan Produk' ?>
+                        <span><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Produk' ?></span>
                     </button>
                 </footer>
             </aside>
