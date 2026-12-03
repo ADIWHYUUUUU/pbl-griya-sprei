@@ -94,6 +94,120 @@ function product_category_variant_type(string $category): ?string
     };
 }
 
+function product_standard_variant_options(array $product, array $savedVariants): array
+{
+    $category = product_normalize_category((string) ($product['kategori_produk'] ?? ''));
+    $variantType = product_category_variant_type($category);
+    if ($variantType === null) {
+        return [];
+    }
+
+    $catalog = product_variant_catalog()[$category] ?? [];
+    $catalogByKey = [];
+    foreach ($catalog as $size) {
+        $catalogByKey[$size['length'] . 'x' . $size['width']] = $size;
+    }
+
+    $options = [];
+    foreach ($savedVariants as $savedVariant) {
+        if (($savedVariant['jenis_variasi'] ?? '') !== $variantType) {
+            continue;
+        }
+
+        $length = (int) ($savedVariant['panjang_kasur'] ?? 0);
+        $width = (int) ($savedVariant['lebar_kasur'] ?? 0);
+        $key = $length . 'x' . $width;
+        $price = $savedVariant['harga'] ?? null;
+        if (
+            $length < 1 ||
+            $width < 1 ||
+            !isset($catalogByKey[$key]) ||
+            !is_numeric($price) ||
+            !is_finite((float) $price) ||
+            (float) $price <= 0
+        ) {
+            continue;
+        }
+
+        $options[$key] = array_merge($catalogByKey[$key], [
+            'key' => $key,
+            'price' => (float) $price,
+        ]);
+    }
+
+    if ($options === []) {
+        $length = (int) ($product['panjang_standar'] ?? 0);
+        $width = (int) ($product['lebar_standar'] ?? 0);
+        $price = $product['harga_dasar'] ?? null;
+        if ($length > 0 && $width > 0 && is_numeric($price) && is_finite((float) $price) && (float) $price > 0) {
+            $key = $length . 'x' . $width;
+            $size = $catalogByKey[$key] ?? [
+                'length' => $length,
+                'width' => $width,
+                'bedcover_length' => null,
+                'bedcover_width' => null,
+                'included_sets' => null,
+            ];
+            $options[$key] = array_merge($size, [
+                'key' => $key,
+                'price' => (float) $price,
+            ]);
+        }
+    }
+
+    return array_values($options);
+}
+
+function product_standard_variant_price(array $product, array $savedVariants, int $length, int $width): ?float
+{
+    foreach (product_standard_variant_options($product, $savedVariants) as $variant) {
+        if ($variant['length'] === $length && $variant['width'] === $width) {
+            return $variant['price'];
+        }
+    }
+
+    return null;
+}
+
+function product_standard_order_unit_price(
+    array $product,
+    array $savedVariants,
+    int $length,
+    int $width,
+    int $quantityPillow = 0,
+    int $quantityBolster = 0
+): ?float {
+    $category = (string) ($product['kategori_produk'] ?? '');
+    if (product_is_pillow_bolster_category($category)) {
+        $basePrice = $product['harga_dasar'] ?? null;
+        if (
+            !is_numeric($basePrice) ||
+            !is_finite((float) $basePrice) ||
+            (float) $basePrice <= 0 ||
+            (float) $basePrice > 9999999999.99
+        ) {
+            return null;
+        }
+        return (float) $basePrice;
+    }
+
+    $basePrice = product_standard_variant_price($product, $savedVariants, $length, $width);
+    if ($basePrice === null) {
+        return null;
+    }
+
+    $extraSetPrice = $product['tambahan_set_sarung_harga'] ?? 0;
+    if (!is_numeric($extraSetPrice) || !is_finite((float) $extraSetPrice) || (float) $extraSetPrice < 0) {
+        return null;
+    }
+    $additionalSets = min(max(0, $quantityPillow), max(0, $quantityBolster));
+    $unitPrice = $basePrice + ((float) $extraSetPrice * $additionalSets);
+
+    return is_finite($unitPrice) && $unitPrice <= 9999999999.99
+        ? $unitPrice
+        : null;
+}
+
 function product_is_pillow_bolster_category(string $category): bool
 {
     return in_array(strtoupper($category), [

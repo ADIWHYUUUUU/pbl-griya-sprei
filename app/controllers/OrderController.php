@@ -146,6 +146,15 @@ class OrderController
                 'lebar' => (int) ($product['lebar_standar'] ?? $product['lebar_sarung_bantal_standar']),
                 'tinggi' => $isPillowBolster ? null : (int) $product['tinggi_standar'],
             ];
+            if ($mode === 'standard' && !$isPillowBolster) {
+                foreach (['panjang', 'lebar'] as $field) {
+                    $value = read_int($item[$field] ?? $dimensions[$field]);
+                    if ($value === null || $value < 1) {
+                        $this->checkoutError('Ukuran standar produk tidak valid. Pilih kembali dari halaman detail.');
+                    }
+                    $dimensions[$field] = $value;
+                }
+            }
             $fabric = is_string($item['jenis_kain'] ?? null)
                 ? $item['jenis_kain']
                 : (string) ($product['jenis_kain'] ?? '');
@@ -167,6 +176,20 @@ class OrderController
             }
             $pillows = $extras['bantal'];
             $bolsters = $extras['guling'];
+            $unitPrice = null;
+            if ($mode === 'standard') {
+                $unitPrice = product_standard_order_unit_price(
+                    $product,
+                    $productController->getProductVariants($productId),
+                    $dimensions['panjang'],
+                    $dimensions['lebar'],
+                    $pillows,
+                    $bolsters
+                );
+                if ($unitPrice === null) {
+                    $this->checkoutError('Harga ukuran standar tidak tersedia. Periksa kembali pilihan ukuran Anda.');
+                }
+            }
 
             $quantitiesByProduct[$productId] = ($quantitiesByProduct[$productId] ?? 0) + $quantity;
             if ($mode === 'standard') {
@@ -186,7 +209,7 @@ class OrderController
                 'bantal' => $pillows,
                 'guling' => $bolsters,
                 'catatan' => trim($note),
-                'harga_satuan' => (float) $product['harga_dasar'],
+                'harga_satuan' => $unitPrice,
                 'jenis_kain' => $fabric !== '' ? $fabric : null,
             ];
         }
@@ -311,7 +334,8 @@ class OrderController
             $this->redirect('/?page=customer-catalog');
         }
 
-        $product = (new ProductController())->getProductById($productId);
+        $productController = new ProductController();
+        $product = $productController->getProductById($productId);
         if (!$product) {
             http_response_code(404);
             $this->setCartMessage('Produk tidak ditemukan.', 'error');
@@ -344,10 +368,21 @@ class OrderController
         ];
         $fabric = (string) ($product['jenis_kain'] ?? '');
 
+        if ($mode === 'standard' && !$isPillowBolster) {
+            foreach (['length', 'width'] as $field) {
+                $value = read_int($_POST[$field] ?? null);
+                if ($value === null || $value < 1) {
+                    $this->setCartMessage('Ukuran standar tidak valid. Pilih kembali ukuran produk.', 'error');
+                    $this->redirect('/?page=customer-detail&id=' . $productId);
+                }
+                $dimensions[$field] = $value;
+            }
+        }
+
         if ($mode === 'custom' && !$isPillowBolster) {
             foreach (['length', 'width', 'height'] as $field) {
                 $value = read_int($_POST[$field] ?? null);
-                if ($value === null || $value < 1) {
+                if ($value === null || $value < 1 || $value > 1000) {
                     $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
                     $this->redirect('/?page=customer-detail&id=' . $productId);
                 }
@@ -393,13 +428,29 @@ class OrderController
             $this->redirect('/?page=customer-detail&id=' . $productId);
         }
 
+        $unitPrice = null;
+        if ($mode === 'standard') {
+            $unitPrice = product_standard_order_unit_price(
+                $product,
+                $productController->getProductVariants($productId),
+                $dimensions['length'],
+                $dimensions['width'],
+                $quantityPillow,
+                $quantityBolster
+            );
+            if ($unitPrice === null) {
+                $this->setCartMessage('Harga ukuran standar tidak tersedia. Pilih ukuran lain atau hubungi Admin.', 'error');
+                $this->redirect('/?page=customer-detail&id=' . $productId);
+            }
+        }
+
         $itemId = bin2hex(random_bytes(16));
         $item = [
             'id_produk' => $productId,
             'nama_produk' => (string) $product['nama_produk'],
             'gambar_produk' => (string) ($product['gambar_produk'] ?? ''),
             'harga_dasar' => (float) $product['harga_dasar'],
-            'harga_satuan' => (float) $product['harga_dasar'],
+            'harga_satuan' => $unitPrice,
             'jenis_kain' => $fabric !== '' ? $fabric : null,
             'mode' => $mode,
             'panjang' => $dimensions['length'],
@@ -522,7 +573,7 @@ class OrderController
             if ($mode === 'custom' && !$isPillowBolster) {
                 foreach (['panjang', 'lebar', 'tinggi'] as $field) {
                     $value = read_int($_POST[$field] ?? null);
-                    if ($value === null || $value < 1) {
+                    if ($value === null || $value < 1 || $value > 1000) {
                         $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
                         $this->redirect('/?page=customer-cart');
                     }
@@ -555,7 +606,27 @@ class OrderController
         }
 
         $cart[$itemId]['qtySprei'] = $quantity;
-        $cart[$itemId]['harga_satuan'] = (float) $product['harga_dasar'];
+        $quantityPillow = (int) ($cart[$itemId]['qtyBantal'] ?? 0);
+        $quantityBolster = (int) ($cart[$itemId]['qtyGuling'] ?? 0);
+        if ($mode === 'custom' && !$isPillowBolster) {
+            $cart[$itemId]['harga_satuan'] = null;
+        } else {
+            $priceLength = (int) ($cart[$itemId]['panjang'] ?? $product['panjang_standar'] ?? 0);
+            $priceWidth = (int) ($cart[$itemId]['lebar'] ?? $product['lebar_standar'] ?? 0);
+            $unitPrice = product_standard_order_unit_price(
+                $product,
+                (new ProductController())->getProductVariants($productId),
+                $priceLength,
+                $priceWidth,
+                $quantityPillow,
+                $quantityBolster
+            );
+            if ($unitPrice === null) {
+                $this->setCartMessage('Harga ukuran standar tidak tersedia. Periksa kembali spesifikasi produk.', 'error');
+                $this->redirect('/?page=customer-cart');
+            }
+            $cart[$itemId]['harga_satuan'] = $unitPrice;
+        }
         $this->persistCartItem($itemId, $cart[$itemId]);
         $_SESSION['cart'] = $cart;
         $this->setCartMessage(

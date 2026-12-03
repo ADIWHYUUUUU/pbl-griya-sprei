@@ -108,7 +108,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
             'jumlah' => (int) ($cartItem['qtySprei'] ?? 0),
             'harga_satuan' => $isCustom
                 ? null
-                : (float) $product['harga_dasar'],
+                : (float) ($cartItem['harga_satuan'] ?? $product['harga_dasar']),
             'tambahan' => $extras === [] ? '-' : implode(' + ', $extras),
             'catatan' => (string) ($cartItem['catatan'] ?? ''),
         ];

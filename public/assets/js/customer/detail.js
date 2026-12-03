@@ -4,84 +4,57 @@ if (orderForm) {
   const modeInput = document.getElementById("modeInput");
   const standardOnly = orderForm.dataset.standardOnly === "true";
   const modeButtons = [...orderForm.querySelectorAll("[data-mode]")];
-  const dimensionInputs = [...orderForm.querySelectorAll(".dim__input input")];
+  const standardSection = orderForm.querySelector(".detail-standard-section");
+  const customSection = orderForm.querySelector(".detail-custom-section");
+  const sizeInputs = [...orderForm.querySelectorAll('input[name="standard_size"]')];
+  const dimensionInputs = [...orderForm.querySelectorAll(".detail-dimension-field input")];
   const message = document.getElementById("formMessage");
-  const dimensionHints = {
-    length: "Tentukan panjang",
-    width: "Tentukan lebar",
-    height: "Tentukan tebal kasur",
-  };
-  const standardSizeText = document.getElementById("standardSizeText");
-  const selectedSizeLabel = document.getElementById("selectedSizeLabel");
-  const standardStock = document.getElementById("standardStock");
-  const quantityStepper = document.getElementById("qtySprei")?.closest("[data-stepper]");
-  const submitButton = orderForm.querySelector(".btn-cart");
+  const estimate = document.getElementById("estimatedPrice");
+  const priceExplanation = document.getElementById("priceExplanation");
+  const submitButton = document.getElementById("submitOrder");
   const stock = Number(orderForm.dataset.stock);
-  const hiddenQuantities = {
-    qtySprei: document.getElementById("qtySpreiInput"),
-    qtyBantal: document.getElementById("qtyBantalInput"),
-    qtyGuling: document.getElementById("qtyGulingInput"),
-  };
+  const standardPrice = Number(orderForm.dataset.standardPrice);
+  const extraSetPrice = Number(orderForm.dataset.extraSetPrice);
+  const quantityInput = document.getElementById("qtySpreiInput");
+  const pillowInput = document.getElementById("qtyBantalInput");
+  const bolsterInput = document.getElementById("qtyGulingInput");
+  const quantityOutput = document.getElementById("qtySprei");
+  const extraSetOutput = document.getElementById("qtySetSarung");
+  let selectedPrice = Number.isFinite(standardPrice) && standardPrice > 0
+    ? standardPrice
+    : null;
 
   function showMessage(text) {
     message.textContent = text;
     message.hidden = false;
-    message.classList.add("form__message--error");
   }
 
-  function updateSizeText() {
-    if (standardSizeText) {
-      standardSizeText.textContent = `${dimensionInputs.map((input) => input.value).join(" × ")} cm`;
-    }
-    if (selectedSizeLabel) {
-      selectedSizeLabel.textContent = modeInput.value === "custom"
-        ? "Ukuran Custom:"
-        : standardOnly
-          ? "Ukuran Produk:"
-          : "Ukuran Standar Kasur:";
-    }
+  function formatPrice(value) {
+    return `Rp ${new Intl.NumberFormat("id-ID", {
+      maximumFractionDigits: 0,
+    }).format(value)}`;
   }
 
-  function setMode(mode) {
-    if (standardOnly) mode = "standard";
-    const isStandard = mode === "standard";
-    modeInput.value = mode;
-    orderForm.classList.toggle("is-standard", isStandard);
-    if (standardStock) standardStock.hidden = !isStandard;
-    if (quantityStepper) {
-      const maximum = isStandard ? Math.max(1, Math.min(50, stock)) : 50;
-      quantityStepper.dataset.max = String(maximum);
-      const output = quantityStepper.querySelector("output");
-      if (stock > 0 && Number(output.textContent.trim()) > maximum) {
-        output.textContent = String(maximum);
-      }
-      updateStepper(quantityStepper);
-    }
-    if (submitButton) {
-      submitButton.disabled = isStandard && stock <= 0;
+  function updateEstimate() {
+    const quantity = Number(quantityOutput.textContent.trim());
+    const extraSets = extraSetOutput ? Number(extraSetOutput.textContent.trim()) : 0;
+    const isCustom = modeInput.value === "custom";
+    const additionalPrice = extraSetOutput ? extraSets * extraSetPrice : 0;
+
+    if (isCustom) {
+      estimate.textContent = "Ditentukan Admin";
+      priceExplanation.textContent = "Harga custom dikonfirmasi setelah spesifikasi diverifikasi.";
+    } else if (selectedPrice === null || !Number.isFinite(selectedPrice)) {
+      estimate.textContent = "Harga belum tersedia";
+      priceExplanation.textContent = "Hubungi Admin untuk memastikan harga produk.";
+    } else {
+      estimate.textContent = formatPrice((selectedPrice + additionalPrice) * quantity);
+      priceExplanation.textContent = extraSets > 0 && extraSetPrice > 0
+        ? `Termasuk tambahan ${extraSets} set sarung per produk; belum termasuk ongkir.`
+        : "Belum termasuk ongkir.";
     }
 
-    modeButtons.forEach((button) => {
-      const selected = button.dataset.mode === mode;
-      button.classList.toggle("segmented__btn--active", selected);
-      button.setAttribute("aria-selected", String(selected));
-    });
-
-    dimensionInputs.forEach((input) => {
-      input.readOnly = isStandard;
-      input.closest(".dim").classList.remove("dim--error");
-      const hint = document.getElementById(`${input.id}Hint`);
-      hint.textContent = isStandard
-        ? "Standar katalog"
-        : dimensionHints[input.id];
-    });
-
-    if (isStandard) {
-      dimensionInputs.forEach((input) => {
-        input.value = input.dataset.standard;
-      });
-    }
-    updateSizeText();
+    submitButton.disabled = !isCustom && (stock < 1 || selectedPrice === null);
   }
 
   function updateStepper(stepper) {
@@ -89,16 +62,76 @@ if (orderForm) {
     const value = Number(output.textContent.trim());
     const minimum = Number(stepper.dataset.min);
     const maximum = Number(stepper.dataset.max);
-    const buttons = [...stepper.querySelectorAll("[data-step]")];
 
-    buttons.forEach((button) => {
+    stepper.querySelectorAll("[data-step]").forEach((button) => {
       const nextValue = value + Number(button.dataset.step);
       button.disabled = nextValue < minimum || nextValue > maximum;
     });
 
-    if (output.id in hiddenQuantities) {
-      hiddenQuantities[output.id].value = String(value);
+    if (output === quantityOutput) {
+      quantityInput.value = String(value);
+    } else if (output === extraSetOutput) {
+      pillowInput.value = String(value);
+      bolsterInput.value = String(value);
     }
+  }
+
+  function updateSelectedSize() {
+    const selected = orderForm.querySelector('input[name="standard_size"]:checked');
+    if (!selected) {
+      selectedPrice = null;
+      updateEstimate();
+      return;
+    }
+
+    const length = orderForm.querySelector("#length");
+    const width = orderForm.querySelector("#width");
+    if (length) length.value = selected.dataset.length;
+    if (width) width.value = selected.dataset.width;
+    selectedPrice = Number(selected.dataset.price);
+    updateEstimate();
+  }
+
+  function setMode(mode) {
+    if (standardOnly) mode = "standard";
+
+    modeInput.value = mode;
+    const isStandard = mode === "standard";
+    orderForm.classList.toggle("is-standard", isStandard);
+    if (standardSection) standardSection.hidden = !isStandard;
+    if (customSection) customSection.hidden = isStandard;
+
+    modeButtons.forEach((button) => {
+      const selected = button.dataset.mode === mode;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+
+    dimensionInputs.forEach((input) => {
+      input.readOnly = isStandard;
+      input.closest(".detail-dimension-field")?.classList.remove("has-error");
+    });
+
+    if (isStandard && standardOnly) {
+      selectedPrice = Number.isFinite(standardPrice) && standardPrice > 0
+        ? standardPrice
+        : null;
+    } else if (isStandard) {
+      updateSelectedSize();
+    } else {
+      selectedPrice = null;
+      updateEstimate();
+    }
+
+    const quantityStepper = quantityOutput.closest("[data-stepper]");
+    quantityStepper.dataset.max = String(
+      isStandard ? Math.max(1, Math.min(50, stock)) : 50,
+    );
+    if (Number(quantityOutput.textContent.trim()) > Number(quantityStepper.dataset.max)) {
+      quantityOutput.textContent = quantityStepper.dataset.max;
+    }
+    updateStepper(quantityStepper);
+    updateEstimate();
   }
 
   orderForm.querySelectorAll("[data-stepper]").forEach((stepper) => {
@@ -112,6 +145,7 @@ if (orderForm) {
       const nextValue = Number(output.textContent.trim()) + Number(button.dataset.step);
       output.textContent = String(Math.max(minimum, Math.min(maximum, nextValue)));
       updateStepper(stepper);
+      updateEstimate();
     });
     updateStepper(stepper);
   });
@@ -120,45 +154,60 @@ if (orderForm) {
     button.addEventListener("click", () => setMode(button.dataset.mode));
   });
 
+  sizeInputs.forEach((input) => {
+    input.addEventListener("change", updateSelectedSize);
+  });
+
+  dimensionInputs.forEach((input) => {
+    input.addEventListener("input", () => {
+      input.closest(".detail-dimension-field")?.classList.remove("has-error");
+    });
+  });
+
   orderForm.addEventListener("submit", (event) => {
     message.hidden = true;
     message.textContent = "";
-    message.classList.remove("form__message--error");
+
+    if (modeInput.value === "standard" && !standardOnly && !orderForm.querySelector('input[name="standard_size"]:checked')) {
+      showMessage("Pilih ukuran standar yang tersedia atau gunakan ukuran custom.");
+      event.preventDefault();
+      return;
+    }
 
     if (modeInput.value === "custom") {
-      const invalidDimension = dimensionInputs.find(
-        (input) => !input.checkValidity() || Number(input.value) < 1,
-      );
+      const invalidDimension = dimensionInputs.find((input) => {
+        const value = Number(input.value);
+        return !input.checkValidity() || !Number.isInteger(value) || value < 1 || value > 1000;
+      });
+
       if (invalidDimension) {
-        invalidDimension.closest(".dim").classList.add("dim--error");
-        showMessage(
-          `Masukkan ${invalidDimension.labels[0].textContent.trim().toLowerCase()} dalam bilangan bulat lebih besar dari 0.`,
-        );
+        invalidDimension.closest(".detail-dimension-field")?.classList.add("has-error");
+        showMessage("Isi ukuran dengan bilangan bulat antara 1 dan 1000 cm.");
         invalidDimension.focus();
         event.preventDefault();
         return;
       }
     }
 
-    const quantity = Number(hiddenQuantities.qtySprei.value);
+    const quantity = Number(quantityInput.value);
     if (
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 50 ||
-      (modeInput.value === "standard" && quantity > stock)
+      !Number.isInteger(quantity)
+      || quantity < 1
+      || quantity > 50
+      || (modeInput.value === "standard" && quantity > stock)
     ) {
-      showMessage(modeInput.value === "custom"
-        ? "Jumlah pesanan maksimal 50."
-        : "Jumlah sprei melebihi stok yang tersedia.");
+      showMessage("Jumlah produk melebihi stok yang tersedia.");
       event.preventDefault();
+      return;
     }
-  });
 
-  dimensionInputs.forEach((input) => {
-    input.addEventListener("input", () => {
-      input.closest(".dim").classList.remove("dim--error");
-      updateSizeText();
-    });
+    if (extraSetOutput) {
+      const extraSets = Number(extraSetOutput.textContent.trim());
+      if (!Number.isInteger(extraSets) || extraSets < 0 || extraSets > 20) {
+        showMessage("Jumlah tambahan set sarung tidak valid.");
+        event.preventDefault();
+      }
+    }
   });
 
   setMode(modeInput.value);
