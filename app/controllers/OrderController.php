@@ -428,7 +428,10 @@ class OrderController
                 $this->redirect('/?page=customer-detail&id=' . $productId);
             }
             $dimensions = array_merge($dimensions, $customDimensions);
-            if ($category === 'SPREI_BED_COVER') {
+            if ($category === 'BED_COVER') {
+                $bedcoverLength = $dimensions['length'];
+                $bedcoverWidth = $dimensions['width'];
+            } elseif ($category === 'SPREI_BED_COVER') {
                 $bedcoverDimensions = $this->readCustomDimensions(
                     $_POST,
                     ['bedcover_length', 'bedcover_width']
@@ -482,9 +485,10 @@ class OrderController
 
         $unitPrice = null;
         if ($mode === 'standard') {
+            $savedVariants = $productController->getProductVariants($productId);
             $unitPrice = product_standard_order_unit_price(
                 $product,
-                $productController->getProductVariants($productId),
+                $savedVariants,
                 $dimensions['length'],
                 $dimensions['width'],
                 $quantityPillow,
@@ -493,6 +497,18 @@ class OrderController
             if ($unitPrice === null) {
                 $this->setCartMessage('Harga ukuran standar tidak tersedia. Pilih ukuran lain atau hubungi Admin.', 'error');
                 $this->redirect('/?page=customer-detail&id=' . $productId);
+            }
+            if ($category === 'BED_COVER') {
+                foreach (product_standard_variant_options($product, $savedVariants) as $variant) {
+                    if (
+                        $variant['length'] === $dimensions['length']
+                        && $variant['width'] === $dimensions['width']
+                    ) {
+                        $bedcoverLength = $variant['bedcover_length'];
+                        $bedcoverWidth = $variant['bedcover_width'];
+                        break;
+                    }
+                }
             }
         }
 
@@ -516,6 +532,18 @@ class OrderController
             'qtyGuling' => $quantityBolster,
             'catatan' => trim($note),
         ];
+        if ($category === 'BED_COVER') {
+            $item['tipe_ukuran'] = $mode === 'standard' ? 'STANDAR' : 'CUSTOM';
+            $item['jumlah_bedcover'] = $quantity;
+            $item['ukuran_kasur'] = $mode === 'standard'
+                ? $dimensions['length'] . ' × ' . $dimensions['width'] . ' cm'
+                : null;
+            $item['ukuran_bedcover'] = $bedcoverLength !== null && $bedcoverWidth !== null
+                ? $bedcoverLength . ' × ' . $bedcoverWidth . ' cm'
+                : null;
+            $item['status_harga'] = $mode === 'custom' ? 'Ditentukan Admin' : null;
+            $item['total_harga'] = $unitPrice === null ? null : $unitPrice * $quantity;
+        }
 
         if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'CUSTOMER') {
             $pendingCart = $_SESSION['pending_cart'] ?? [];
@@ -613,6 +641,8 @@ class OrderController
             $this->redirect('/?page=customer-cart');
         }
 
+        $bedcoverLength = $cart[$itemId]['bedcover_length'] ?? null;
+        $bedcoverWidth = $cart[$itemId]['bedcover_width'] ?? null;
         if ($isEdit) {
             $keepStandardSize = ($cart[$itemId]['mode'] ?? 'standard') === 'standard';
             $dimensions = [
@@ -638,7 +668,10 @@ class OrderController
                     $this->redirect('/?page=customer-cart');
                 }
                 $dimensions = array_merge($dimensions, $customDimensions);
-                if ($category === 'SPREI_BED_COVER') {
+                if ($category === 'BED_COVER') {
+                    $bedcoverLength = $dimensions['panjang'];
+                    $bedcoverWidth = $dimensions['lebar'];
+                } elseif ($category === 'SPREI_BED_COVER') {
                     $bedcoverDimensions = $this->readCustomDimensions(
                         $_POST,
                         ['bedcover_length', 'bedcover_width']
@@ -687,14 +720,16 @@ class OrderController
         $cart[$itemId]['qtySprei'] = $quantity;
         $quantityPillow = (int) ($cart[$itemId]['qtyBantal'] ?? 0);
         $quantityBolster = (int) ($cart[$itemId]['qtyGuling'] ?? 0);
+        $savedVariants = [];
         if ($mode === 'custom' && !$isPillowBolster) {
             $cart[$itemId]['harga_satuan'] = null;
         } else {
             $priceLength = (int) ($cart[$itemId]['panjang'] ?? $product['panjang_standar'] ?? 0);
             $priceWidth = (int) ($cart[$itemId]['lebar'] ?? $product['lebar_standar'] ?? 0);
+            $savedVariants = (new ProductController())->getProductVariants($productId);
             $unitPrice = product_standard_order_unit_price(
                 $product,
-                (new ProductController())->getProductVariants($productId),
+                $savedVariants,
                 $priceLength,
                 $priceWidth,
                 $quantityPillow,
@@ -705,6 +740,35 @@ class OrderController
                 $this->redirect('/?page=customer-cart');
             }
             $cart[$itemId]['harga_satuan'] = $unitPrice;
+        }
+        if ($category === 'BED_COVER') {
+            if ($mode === 'standard') {
+                foreach (product_standard_variant_options($product, $savedVariants) as $variant) {
+                    if (
+                        $variant['length'] === (int) ($cart[$itemId]['panjang'] ?? 0)
+                        && $variant['width'] === (int) ($cart[$itemId]['lebar'] ?? 0)
+                    ) {
+                        $bedcoverLength = $variant['bedcover_length'];
+                        $bedcoverWidth = $variant['bedcover_width'];
+                        break;
+                    }
+                }
+            }
+            $cart[$itemId]['bedcover_length'] = $bedcoverLength;
+            $cart[$itemId]['bedcover_width'] = $bedcoverWidth;
+            $cart[$itemId]['tipe_ukuran'] = $mode === 'standard' ? 'STANDAR' : 'CUSTOM';
+            $cart[$itemId]['jumlah_bedcover'] = $quantity;
+            $cart[$itemId]['ukuran_kasur'] = $mode === 'standard'
+                ? (int) ($cart[$itemId]['panjang'] ?? 0) . ' × '
+                    . (int) ($cart[$itemId]['lebar'] ?? 0) . ' cm'
+                : null;
+            $cart[$itemId]['ukuran_bedcover'] = $bedcoverLength !== null && $bedcoverWidth !== null
+                ? $bedcoverLength . ' × ' . $bedcoverWidth . ' cm'
+                : null;
+            $cart[$itemId]['status_harga'] = $mode === 'custom' ? 'Ditentukan Admin' : null;
+            $cart[$itemId]['total_harga'] = $cart[$itemId]['harga_satuan'] === null
+                ? null
+                : $cart[$itemId]['harga_satuan'] * $quantity;
         }
         $this->persistCartItem($itemId, $cart[$itemId]);
         $_SESSION['cart'] = $cart;

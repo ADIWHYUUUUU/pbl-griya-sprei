@@ -21,7 +21,9 @@ if (orderForm) {
   const bolsterInput = document.getElementById("qtyGulingInput");
   const quantityOutput = document.getElementById("qtySprei");
   const extraSetOutput = document.getElementById("qtySetSarung");
-  let customDimensionValues = null;
+  let customDimensionValues = category === "BED_COVER"
+    ? dimensionInputs.map((input) => input.value)
+    : null;
   let selectedPrice = Number.isFinite(standardPrice) && standardPrice > 0
     ? standardPrice
     : null;
@@ -51,9 +53,11 @@ if (orderForm) {
       priceExplanation.textContent = "Hubungi Admin untuk memastikan harga produk.";
     } else {
       estimate.textContent = formatPrice((selectedPrice + additionalPrice) * quantity);
-      priceExplanation.textContent = extraSets > 0 && extraSetPrice > 0
-        ? `Termasuk tambahan ${extraSets} set sarung per produk; belum termasuk ongkir.`
-        : "Belum termasuk ongkir.";
+      priceExplanation.textContent = category === "BED_COVER"
+        ? "Estimasi harga belum termasuk ongkir."
+        : extraSets > 0 && extraSetPrice > 0
+          ? `Termasuk tambahan ${extraSets} set sarung per produk; belum termasuk ongkir.`
+          : "Belum termasuk ongkir.";
     }
 
     submitButton.disabled = !isCustom && (stock < 1 || selectedPrice === null);
@@ -124,6 +128,12 @@ if (orderForm) {
       button.setAttribute("aria-selected", String(selected));
     });
 
+    if (category === "BED_COVER") {
+      sizeInputs.forEach((input) => {
+        input.disabled = !isStandard || !input.dataset.price;
+      });
+    }
+
     dimensionInputs.forEach((input) => {
       input.readOnly = isStandard;
       input.closest(".detail-dimension-field")?.classList.remove("has-error");
@@ -141,15 +151,9 @@ if (orderForm) {
           input.value = customDimensionValues[index] ?? "";
         });
       } else if (category === "BED_COVER") {
-        const selected = orderForm.querySelector('input[name="standard_size"]:checked');
-        const length = orderForm.querySelector("#length");
-        const width = orderForm.querySelector("#width");
-        if (length) length.value = Number(selected?.dataset.bedcoverLength) > 0
-          ? selected.dataset.bedcoverLength
-          : "";
-        if (width) width.value = Number(selected?.dataset.bedcoverWidth) > 0
-          ? selected.dataset.bedcoverWidth
-          : "";
+        dimensionInputs.forEach((input, index) => {
+          input.value = customDimensionValues[index] ?? "";
+        });
       }
       selectedPrice = null;
       updateEstimate();

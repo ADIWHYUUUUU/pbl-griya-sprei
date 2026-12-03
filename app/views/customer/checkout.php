@@ -128,11 +128,15 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
         }
         $produkPesanan[] = [
             'nama' => (string) $product['nama_produk'],
+            'kategori' => $category,
             'gambar' => !empty($product['gambar_produk'])
                 ? product_image_url($product['gambar_produk'])
                 : '',
             'jenis' => $isCustom ? 'custom' : 'standar',
             'kain' => product_fabric_label((string) ($cartItem['jenis_kain'] ?? $product['jenis_kain'] ?? '')),
+            'ukuran_kasur' => $category === 'BED_COVER' && !$isCustom
+                ? implode(' × ', $dimensions) . ' cm'
+                : null,
             'ukuran' => $category === 'BED_COVER'
                 ? (string) $bedcoverSize
                 : implode(' × ', $dimensions) . ' cm',
@@ -300,10 +304,13 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                                     <?php if ($produk['ukuran_bedcover'] !== null): ?>
                                         <p>Ukuran bedcover: <?= checkoutEscape($produk['ukuran_bedcover']) ?></p>
                                     <?php endif; ?>
+                                    <?php if ($produk['ukuran_kasur'] !== null): ?>
+                                        <p>Ukuran kasur (L × P): <?= checkoutEscape($produk['ukuran_kasur']) ?></p>
+                                    <?php endif; ?>
                                     <?php foreach ($produk['ukuran_sarung'] as $label => $size): ?>
                                         <p><?= checkoutEscape($label) ?> <?= checkoutEscape($size) ?></p>
                                     <?php endforeach; ?>
-                                    <p><?= $produk['harga_satuan'] === null ? 'Harga dikonfirmasi Admin' : 'Rp ' . number_format($produk['harga_satuan'], 0, ',', '.') . ' / pcs' ?></p>
+                                    <p><?= $produk['harga_satuan'] === null ? ($produk['kategori'] === 'BED_COVER' ? 'Ditentukan Admin' : 'Harga dikonfirmasi Admin') : 'Rp ' . number_format($produk['harga_satuan'], 0, ',', '.') . ' / pcs' ?></p>
                                     <?php if ($produk['tambahan'] !== '-'): ?>
                                         <p>Tambahan: <?= checkoutEscape($produk['tambahan']) ?></p>
                                     <?php endif; ?>

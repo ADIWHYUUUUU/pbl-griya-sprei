@@ -43,7 +43,7 @@ function product_variant_catalog(): array
         [150, 240],
         [150, 240],
         [200, 240],
-        [200, 240],
+        [225, 240],
         [225, 240],
     ];
     $packageBedcoverSizes = [

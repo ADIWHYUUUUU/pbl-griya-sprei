@@ -378,6 +378,12 @@ $items = array_reverse($items);
                                                 <div><dt><?= aman($label) ?></dt><dd><strong><?= aman($size) ?></strong></dd></div>
                                             <?php endforeach; ?>
                                         <?php elseif ($category === 'BED_COVER'): ?>
+                                            <?php if (!$isCustom): ?>
+                                                <div>
+                                                    <dt>Ukuran kasur (L × P)</dt>
+                                                    <dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?> cm</strong></dd>
+                                                </div>
+                                            <?php endif; ?>
                                             <div>
                                                 <dt>Ukuran bedcover (P × L)</dt>
                                                 <dd><strong><?= !$isCustom && ($selectedVariant === null || empty($selectedVariant['bedcover_length']) || empty($selectedVariant['bedcover_width'])) ? 'Dikonfirmasi Admin' : aman(formatUkuran($displayLength)) . ' × ' . aman(formatUkuran($displayWidth)) . ' cm' ?></strong></dd>
@@ -391,7 +397,7 @@ $items = array_reverse($items);
                                                 <dd><strong><?= $displayBedcoverLength > 0 && $displayBedcoverWidth > 0 ? $displayBedcoverLength . ' × ' . $displayBedcoverWidth . ' cm' : 'Dikonfirmasi Admin' ?></strong></dd>
                                             </div>
                                         <?php endif; ?>
-                                        <div><dt>Harga satuan</dt><dd><strong><?= $isCustom ? 'Dikonfirmasi Admin' : 'Rp ' . number_format($itemPrice, 0, ',', '.') ?></strong></dd></div>
+                                        <div><dt>Harga satuan</dt><dd><strong><?= $isCustom ? ($category === 'BED_COVER' ? 'Ditentukan Admin' : 'Dikonfirmasi Admin') : 'Rp ' . number_format($itemPrice, 0, ',', '.') ?></strong></dd></div>
                                         <div><dt>Tambahan</dt><dd><strong><?= aman($extras === [] ? 'Tanpa tambahan' : implode(' + ', $extras)) ?></strong></dd></div>
                                         <div class="penuh"><dt>Catatan</dt><dd><?= aman(trim($itemNote) ?: 'Tidak ada catatan') ?></dd></div>
                                     </dl>

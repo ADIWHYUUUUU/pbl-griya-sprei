@@ -30,6 +30,22 @@ if (!$dataProduk) {
 $category = product_normalize_category((string) $dataProduk['kategori_produk']);
 $productVariants = $productController->getProductVariants($id);
 $sizeOptions = product_standard_variant_options($dataProduk, $productVariants);
+$displaySizeOptions = $sizeOptions;
+if ($category === 'BED_COVER') {
+    $availableOptions = [];
+    foreach ($sizeOptions as $option) {
+        $availableOptions[$option['key']] = $option;
+    }
+
+    $displaySizeOptions = [];
+    foreach (product_variant_catalog()['BED_COVER'] as $variant) {
+        $key = $variant['length'] . 'x' . $variant['width'];
+        $displaySizeOptions[] = $availableOptions[$key] ?? array_merge($variant, [
+            'key' => $key,
+            'price' => null,
+        ]);
+    }
+}
 $isPillowBolster = product_is_pillow_bolster_category($category);
 $coverSizes = product_standard_cover_sizes($dataProduk);
 if ($isPillowBolster && $coverSizes === []) {
@@ -69,10 +85,10 @@ $hasStandardPrice = $standardPrice !== null && is_finite($standardPrice) && $sta
 $selectedLength = (int) ($selectedVariant['length'] ?? $dataProduk['panjang_standar'] ?? 0);
 $selectedWidth = (int) ($selectedVariant['width'] ?? $dataProduk['lebar_standar'] ?? 0);
 $customLength = $category === 'BED_COVER'
-    ? (int) ($selectedVariant['bedcover_length'] ?? 0)
+    ? 240
     : $selectedLength;
 $customWidth = $category === 'BED_COVER'
-    ? (int) ($selectedVariant['bedcover_width'] ?? 0)
+    ? 210
     : $selectedWidth;
 $extraSetPrice = is_numeric($dataProduk['tambahan_set_sarung_harga'] ?? null)
     ? max(0, (float) $dataProduk['tambahan_set_sarung_harga'])
@@ -206,35 +222,38 @@ function aman($teks): string
 
                     <section class="detail-section detail-standard-section" aria-labelledby="standardSizesTitle">
                         <h3 id="standardSizesTitle" class="detail-section-title">
-                            <?= $category === 'BED_COVER' ? 'Pilih Varian Bedcover (Panjang × Lebar, cm)' : 'Pilih Varian Ukuran Kasur (Lebar × Panjang × Tinggi, cm)' ?>
+                            <?= $category === 'BED_COVER' ? 'Pilih Varian Ukuran Kasur (Lebar × Panjang, cm)' : 'Pilih Varian Ukuran Kasur (Lebar × Panjang × Tinggi, cm)' ?>
                         </h3>
-                        <?php if ($sizeOptions !== []): ?>
+                        <?php if ($displaySizeOptions !== []): ?>
                             <div class="detail-size-grid">
-                                <?php foreach ($sizeOptions as $option): ?>
+                                <?php foreach ($displaySizeOptions as $option): ?>
                                     <?php
                                     $key = (string) $option['key'];
                                     $isSelected = $selectedVariant !== null && $key === $selectedVariant['key'];
+                                    $hasOptionPrice = is_numeric($option['price'] ?? null)
+                                        && (float) $option['price'] > 0;
                                     ?>
-                                    <label class="detail-size-option">
+                                    <label class="detail-size-option<?= !$hasOptionPrice ? ' is-unavailable' : '' ?>">
                                         <input
                                             type="radio"
                                             name="standard_size"
                                             value="<?= aman($key) ?>"
                                             data-length="<?= (int) $option['length'] ?>"
                                             data-width="<?= (int) $option['width'] ?>"
-                                            data-price="<?= aman(number_format((float) $option['price'], 2, '.', '')) ?>"
+                                            data-price="<?= $hasOptionPrice ? aman(number_format((float) $option['price'], 2, '.', '')) : '' ?>"
                                             data-bedcover-length="<?= (int) ($option['bedcover_length'] ?? 0) ?>"
                                             data-bedcover-width="<?= (int) ($option['bedcover_width'] ?? 0) ?>"
                                             data-included-sets="<?= (int) ($option['included_sets'] ?? 0) ?>"
+                                            <?= !$hasOptionPrice ? 'disabled' : '' ?>
                                             <?= $isSelected ? 'checked' : '' ?>>
                                         <span class="detail-size-option-content">
                                             <?php if ($category === 'BED_COVER'): ?>
+                                                <strong>Kasur <?= (int) $option['length'] ?> × <?= (int) $option['width'] ?> cm</strong>
                                                 <?php if (!empty($option['bedcover_length']) && !empty($option['bedcover_width'])): ?>
-                                                    <strong><?= (int) $option['bedcover_length'] ?> × <?= (int) $option['bedcover_width'] ?> cm</strong>
+                                                    <small>Bedcover <?= (int) $option['bedcover_length'] ?> × <?= (int) $option['bedcover_width'] ?> cm</small>
                                                 <?php else: ?>
-                                                    <strong>Ukuran bedcover dikonfirmasi Admin</strong>
+                                                    <small>Bedcover <?= (int) $option['bedcover_length'] ?> × <?= (int) $option['bedcover_width'] ?> cm</small>
                                                 <?php endif; ?>
-                                                <small>Untuk kasur <?= (int) $option['length'] ?> × <?= (int) $option['width'] ?> cm</small>
                                             <?php elseif ($category === 'SPREI_BED_COVER'): ?>
                                                 <strong>Sprei <?= (int) $option['length'] ?> × <?= (int) $option['width'] ?> × <?= $height ?> cm</strong>
                                                 <?php if (!empty($option['bedcover_length']) && !empty($option['bedcover_width'])): ?>
@@ -248,20 +267,27 @@ function aman($teks): string
                                                     <small>Termasuk <?= (int) $option['included_sets'] ?> set sarung</small>
                                                 <?php endif; ?>
                                             <?php endif; ?>
-                                            <b>Rp <?= number_format((float) $option['price'], 0, ',', '.') ?></b>
+                                            <?php if ($hasOptionPrice): ?>
+                                                <b>Rp <?= number_format((float) $option['price'], 0, ',', '.') ?></b>
+                                            <?php else: ?>
+                                                <b class="detail-price-unavailable">Harga belum tersedia</b>
+                                            <?php endif; ?>
                                         </span>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
+                            <?php if ($category === 'BED_COVER' && count($sizeOptions) < count($displaySizeOptions)): ?>
+                                <p class="detail-empty-sizes">Variasi tanpa harga di database tidak dapat dipilih. Silakan hubungi Admin untuk melengkapi harga.</p>
+                            <?php endif; ?>
                         <?php else: ?>
                             <p class="detail-empty-sizes">Harga ukuran standar belum tersedia. Silakan pilih ukuran custom untuk konfirmasi Admin.</p>
                         <?php endif; ?>
                     </section>
 
                     <fieldset class="detail-section detail-custom-section" hidden>
-                        <legend>Ukuran Custom</legend>
+                        <legend><?= $category === 'BED_COVER' ? 'Ukuran Bedcover (cm)' : 'Ukuran Custom' ?></legend>
                         <?php if ($category === 'BED_COVER'): ?>
-                            <p class="detail-custom-hint">Masukkan panjang dan lebar bedcover. Tinggi kasur tetap mengikuti data produk.</p>
+                            <p class="detail-custom-hint">Masukkan panjang dan lebar bedcover sesuai kebutuhan.</p>
                         <?php elseif ($category === 'SPREI_BED_COVER'): ?>
                             <p class="detail-custom-hint">Masukkan ukuran sprei dan bedcover secara terpisah.</p>
                         <?php else: ?>
@@ -347,8 +373,8 @@ function aman($teks): string
 
                 <div class="detail-quantity-row">
                     <div>
-                        <h3><?= $isPillowBolster ? 'Jumlah Set' : 'Jumlah Produk' ?></h3>
-                        <p><?= $isPillowBolster ? '1 set = 1 sarung bantal + 1 sarung guling.' : 'Jumlah produk yang ingin dipesan.' ?></p>
+                        <h3><?= $isPillowBolster ? 'Jumlah Set' : ($category === 'BED_COVER' ? 'Jumlah Bedcover' : 'Jumlah Produk') ?></h3>
+                        <p><?= $isPillowBolster ? '1 set = 1 sarung bantal + 1 sarung guling.' : ($category === 'BED_COVER' ? 'Tentukan jumlah bedcover yang ingin dipesan.' : 'Jumlah produk yang ingin dipesan.') ?></p>
                     </div>
                     <div class="detail-stepper" data-stepper data-min="1" data-max="<?= max(1, min(50, $stock)) ?>">
                         <button type="button" data-step="-1" aria-label="Kurangi jumlah produk">−</button>
@@ -374,7 +400,7 @@ function aman($teks): string
                 <section class="detail-price-summary" aria-live="polite">
                     <div>
                         <span>Estimasi harga</span>
-                        <small id="priceExplanation"><?= $hasStandardPrice ? 'Belum termasuk ongkir.' : 'Harga custom ditentukan Admin setelah spesifikasi diverifikasi.' ?></small>
+                        <small id="priceExplanation"><?= $category === 'BED_COVER' ? ($hasStandardPrice ? 'Estimasi harga belum termasuk ongkir.' : 'Harga ukuran custom ditentukan Admin setelah ukuran Anda diverifikasi. Belum termasuk ongkir.') : ($hasStandardPrice ? 'Belum termasuk ongkir.' : 'Harga custom ditentukan Admin setelah spesifikasi diverifikasi.') ?></small>
                     </div>
                     <strong id="estimatedPrice"><?= $hasStandardPrice ? 'Rp ' . number_format($standardPrice, 0, ',', '.') : 'Ditentukan Admin' ?></strong>
                 </section>
@@ -384,7 +410,7 @@ function aman($teks): string
 
                 <label class="detail-note-field" for="note">
                     <span>Catatan <small>(Opsional)</small></span>
-                    <textarea id="note" name="catatan" rows="3" maxlength="1000" placeholder="Contoh: Karet keliling penuh, resleting bawah, atau instruksi khusus penjahit..."></textarea>
+                    <textarea id="note" name="catatan" rows="3" maxlength="1000" placeholder="<?= $category === 'BED_COVER' ? 'Contoh: Instruksi khusus untuk penjahit...' : 'Contoh: Karet keliling penuh, resleting bawah, atau instruksi khusus penjahit...' ?>"></textarea>
                 </label>
 
                 <p class="detail-form-message" id="formMessage" role="alert" hidden></p>

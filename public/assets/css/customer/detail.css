@@ -354,6 +354,25 @@
   outline-offset: 2px;
 }
 
+.detail-size-option.is-unavailable {
+  cursor: not-allowed;
+}
+
+.detail-size-option.is-unavailable .detail-size-option-content {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+}
+
+.detail-size-option input:disabled + .detail-size-option-content {
+  cursor: not-allowed;
+}
+
+.detail-size-option-content .detail-price-unavailable {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
 .detail-empty-sizes {
   padding: 12px;
   border: 1px dashed var(--color-border);
