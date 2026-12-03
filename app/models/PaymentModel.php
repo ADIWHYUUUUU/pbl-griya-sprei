@@ -39,7 +39,11 @@ class PaymentModel
         }
 
         $itemStatement = $this->pdo->prepare(
-            'SELECT d.jumlah, COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
+            "SELECT d.jumlah,
+                    CASE WHEN d.tipe_ukuran = 'CUSTOM'
+                        THEN d.harga_satuan
+                        ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                    END AS harga_satuan,
                     d.panjang, d.lebar, d.tinggi, d.tambah_sarban, d.tambah_sargul,
                     d.panjang_sarung_bantal, d.lebar_sarung_bantal,
                     d.panjang_sarung_guling, d.lebar_sarung_guling,
@@ -48,7 +52,7 @@ class PaymentModel
              FROM detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
              WHERE d.id_pesanan = :id_pesanan
-             ORDER BY d.id_detail'
+             ORDER BY d.id_detail"
         );
         $itemStatement->execute([':id_pesanan' => $orderId]);
         $order['items'] = $itemStatement->fetchAll();
@@ -197,7 +201,10 @@ class PaymentModel
              JOIN pesanan p ON p.id_pesanan = b.id_pesanan
              JOIN "user" u ON u.id_user = p.id_user
              LEFT JOIN LATERAL (
-                 SELECT SUM(d.jumlah * COALESCE(d.harga_satuan, produk.harga_dasar)) AS subtotal
+                 SELECT SUM(d.jumlah * CASE WHEN d.tipe_ukuran = \'CUSTOM\'
+                     THEN d.harga_satuan
+                     ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                 END) AS subtotal
                  FROM detail_pesanan d
                  JOIN produk ON produk.id_produk = d.id_produk
                  WHERE d.id_pesanan = p.id_pesanan
@@ -254,7 +261,10 @@ class PaymentModel
              JOIN pesanan p ON p.id_pesanan = b.id_pesanan
              JOIN "user" u ON u.id_user = p.id_user
              LEFT JOIN LATERAL (
-                 SELECT SUM(d.jumlah * COALESCE(d.harga_satuan, produk.harga_dasar)) AS subtotal
+                 SELECT SUM(d.jumlah * CASE WHEN d.tipe_ukuran = \'CUSTOM\'
+                     THEN d.harga_satuan
+                     ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                 END) AS subtotal
                  FROM detail_pesanan d
                  JOIN produk ON produk.id_produk = d.id_produk
                  WHERE d.id_pesanan = p.id_pesanan
@@ -351,10 +361,13 @@ class PaymentModel
             }
 
             $subtotalStatement = $this->pdo->prepare(
-                'SELECT COALESCE(SUM(d.jumlah * COALESCE(d.harga_satuan, produk.harga_dasar)), 0)
+                "SELECT COALESCE(SUM(d.jumlah * CASE WHEN d.tipe_ukuran = 'CUSTOM'
+                    THEN d.harga_satuan
+                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                END), 0)
                  FROM detail_pesanan d
                  JOIN produk ON produk.id_produk = d.id_produk
-                 WHERE d.id_pesanan = :id_pesanan'
+                 WHERE d.id_pesanan = :id_pesanan"
             );
             $subtotalStatement->execute([':id_pesanan' => $payment['id_pesanan']]);
             $subtotal = (float) $subtotalStatement->fetchColumn();

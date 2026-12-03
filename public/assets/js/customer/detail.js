@@ -3,6 +3,7 @@ const orderForm = document.getElementById("orderForm");
 if (orderForm) {
   const modeInput = document.getElementById("modeInput");
   const standardOnly = orderForm.dataset.standardOnly === "true";
+  const category = orderForm.dataset.category;
   const modeButtons = [...orderForm.querySelectorAll("[data-mode]")];
   const standardSection = orderForm.querySelector(".detail-standard-section");
   const customSection = orderForm.querySelector(".detail-custom-section");
@@ -20,6 +21,7 @@ if (orderForm) {
   const bolsterInput = document.getElementById("qtyGulingInput");
   const quantityOutput = document.getElementById("qtySprei");
   const extraSetOutput = document.getElementById("qtySetSarung");
+  let customDimensionValues = null;
   let selectedPrice = Number.isFinite(standardPrice) && standardPrice > 0
     ? standardPrice
     : null;
@@ -43,7 +45,7 @@ if (orderForm) {
 
     if (isCustom) {
       estimate.textContent = "Ditentukan Admin";
-      priceExplanation.textContent = "Harga custom dikonfirmasi setelah spesifikasi diverifikasi.";
+      priceExplanation.textContent = "Harga ukuran custom ditentukan Admin setelah ukuran Anda diverifikasi. Belum termasuk ongkir.";
     } else if (selectedPrice === null || !Number.isFinite(selectedPrice)) {
       estimate.textContent = "Harga belum tersedia";
       priceExplanation.textContent = "Hubungi Admin untuk memastikan harga produk.";
@@ -88,12 +90,27 @@ if (orderForm) {
     const width = orderForm.querySelector("#width");
     if (length) length.value = selected.dataset.length;
     if (width) width.value = selected.dataset.width;
+    const bedcoverLength = orderForm.querySelector("#bedcoverLength");
+    const bedcoverWidth = orderForm.querySelector("#bedcoverWidth");
+    if (bedcoverLength) {
+      bedcoverLength.value = Number(selected.dataset.bedcoverLength) > 0
+        ? selected.dataset.bedcoverLength
+        : "";
+    }
+    if (bedcoverWidth) {
+      bedcoverWidth.value = Number(selected.dataset.bedcoverWidth) > 0
+        ? selected.dataset.bedcoverWidth
+        : "";
+    }
     selectedPrice = Number(selected.dataset.price);
     updateEstimate();
   }
 
   function setMode(mode) {
     if (standardOnly) mode = "standard";
+    if (modeInput.value === "custom" && mode === "standard") {
+      customDimensionValues = dimensionInputs.map((input) => input.value);
+    }
 
     modeInput.value = mode;
     const isStandard = mode === "standard";
@@ -119,6 +136,21 @@ if (orderForm) {
     } else if (isStandard) {
       updateSelectedSize();
     } else {
+      if (customDimensionValues !== null) {
+        dimensionInputs.forEach((input, index) => {
+          input.value = customDimensionValues[index] ?? "";
+        });
+      } else if (category === "BED_COVER") {
+        const selected = orderForm.querySelector('input[name="standard_size"]:checked');
+        const length = orderForm.querySelector("#length");
+        const width = orderForm.querySelector("#width");
+        if (length) length.value = Number(selected?.dataset.bedcoverLength) > 0
+          ? selected.dataset.bedcoverLength
+          : "";
+        if (width) width.value = Number(selected?.dataset.bedcoverWidth) > 0
+          ? selected.dataset.bedcoverWidth
+          : "";
+      }
       selectedPrice = null;
       updateEstimate();
     }

@@ -210,7 +210,7 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
                             <?php if ($item['tambah_sargul'] > 0): ?><p class="detail-muted">+ <?= (int) $item['tambah_sargul'] ?> sarung guling</p><?php endif; ?>
                             <?php if (!empty($item['catatan_pesanan'])): ?><p class="detail-muted">Catatan: <?= $escape($item['catatan_pesanan']) ?></p><?php endif; ?>
                         </div>
-                        <?php if ($final): ?>
+                        <?php if ($final && $item['harga_satuan'] !== null): ?>
                             <div class="detail-pesanan-price">
                                 <small class="detail-muted"><?= $money($item['harga_satuan']) ?> × <?= (int) $item['jumlah'] ?></small>
                                 <strong><?= $money($item['harga_satuan'] * $item['jumlah']) ?></strong>

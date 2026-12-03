@@ -87,15 +87,45 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
         if ($quantityBolster > 0) {
             $extras[] = $quantityBolster . ' sarung guling';
         }
-        $isPillowBolster = product_is_pillow_bolster_category((string) $product['kategori_produk']);
+        $category = product_normalize_category((string) $product['kategori_produk']);
+        $isPillowBolster = product_is_pillow_bolster_category($category);
         $dimensions = [
             (int) ($isPillowBolster ? $product['panjang_standar'] : ($cartItem['panjang'] ?? $product['panjang_standar'])),
             (int) ($isPillowBolster ? $product['lebar_standar'] : ($cartItem['lebar'] ?? $product['lebar_standar'])),
         ];
-        if (!$isPillowBolster) {
+        if (!$isPillowBolster && $category !== 'BED_COVER') {
             $dimensions[] = (int) ($cartItem['tinggi'] ?? $product['tinggi_standar']);
         }
         $isCustom = !$isPillowBolster && ($cartItem['mode'] ?? '') === 'custom';
+        $bedcoverSize = null;
+        if (in_array($category, ['BED_COVER', 'SPREI_BED_COVER'], true)) {
+            if ($isCustom && $category === 'BED_COVER') {
+                $bedcoverSize = implode(' × ', array_slice($dimensions, 0, 2)) . ' cm';
+            } elseif ($isCustom && $category === 'SPREI_BED_COVER') {
+                $bedcoverLength = read_int($cartItem['bedcover_length'] ?? null);
+                $bedcoverWidth = read_int($cartItem['bedcover_width'] ?? null);
+                $bedcoverSize = $bedcoverLength !== null && $bedcoverWidth !== null
+                    ? $bedcoverLength . ' × ' . $bedcoverWidth . ' cm'
+                    : 'Dikonfirmasi Admin';
+            } else {
+                foreach (product_standard_variant_options(
+                    $product,
+                    $productController->getProductVariants((int) $product['id_produk'])
+                ) as $variant) {
+                    if (
+                        (int) $variant['length'] === $dimensions[0]
+                        && (int) $variant['width'] === $dimensions[1]
+                        && !empty($variant['bedcover_length'])
+                        && !empty($variant['bedcover_width'])
+                    ) {
+                        $bedcoverSize = (int) $variant['bedcover_length'] . ' × '
+                            . (int) $variant['bedcover_width'] . ' cm';
+                        break;
+                    }
+                }
+                $bedcoverSize = $bedcoverSize ?? 'Dikonfirmasi Admin';
+            }
+        }
         $produkPesanan[] = [
             'nama' => (string) $product['nama_produk'],
             'gambar' => !empty($product['gambar_produk'])
@@ -103,7 +133,10 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                 : '',
             'jenis' => $isCustom ? 'custom' : 'standar',
             'kain' => product_fabric_label((string) ($cartItem['jenis_kain'] ?? $product['jenis_kain'] ?? '')),
-            'ukuran' => implode(' × ', $dimensions) . ' cm',
+            'ukuran' => $category === 'BED_COVER'
+                ? (string) $bedcoverSize
+                : implode(' × ', $dimensions) . ' cm',
+            'ukuran_bedcover' => $category === 'SPREI_BED_COVER' ? $bedcoverSize : null,
             'ukuran_sarung' => product_standard_cover_sizes($product),
             'jumlah' => (int) ($cartItem['qtySprei'] ?? 0),
             'harga_satuan' => $isCustom
@@ -264,6 +297,9 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                                 <div class="product-copy">
                                     <h3><?= checkoutEscape($produk['nama']) ?> <span class="label label-<?= checkoutEscape($produk['jenis']) ?>"><?= strtoupper(checkoutEscape($produk['jenis'])) ?></span></h3>
                                     <p><?= checkoutEscape($produk['kain']) ?><?= $produk['ukuran_sarung'] === [] ? ' · ' . checkoutEscape($produk['ukuran']) : '' ?> · <?= (int) $produk['jumlah'] ?> <?= $produk['ukuran_sarung'] === [] ? 'pcs' : 'set' ?></p>
+                                    <?php if ($produk['ukuran_bedcover'] !== null): ?>
+                                        <p>Ukuran bedcover: <?= checkoutEscape($produk['ukuran_bedcover']) ?></p>
+                                    <?php endif; ?>
                                     <?php foreach ($produk['ukuran_sarung'] as $label => $size): ?>
                                         <p><?= checkoutEscape($label) ?> <?= checkoutEscape($size) ?></p>
                                     <?php endforeach; ?>

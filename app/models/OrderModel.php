@@ -79,7 +79,10 @@ class OrderModel
                 d.panjang_sarung_guling,
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
-                COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
+                CASE WHEN d.tipe_ukuran = 'CUSTOM'
+                    THEN d.harga_satuan
+                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                END AS harga_satuan,
                 d.id_produk,
                 produk.nama_produk,
                 produk.gambar_produk
@@ -139,7 +142,7 @@ class OrderModel
 
             if ($row['id_detail'] !== null) {
                 $quantity = (int) $row['jumlah'];
-                $price = (float) $row['harga_satuan'];
+                $price = $row['harga_satuan'] === null ? null : (float) $row['harga_satuan'];
                 $orders[$orderId]['produk'][] = [
                     'id_produk' => (int) ($row['id_produk'] ?? 0),
                     'nama' => (string) $row['nama_produk'],
@@ -157,7 +160,7 @@ class OrderModel
                     'lebar_sarung_guling' => $row['lebar_sarung_guling'],
                     'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
                 ];
-                $orders[$orderId]['subtotal'] += $price * $quantity;
+                $orders[$orderId]['subtotal'] += ($price ?? 0.0) * $quantity;
             }
         }
 
@@ -196,7 +199,10 @@ class OrderModel
                 d.tambah_sarban,
                 d.tambah_sargul,
                 d.catatan_pesanan,
-                COALESCE(d.harga_satuan, produk.harga_dasar) AS harga_satuan,
+                CASE WHEN d.tipe_ukuran = 'CUSTOM'
+                    THEN d.harga_satuan
+                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                END AS harga_satuan,
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p
@@ -237,7 +243,7 @@ class OrderModel
             }
 
             $quantity = (int) $row['jumlah'];
-            $price = (float) $row['harga_satuan'];
+            $price = $row['harga_satuan'] === null ? null : (float) $row['harga_satuan'];
             $order['produk'][] = [
                 'nama' => (string) $row['nama_produk'],
                 'gambar' => (string) ($row['gambar_produk'] ?? ''),
@@ -249,9 +255,9 @@ class OrderModel
                 'tambah_sarban' => (int) $row['tambah_sarban'],
                 'tambah_sargul' => (int) $row['tambah_sargul'],
                 'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
-                'subtotal' => $price * $quantity,
+                'subtotal' => ($price ?? 0.0) * $quantity,
             ];
-            $order['subtotal'] += $price * $quantity;
+            $order['subtotal'] += ($price ?? 0.0) * $quantity;
         }
 
         return $order;

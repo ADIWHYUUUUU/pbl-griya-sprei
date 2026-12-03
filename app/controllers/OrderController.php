@@ -135,7 +135,18 @@ class OrderController
                 $this->checkoutError('Produk atau jumlah pesanan tidak valid. Periksa kembali keranjang Anda.');
             }
 
-            $isPillowBolster = product_is_pillow_bolster_category((string) $product['kategori_produk']);
+            $category = product_normalize_category((string) $product['kategori_produk']);
+            if (
+                isset($item['kategori_produk'])
+                && (
+                    !is_string($item['kategori_produk'])
+                    || product_normalize_category($item['kategori_produk']) !== $category
+                )
+            ) {
+                $this->checkoutError('Kategori produk telah berubah. Periksa kembali spesifikasi dari halaman detail.');
+            }
+
+            $isPillowBolster = product_is_pillow_bolster_category($category);
             $mode = $isPillowBolster ? 'standard' : ($item['mode'] ?? '');
             if (!in_array($mode, ['standard', 'custom'], true)) {
                 $this->checkoutError('Tipe ukuran tidak valid. Periksa kembali keranjang Anda.');
@@ -158,17 +169,31 @@ class OrderController
             $fabric = is_string($item['jenis_kain'] ?? null)
                 ? $item['jenis_kain']
                 : (string) ($product['jenis_kain'] ?? '');
+            $bedcoverLength = null;
+            $bedcoverWidth = null;
             if ($mode === 'custom' && !$isPillowBolster) {
-                foreach (array_keys($dimensions) as $field) {
-                    $value = read_int($item[$field] ?? null);
-                    if ($value === null || $value < 1 || $value > 1000) {
-                        $this->checkoutError('Ukuran custom harus berupa angka antara 1 dan 1000 cm.');
+                $customFields = $category === 'BED_COVER'
+                    ? ['panjang', 'lebar']
+                    : ['panjang', 'lebar', 'tinggi'];
+                $customDimensions = $this->readCustomDimensions($item, $customFields);
+                if ($customDimensions === null) {
+                    $this->checkoutError('Ukuran custom harus berupa angka antara 1 dan 1000 cm.');
+                }
+                $dimensions = array_merge($dimensions, $customDimensions);
+                if ($category === 'SPREI_BED_COVER') {
+                    $bedcoverDimensions = $this->readCustomDimensions(
+                        $item,
+                        ['bedcover_length', 'bedcover_width']
+                    );
+                    if ($bedcoverDimensions === null) {
+                        $this->checkoutError('Ukuran custom bedcover harus berupa angka antara 1 dan 1000 cm.');
                     }
-                    $dimensions[$field] = $value;
+                    $bedcoverLength = $bedcoverDimensions['bedcover_length'];
+                    $bedcoverWidth = $bedcoverDimensions['bedcover_width'];
                 }
             }
 
-            $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
+            $allowsExtras = in_array($category, ['SPREI', 'SPREI_BED_COVER'], true);
             $extras = $this->validateExtras($allowsExtras, $item['qtyBantal'] ?? 0, $item['qtyGuling'] ?? 0);
             $note = $item['catatan'] ?? '';
             if ($extras === null || !$this->isValidNote($note)) {
@@ -190,6 +215,14 @@ class OrderController
                     $this->checkoutError('Harga ukuran standar tidak tersedia. Periksa kembali pilihan ukuran Anda.');
                 }
             }
+            $orderNote = trim($note);
+            if ($mode === 'custom' && $category === 'BED_COVER') {
+                $orderNote = trim($orderNote . ($orderNote === '' ? '' : "\n")
+                    . 'Ukuran custom bedcover: ' . $dimensions['panjang'] . ' × ' . $dimensions['lebar'] . ' cm.');
+            } elseif ($mode === 'custom' && $category === 'SPREI_BED_COVER') {
+                $orderNote = trim($orderNote . ($orderNote === '' ? '' : "\n")
+                    . 'Ukuran custom bedcover: ' . $bedcoverLength . ' × ' . $bedcoverWidth . ' cm.');
+            }
 
             $quantitiesByProduct[$productId] = ($quantitiesByProduct[$productId] ?? 0) + $quantity;
             if ($mode === 'standard') {
@@ -198,7 +231,7 @@ class OrderController
             $items[] = [
                 'id_produk' => (int) $product['id_produk'],
                 'nama_produk' => (string) $product['nama_produk'],
-                'kategori_produk' => (string) $product['kategori_produk'],
+                'kategori_produk' => $category,
                 'stok' => (int) $product['stok'],
                 'mode' => $mode,
                 'jumlah' => $quantity,
@@ -206,9 +239,12 @@ class OrderController
                 'lebar' => $dimensions['lebar'],
                 'tinggi' => $dimensions['tinggi'],
                 'cover_dimensions' => product_standard_cover_dimensions($product),
+                'bedcover_length' => $bedcoverLength,
+                'bedcover_width' => $bedcoverWidth,
                 'bantal' => $pillows,
                 'guling' => $bolsters,
                 'catatan' => trim($note),
+                'catatan_order' => $orderNote,
                 'harga_satuan' => $unitPrice,
                 'jenis_kain' => $fabric !== '' ? $fabric : null,
             ];
@@ -282,7 +318,7 @@ class OrderController
                         'tambah_sarban' => $item['bantal'],
                         'tambah_sargul' => $item['guling'],
                         ...$item['cover_dimensions'],
-                        'catatan_pesanan' => $item['catatan'],
+                        'catatan_pesanan' => $item['catatan_order'],
                     ];
                 }, $items)
             );
@@ -342,9 +378,10 @@ class OrderController
             $this->redirect('/?page=customer-catalog');
         }
 
+        $category = product_normalize_category((string) $product['kategori_produk']);
         $stock = (int) $product['stok'];
         $quantity = read_int($_POST['qtySprei'] ?? null);
-        $isPillowBolster = product_is_pillow_bolster_category((string) $product['kategori_produk']);
+        $isPillowBolster = product_is_pillow_bolster_category($category);
         $mode = $isPillowBolster ? 'standard' : ($_POST['mode'] ?? '');
         if (!in_array($mode, ['standard', 'custom'], true)) {
             $this->setCartMessage('Tipe ukuran tidak valid.', 'error');
@@ -379,18 +416,33 @@ class OrderController
             }
         }
 
+        $bedcoverLength = null;
+        $bedcoverWidth = null;
         if ($mode === 'custom' && !$isPillowBolster) {
-            foreach (['length', 'width', 'height'] as $field) {
-                $value = read_int($_POST[$field] ?? null);
-                if ($value === null || $value < 1 || $value > 1000) {
-                    $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
+            $customFields = $category === 'BED_COVER'
+                ? ['length', 'width']
+                : ['length', 'width', 'height'];
+            $customDimensions = $this->readCustomDimensions($_POST, $customFields);
+            if ($customDimensions === null) {
+                $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
+                $this->redirect('/?page=customer-detail&id=' . $productId);
+            }
+            $dimensions = array_merge($dimensions, $customDimensions);
+            if ($category === 'SPREI_BED_COVER') {
+                $bedcoverDimensions = $this->readCustomDimensions(
+                    $_POST,
+                    ['bedcover_length', 'bedcover_width']
+                );
+                if ($bedcoverDimensions === null) {
+                    $this->setCartMessage('Ukuran custom bedcover tidak valid. Periksa kembali panjang dan lebarnya.', 'error');
                     $this->redirect('/?page=customer-detail&id=' . $productId);
                 }
-                $dimensions[$field] = $value;
+                $bedcoverLength = $bedcoverDimensions['bedcover_length'];
+                $bedcoverWidth = $bedcoverDimensions['bedcover_width'];
             }
         }
 
-        $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
+        $allowsExtras = in_array($category, ['SPREI', 'SPREI_BED_COVER'], true);
         $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
         if ($extras === null) {
             $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
@@ -451,11 +503,14 @@ class OrderController
             'gambar_produk' => (string) ($product['gambar_produk'] ?? ''),
             'harga_dasar' => (float) $product['harga_dasar'],
             'harga_satuan' => $unitPrice,
+            'kategori_produk' => $category,
             'jenis_kain' => $fabric !== '' ? $fabric : null,
             'mode' => $mode,
             'panjang' => $dimensions['length'],
             'lebar' => $dimensions['width'],
             'tinggi' => $dimensions['height'],
+            'bedcover_length' => $bedcoverLength,
+            'bedcover_width' => $bedcoverWidth,
             'qtySprei' => $quantity,
             'qtyBantal' => $quantityPillow,
             'qtyGuling' => $quantityBolster,
@@ -523,7 +578,8 @@ class OrderController
             $this->redirect('/?page=customer-cart');
         }
 
-        $isPillowBolster = product_is_pillow_bolster_category((string) $product['kategori_produk']);
+        $category = product_normalize_category((string) $product['kategori_produk']);
+        $isPillowBolster = product_is_pillow_bolster_category($category);
         $mode = $isPillowBolster
             ? 'standard'
             : ($isEdit ? ($_POST['mode'] ?? '') : ($cart[$itemId]['mode'] ?? 'standard'));
@@ -570,19 +626,39 @@ class OrderController
                     ? null
                     : (int) ($keepStandardSize ? ($cart[$itemId]['tinggi'] ?? $product['tinggi_standar']) : $product['tinggi_standar']),
             ];
+            $bedcoverLength = null;
+            $bedcoverWidth = null;
             if ($mode === 'custom' && !$isPillowBolster) {
-                foreach (['panjang', 'lebar', 'tinggi'] as $field) {
-                    $value = read_int($_POST[$field] ?? null);
-                    if ($value === null || $value < 1 || $value > 1000) {
-                        $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
+                $customFields = $category === 'BED_COVER'
+                    ? ['panjang', 'lebar']
+                    : ['panjang', 'lebar', 'tinggi'];
+                $customDimensions = $this->readCustomDimensions($_POST, $customFields);
+                if ($customDimensions === null) {
+                    $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
+                    $this->redirect('/?page=customer-cart');
+                }
+                $dimensions = array_merge($dimensions, $customDimensions);
+                if ($category === 'SPREI_BED_COVER') {
+                    $bedcoverDimensions = $this->readCustomDimensions(
+                        $_POST,
+                        ['bedcover_length', 'bedcover_width']
+                    );
+                    if ($bedcoverDimensions === null) {
+                        $this->setCartMessage('Ukuran custom bedcover tidak valid. Periksa kembali panjang dan lebarnya.', 'error');
                         $this->redirect('/?page=customer-cart');
                     }
-                    $dimensions[$field] = $value;
+                    $bedcoverLength = $bedcoverDimensions['bedcover_length'];
+                    $bedcoverWidth = $bedcoverDimensions['bedcover_width'];
                 }
             }
 
-            $allowsExtras = in_array($product['kategori_produk'] ?? '', ['SPREI', 'SPREI_BED_COVER'], true);
-            $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
+            $allowsExtras = in_array($category, ['SPREI', 'SPREI_BED_COVER'], true);
+            $extraSets = $_POST['qtySet'] ?? null;
+            $extras = $this->validateExtras(
+                $allowsExtras,
+                $extraSets ?? ($_POST['qtyBantal'] ?? 0),
+                $extraSets ?? ($_POST['qtyGuling'] ?? 0)
+            );
             if ($extras === null) {
                 $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
                 $this->redirect('/?page=customer-cart');
@@ -597,9 +673,12 @@ class OrderController
             }
 
             $cart[$itemId]['mode'] = $mode;
+            $cart[$itemId]['kategori_produk'] = $category;
             $cart[$itemId]['panjang'] = $dimensions['panjang'];
             $cart[$itemId]['lebar'] = $dimensions['lebar'];
             $cart[$itemId]['tinggi'] = $dimensions['tinggi'];
+            $cart[$itemId]['bedcover_length'] = $bedcoverLength;
+            $cart[$itemId]['bedcover_width'] = $bedcoverWidth;
             $cart[$itemId]['qtyBantal'] = $quantityPillow;
             $cart[$itemId]['qtyGuling'] = $quantityBolster;
             $cart[$itemId]['catatan'] = trim($note);
@@ -714,12 +793,27 @@ class OrderController
         $bolsters = $allowsExtras ? read_int($bolsterRaw) : 0;
         if (
             $pillows === null || $pillows < 0 || $pillows > 20 ||
-            $bolsters === null || $bolsters < 0 || $bolsters > 20
+            $bolsters === null || $bolsters < 0 || $bolsters > 20 ||
+            $pillows !== $bolsters
         ) {
             return null;
         }
 
         return ['bantal' => $pillows, 'guling' => $bolsters];
+    }
+
+    private function readCustomDimensions(array $source, array $fields): ?array
+    {
+        $dimensions = [];
+        foreach ($fields as $field) {
+            $value = read_int($source[$field] ?? null);
+            if ($value === null || $value < 1 || $value > 1000) {
+                return null;
+            }
+            $dimensions[$field] = $value;
+        }
+
+        return $dimensions;
     }
 
     /** Validasi catatan pesanan (maksimal 1000 karakter). null bila tidak valid. */

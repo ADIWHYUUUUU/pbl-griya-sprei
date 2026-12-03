@@ -68,6 +68,12 @@ $standardPrice = $isPillowBolster
 $hasStandardPrice = $standardPrice !== null && is_finite($standardPrice) && $standardPrice > 0;
 $selectedLength = (int) ($selectedVariant['length'] ?? $dataProduk['panjang_standar'] ?? 0);
 $selectedWidth = (int) ($selectedVariant['width'] ?? $dataProduk['lebar_standar'] ?? 0);
+$customLength = $category === 'BED_COVER'
+    ? (int) ($selectedVariant['bedcover_length'] ?? 0)
+    : $selectedLength;
+$customWidth = $category === 'BED_COVER'
+    ? (int) ($selectedVariant['bedcover_width'] ?? 0)
+    : $selectedWidth;
 $extraSetPrice = is_numeric($dataProduk['tambahan_set_sarung_harga'] ?? null)
     ? max(0, (float) $dataProduk['tambahan_set_sarung_harga'])
     : 0.0;
@@ -222,8 +228,12 @@ function aman($teks): string
                                             data-included-sets="<?= (int) ($option['included_sets'] ?? 0) ?>"
                                             <?= $isSelected ? 'checked' : '' ?>>
                                         <span class="detail-size-option-content">
-                                            <?php if ($category === 'BED_COVER' && !empty($option['bedcover_length']) && !empty($option['bedcover_width'])): ?>
-                                                <strong><?= (int) $option['bedcover_length'] ?> × <?= (int) $option['bedcover_width'] ?> cm</strong>
+                                            <?php if ($category === 'BED_COVER'): ?>
+                                                <?php if (!empty($option['bedcover_length']) && !empty($option['bedcover_width'])): ?>
+                                                    <strong><?= (int) $option['bedcover_length'] ?> × <?= (int) $option['bedcover_width'] ?> cm</strong>
+                                                <?php else: ?>
+                                                    <strong>Ukuran bedcover dikonfirmasi Admin</strong>
+                                                <?php endif; ?>
                                                 <small>Untuk kasur <?= (int) $option['length'] ?> × <?= (int) $option['width'] ?> cm</small>
                                             <?php elseif ($category === 'SPREI_BED_COVER'): ?>
                                                 <strong>Sprei <?= (int) $option['length'] ?> × <?= (int) $option['width'] ?> × <?= $height ?> cm</strong>
@@ -253,7 +263,7 @@ function aman($teks): string
                         <?php if ($category === 'BED_COVER'): ?>
                             <p class="detail-custom-hint">Masukkan panjang dan lebar bedcover. Tinggi kasur tetap mengikuti data produk.</p>
                         <?php elseif ($category === 'SPREI_BED_COVER'): ?>
-                            <p class="detail-custom-hint">Masukkan dimensi kasur. Ukuran bedcover custom belum disimpan terpisah pada pesanan dan akan dikonfirmasi Admin.</p>
+                            <p class="detail-custom-hint">Masukkan ukuran sprei dan bedcover secara terpisah.</p>
                         <?php else: ?>
                             <p class="detail-custom-hint">Masukkan dimensi kasur sesuai kebutuhan.</p>
                         <?php endif; ?>
@@ -261,14 +271,14 @@ function aman($teks): string
                             <label class="detail-dimension-field" for="length">
                                 <span><?= $category === 'BED_COVER' ? 'Panjang bedcover' : 'Panjang kasur' ?></span>
                                 <span class="detail-input-wrap">
-                                    <input type="number" id="length" name="length" min="1" max="1000" step="1" value="<?= $selectedLength ?>" data-standard="<?= $selectedLength ?>" readonly required>
+                                    <input type="number" id="length" name="length" min="1" max="1000" step="1" value="<?= $customLength > 0 ? $customLength : '' ?>" data-standard="<?= $customLength ?>" readonly required>
                                     <small>cm</small>
                                 </span>
                             </label>
                             <label class="detail-dimension-field" for="width">
                                 <span><?= $category === 'BED_COVER' ? 'Lebar bedcover' : 'Lebar kasur' ?></span>
                                 <span class="detail-input-wrap">
-                                    <input type="number" id="width" name="width" min="1" max="1000" step="1" value="<?= $selectedWidth ?>" data-standard="<?= $selectedWidth ?>" readonly required>
+                                    <input type="number" id="width" name="width" min="1" max="1000" step="1" value="<?= $customWidth > 0 ? $customWidth : '' ?>" data-standard="<?= $customWidth ?>" readonly required>
                                     <small>cm</small>
                                 </span>
                             </label>
@@ -279,6 +289,40 @@ function aman($teks): string
                                     <span>Tinggi kasur</span>
                                     <span class="detail-input-wrap">
                                         <input type="number" id="height" name="height" min="1" max="1000" step="1" value="<?= $height ?>" data-standard="<?= $height ?>" readonly required>
+                                        <small>cm</small>
+                                    </span>
+                                </label>
+                            <?php endif; ?>
+                            <?php if ($category === 'SPREI_BED_COVER'): ?>
+                                <label class="detail-dimension-field" for="bedcoverLength">
+                                    <span>Panjang bedcover</span>
+                                    <span class="detail-input-wrap">
+                                        <input
+                                            type="number"
+                                            id="bedcoverLength"
+                                            name="bedcover_length"
+                                            min="1"
+                                            max="1000"
+                                            step="1"
+                                            value="<?= !empty($selectedVariant['bedcover_length']) ? (int) $selectedVariant['bedcover_length'] : '' ?>"
+                                            readonly
+                                            required>
+                                        <small>cm</small>
+                                    </span>
+                                </label>
+                                <label class="detail-dimension-field" for="bedcoverWidth">
+                                    <span>Lebar bedcover</span>
+                                    <span class="detail-input-wrap">
+                                        <input
+                                            type="number"
+                                            id="bedcoverWidth"
+                                            name="bedcover_width"
+                                            min="1"
+                                            max="1000"
+                                            step="1"
+                                            value="<?= !empty($selectedVariant['bedcover_width']) ? (int) $selectedVariant['bedcover_width'] : '' ?>"
+                                            readonly
+                                            required>
                                         <small>cm</small>
                                     </span>
                                 </label>

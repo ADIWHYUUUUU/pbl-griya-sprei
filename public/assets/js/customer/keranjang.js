@@ -50,7 +50,7 @@ document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
 
     dimensionInputs.forEach(function (input) {
       input.disabled = isStandard;
-      if (isStandard) input.value = input.dataset.standard;
+      if (isStandard) input.value = input.dataset.standard || "";
     });
 
     dimensionHint.hidden = !isStandard;
