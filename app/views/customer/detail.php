@@ -7,6 +7,12 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+$formOnly = ($_GET['fragment'] ?? null) === 'order-form';
+if ($formOnly) {
+    session_write_close();
+    header('Cache-Control: no-store');
+}
+
 require_once __DIR__ . '/../../controllers/ProductController.php';
 require_once __DIR__ . '/../../helpers/product_pricing.php';
 
@@ -21,13 +27,14 @@ if ($id === false || $id === null) {
 }
 
 $productController = new ProductController();
-$dataProduk = $productController->getProductById($id);
+$dataProduk = $productController->getProductById($id, $_GET['jenis'] ?? null);
 if (!$dataProduk) {
     http_response_code(404);
     exit('Produk tidak ditemukan.');
 }
 
 $category = product_normalize_category((string) $dataProduk['kategori_produk']);
+$catalogProductTypes = $productController->getCatalogProductTypes($id);
 $productVariants = $productController->getProductVariants($id);
 $sizeOptions = product_standard_variant_options($dataProduk, $productVariants);
 $displaySizeOptions = $sizeOptions;
@@ -57,8 +64,7 @@ if ($isPillowBolster && $coverSizes === []) {
 $allowsExtras = in_array($category, ['SPREI', 'SPREI_BED_COVER'], true);
 $fabric = (string) ($dataProduk['jenis_kain'] ?? '');
 $fabricLabel = product_fabric_label($fabric);
-$stock = (int) $dataProduk['stok'];
-$productImage = !empty($dataProduk['gambar_produk'])
+$productImage = !$formOnly && !empty($dataProduk['gambar_produk'])
     ? product_image_url($dataProduk['gambar_produk'])
     : '';
 $height = (int) ($dataProduk['tinggi_standar'] ?? product_default_height_for_fabric($fabric));
@@ -99,16 +105,20 @@ $categories = [
     'SPREI_BED_COVER' => ['Sprei + Bedcover', 'Satu paket sprei dan bedcover.'],
     'SARUNG_BANTAL_GULING' => ['Sarung Bantal & Guling', 'Dihitung per set, ukuran standar.'],
 ];
+$categories = array_intersect_key($categories, array_flip(array_column($catalogProductTypes, 'kategori_produk')));
 
 $cartMessage = (string) ($_SESSION['cart_message'] ?? '');
 $cartMessageType = ($_SESSION['cart_message_type'] ?? '') === 'success' ? 'success' : 'error';
-unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
+if (!$formOnly) {
+    unset($_SESSION['cart_message'], $_SESSION['cart_message_type']);
+}
 
 function aman($teks): string
 {
     return htmlspecialchars((string) $teks, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 ?>
+<?php if (!$formOnly): ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -167,18 +177,19 @@ function aman($teks): string
                 </section>
             </section>
 
+<?php endif; ?>
             <form
                 class="detail-card detail-order-form is-standard"
                 id="orderForm"
                 action="/?action=customer-cart-add"
                 method="POST"
-                data-stock="<?= $stock ?>"
                 data-standard-only="<?= $isPillowBolster ? 'true' : 'false' ?>"
                 data-category="<?= aman($category) ?>"
                 data-standard-price="<?= $hasStandardPrice ? aman(number_format($standardPrice, 2, '.', '')) : '' ?>"
                 data-extra-set-price="<?= aman(number_format($extraSetPrice, 2, '.', '')) ?>"
                 novalidate>
                 <input type="hidden" name="id_produk" value="<?= (int) $dataProduk['id_produk'] ?>">
+                <input type="hidden" name="kategori_produk" value="<?= aman($category) ?>">
                 <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
                 <input type="hidden" name="jenis_kain" value="<?= aman($fabric) ?>">
                 <input type="hidden" name="mode" id="modeInput" value="standard">
@@ -190,22 +201,23 @@ function aman($teks): string
                     <h2>Konfigurasi Ukuran &amp; Spesifikasi</h2>
                 </header>
 
-                <fieldset class="detail-section detail-category-section">
-                    <legend>Pilih Kategori</legend>
-                    <div class="detail-category-grid">
-                        <?php foreach ($categories as $categoryCode => [$categoryName, $categoryDescription]): ?>
-                            <?php $isActiveCategory = $categoryCode === $category; ?>
-                            <button
-                                type="button"
-                                class="detail-category-card<?= $isActiveCategory ? ' is-selected' : '' ?>"
-                                aria-pressed="<?= $isActiveCategory ? 'true' : 'false' ?>"
-                                disabled>
-                                <strong><?= aman($categoryName) ?></strong>
-                                <span><?= aman($categoryDescription) ?></span>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                </fieldset>
+                <?php if ($categories !== []): ?>
+                    <fieldset class="detail-section detail-category-section">
+                        <legend><?= count($categories) > 1 ? 'Pilih Kategori' : 'Kategori' ?></legend>
+                        <nav class="detail-category-grid" aria-label="Kategori produk">
+                            <?php foreach ($categories as $categoryCode => [$categoryName, $categoryDescription]): ?>
+                                <?php $isActiveCategory = $categoryCode === $category; ?>
+                                <a
+                                    href="/?page=customer-detail&amp;id=<?= $id ?>&amp;jenis=<?= rawurlencode($categoryCode) ?>"
+                                    class="detail-category-card<?= $isActiveCategory ? ' is-selected' : '' ?>"
+                                    <?= $isActiveCategory ? 'aria-current="page"' : '' ?>>
+                                    <strong><?= aman($categoryName) ?></strong>
+                                    <span><?= aman($categoryDescription) ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </nav>
+                    </fieldset>
+                <?php endif; ?>
 
                 <?php if (!$isPillowBolster): ?>
                     <fieldset class="detail-section detail-size-type">
@@ -368,7 +380,7 @@ function aman($teks): string
                             default => '1 set = 1 sarung bantal + 1 sarung guling.',
                         } ?></p>
                     </div>
-                    <div class="detail-stepper" data-stepper data-min="1" data-max="<?= max(1, min(50, $stock)) ?>">
+                    <div class="detail-stepper" data-stepper data-min="1" data-max="50">
                         <button type="button" data-step="-1" aria-label="Kurangi jumlah produk">−</button>
                         <output id="qtySprei">1</output>
                         <button type="button" data-step="1" aria-label="Tambah jumlah produk">+</button>
@@ -421,10 +433,11 @@ function aman($teks): string
                 </label>
 
                 <p class="detail-form-message" id="formMessage" role="alert" hidden></p>
-                <button type="submit" class="detail-submit" id="submitOrder" <?= $stock < 1 || (!$isPillowBolster && $sizeOptions === []) ? 'disabled' : '' ?>>
+                <button type="submit" class="detail-submit" id="submitOrder" <?= (!$isPillowBolster && $sizeOptions === []) ? 'disabled' : '' ?>>
                     <span>Tambahkan ke Keranjang</span>
                 </button>
             </form>
+<?php if (!$formOnly): ?>
         </div>
     </main>
 
@@ -432,3 +445,4 @@ function aman($teks): string
     <script src="/assets/js/customer/detail.js?v=<?= (int) filemtime(__DIR__ . '/../../../public/assets/js/customer/detail.js') ?>"></script>
 </body>
 </html>
+<?php endif; ?>

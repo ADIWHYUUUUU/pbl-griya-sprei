@@ -70,7 +70,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
         $productId = filter_var($cartItem['id_produk'] ?? null, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1],
         ]);
-        $product = $productId === false ? false : $productController->getProductById($productId);
+        $product = $productId === false ? false : $productController->getProductById($productId, $cartItem['kategori_produk'] ?? null);
         if (!$product) {
             $_SESSION['cart_message'] = 'Produk sudah tidak tersedia. Hapus item tersebut dari keranjang.';
             $_SESSION['cart_message_type'] = 'error';

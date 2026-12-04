@@ -120,7 +120,6 @@ class OrderController
         $productController = new ProductController();
         $items = [];
         $quantitiesByProduct = [];
-        $standardQuantitiesByProduct = [];
         foreach ($cart as $itemId => $item) {
             if (!is_string($itemId) || !preg_match('/^[a-f0-9]{32}$/D', $itemId) || !is_array($item)) {
                 $this->checkoutError('Data keranjang tidak valid. Periksa kembali keranjang Anda.');
@@ -129,7 +128,7 @@ class OrderController
             $productId = filter_var($item['id_produk'] ?? null, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
             ]);
-            $product = $productId === false ? false : $productController->getProductById($productId);
+            $product = $productId === false ? false : $productController->getProductById($productId, $item['kategori_produk'] ?? null);
             $quantity = read_int($item['qtySprei'] ?? null);
             if (!$product || $quantity === null || $quantity < 1 || $quantity > 50) {
                 $this->checkoutError('Produk atau jumlah pesanan tidak valid. Periksa kembali keranjang Anda.');
@@ -225,14 +224,10 @@ class OrderController
             }
 
             $quantitiesByProduct[$productId] = ($quantitiesByProduct[$productId] ?? 0) + $quantity;
-            if ($mode === 'standard') {
-                $standardQuantitiesByProduct[$productId] = ($standardQuantitiesByProduct[$productId] ?? 0) + $quantity;
-            }
             $items[] = [
                 'id_produk' => (int) $product['id_produk'],
                 'nama_produk' => (string) $product['nama_produk'],
                 'kategori_produk' => $category,
-                'stok' => (int) $product['stok'],
                 'mode' => $mode,
                 'jumlah' => $quantity,
                 'panjang' => $dimensions['panjang'],
@@ -251,11 +246,8 @@ class OrderController
         }
 
         foreach ($items as $item) {
-            if (
-                $quantitiesByProduct[$item['id_produk']] > 50
-                || ($standardQuantitiesByProduct[$item['id_produk']] ?? 0) > $item['stok']
-            ) {
-                $this->checkoutError('Jumlah pesanan melebihi stok yang tersedia. Periksa kembali keranjang Anda.');
+            if ($quantitiesByProduct[$item['id_produk']] > 50) {
+                $this->checkoutError('Maksimal 50 unit per produk dalam satu pesanan.');
             }
         }
 
@@ -292,43 +284,36 @@ class OrderController
 
         global $pdo;
         require_once __DIR__ . '/../models/OrderModel.php';
-        try {
-            $createdOrder = (new OrderModel($pdo))->createOrder(
-                [
-                    'id_user' => (int) $_SESSION['id_user'],
-                    'alamat_pengiriman' => $orderData['alamat'],
-                    'catatan_alamat' => $orderData['catatan_alamat'],
-                    'metode_pengiriman' => $shippingMethods[$shippingMethod],
-                    'catatan_pengiriman' => $orderData['catatan_kirim'],
-                    'cart_item_ids' => array_keys($cart),
-                ],
-                array_map(static function (array $item): array {
-                    return [
-                        'id_produk' => $item['id_produk'],
-                        'kategori_produk' => $item['kategori_produk'],
-                        'tipe_ukuran' => match ($item['mode']) {
-                            'standard' => 'STANDAR',
-                            'custom' => 'CUSTOM',
-                        },
-                        'jumlah' => $item['jumlah'],
-                        'harga_satuan' => $item['harga_satuan'],
-                        'panjang' => $item['panjang'],
-                        'lebar' => $item['lebar'],
-                        'tinggi' => $item['tinggi'],
-                        'tambah_sarban' => $item['bantal'],
-                        'tambah_sargul' => $item['guling'],
-                        ...$item['cover_dimensions'],
-                        'catatan_pesanan' => $item['catatan_order'],
-                    ];
-                }, $items)
-            );
-        } catch (PDOException $error) {
-            // 23514 = stok tidak mencukupi (trigger trg_detail_pesanan_potong_stok)
-            if ($error->getCode() === '23514') {
-                $this->checkoutError('Stok produk tidak mencukupi. Periksa kembali keranjang Anda.');
-            }
-            throw $error;
-        }
+        $createdOrder = (new OrderModel($pdo))->createOrder(
+            [
+                'id_user' => (int) $_SESSION['id_user'],
+                'alamat_pengiriman' => $orderData['alamat'],
+                'catatan_alamat' => $orderData['catatan_alamat'],
+                'metode_pengiriman' => $shippingMethods[$shippingMethod],
+                'catatan_pengiriman' => $orderData['catatan_kirim'],
+                'cart_item_ids' => array_keys($cart),
+            ],
+            array_map(static function (array $item): array {
+                return [
+                    'id_produk' => $item['id_produk'],
+                    'kategori_produk' => $item['kategori_produk'],
+                    'tipe_ukuran' => match ($item['mode']) {
+                        'standard' => 'STANDAR',
+                        'custom' => 'CUSTOM',
+                    },
+                    'jumlah' => $item['jumlah'],
+                    'harga_satuan' => $item['harga_satuan'],
+                    'panjang' => $item['panjang'],
+                    'lebar' => $item['lebar'],
+                    'tinggi' => $item['tinggi'],
+                    'tambah_sarban' => $item['bantal'],
+                    'tambah_sargul' => $item['guling'],
+                    ...$item['cover_dimensions'],
+                    'catatan_pesanan' => $item['catatan_order'],
+                ];
+            }, $items)
+        );
+
         $orderId = $createdOrder['id_pesanan'];
 
         foreach (array_keys($cart) as $itemId) {
@@ -371,7 +356,7 @@ class OrderController
         }
 
         $productController = new ProductController();
-        $product = $productController->getProductById($productId);
+        $product = $productController->getProductById($productId, $_POST['kategori_produk'] ?? null);
         if (!$product) {
             http_response_code(404);
             $this->setCartMessage('Produk tidak ditemukan.', 'error');
@@ -379,23 +364,22 @@ class OrderController
         }
 
         $category = product_normalize_category((string) $product['kategori_produk']);
-        $stock = (int) $product['stok'];
+        $detailUrl = '/?page=customer-detail&id=' . $productId . '&jenis=' . rawurlencode($category);
         $quantity = read_int($_POST['qtySprei'] ?? null);
         $isPillowBolster = product_is_pillow_bolster_category($category);
         $mode = $isPillowBolster ? 'standard' : ($_POST['mode'] ?? '');
         if (!in_array($mode, ['standard', 'custom'], true)) {
             $this->setCartMessage('Tipe ukuran tidak valid.', 'error');
-            $this->redirect('/?page=customer-detail&id=' . $productId);
+            $this->redirect($detailUrl);
         }
 
         if (
             $quantity === null
             || $quantity < 1
             || $quantity > 50
-            || ($mode === 'standard' && ($stock < 1 || $quantity > $stock))
         ) {
-            $this->setCartMessage('Jumlah produk melebihi stok yang tersedia.', 'error');
-            $this->redirect('/?page=customer-detail&id=' . $productId);
+            $this->setCartMessage('Jumlah produk harus antara 1 dan 50.', 'error');
+            $this->redirect($detailUrl);
         }
 
         $dimensions = [
@@ -410,7 +394,7 @@ class OrderController
                 $value = read_int($_POST[$field] ?? null);
                 if ($value === null || $value < 1) {
                     $this->setCartMessage('Ukuran standar tidak valid. Pilih kembali ukuran produk.', 'error');
-                    $this->redirect('/?page=customer-detail&id=' . $productId);
+                    $this->redirect($detailUrl);
                 }
                 $dimensions[$field] = $value;
             }
@@ -427,7 +411,7 @@ class OrderController
             $customDimensions = $this->readCustomDimensions($_POST, $customFields);
             if ($customDimensions === null) {
                 $this->setCartMessage('Ukuran custom tidak valid. Periksa kembali dimensi yang dimasukkan.', 'error');
-                $this->redirect('/?page=customer-detail&id=' . $productId);
+                $this->redirect($detailUrl);
             }
             $dimensions = array_merge($dimensions, $customDimensions);
             if ($category === 'BED_COVER') {
@@ -442,7 +426,7 @@ class OrderController
                 );
                 if ($bedcoverDimensions === null) {
                     $this->setCartMessage('Ukuran custom bedcover tidak valid. Periksa kembali panjang dan lebarnya.', 'error');
-                    $this->redirect('/?page=customer-detail&id=' . $productId);
+                    $this->redirect($detailUrl);
                 }
                 $bedcoverLength = $bedcoverDimensions['bedcover_length'];
                 $bedcoverWidth = $bedcoverDimensions['bedcover_width'];
@@ -453,7 +437,7 @@ class OrderController
         $extras = $this->validateExtras($allowsExtras, $_POST['qtyBantal'] ?? 0, $_POST['qtyGuling'] ?? 0);
         if ($extras === null) {
             $this->setCartMessage('Jumlah sarung tambahan tidak valid.', 'error');
-            $this->redirect('/?page=customer-detail&id=' . $productId);
+            $this->redirect($detailUrl);
         }
         $quantityPillow = $extras['bantal'];
         $quantityBolster = $extras['guling'];
@@ -461,30 +445,12 @@ class OrderController
         $note = $_POST['catatan'] ?? '';
         if (!$this->isValidNote($note)) {
             $this->setCartMessage('Catatan terlalu panjang.', 'error');
-            $this->redirect('/?page=customer-detail&id=' . $productId);
+            $this->redirect($detailUrl);
         }
 
         $cart = $_SESSION['cart'] ?? [];
         if (!is_array($cart)) {
             $cart = [];
-        }
-
-        $existingQuantity = 0;
-        if ($mode === 'standard') {
-            foreach ($cart as $cartItem) {
-                if (
-                    is_array($cartItem)
-                    && (int) ($cartItem['id_produk'] ?? 0) === $productId
-                    && ($cartItem['mode'] ?? 'standard') === 'standard'
-                ) {
-                    $existingQuantity += max(0, (int) ($cartItem['qtySprei'] ?? 0));
-                }
-            }
-        }
-
-        if ($mode === 'standard' && $existingQuantity + $quantity > $stock) {
-            $this->setCartMessage('Jumlah pesanan di keranjang melebihi stok yang tersedia.', 'error');
-            $this->redirect('/?page=customer-detail&id=' . $productId);
         }
 
         $unitPrice = null;
@@ -500,7 +466,7 @@ class OrderController
             );
             if ($unitPrice === null) {
                 $this->setCartMessage('Harga ukuran standar tidak tersedia. Pilih ukuran lain atau hubungi Admin.', 'error');
-                $this->redirect('/?page=customer-detail&id=' . $productId);
+                $this->redirect($detailUrl);
             }
             if (in_array($category, ['BED_COVER', 'SPREI_BED_COVER'], true)) {
                 foreach (product_standard_variant_options($product, $savedVariants) as $variant) {
@@ -610,7 +576,7 @@ class OrderController
             'options' => ['min_range' => 1],
         ]);
         $quantity = read_int($_POST['qtySprei'] ?? null);
-        $product = $productId === false ? false : (new ProductController())->getProductById($productId);
+        $product = $productId === false ? false : (new ProductController())->getProductById($productId, $cart[$itemId]['kategori_produk'] ?? null);
         $isEdit = ($_POST['edit_cart'] ?? '') === '1';
 
         if (!$product || $quantity === null || $quantity < 1) {
@@ -628,28 +594,8 @@ class OrderController
             $this->redirect('/?page=customer-cart');
         }
 
-        $stock = (int) $product['stok'];
-        $otherStandardQuantity = 0;
-        foreach ($cart as $otherId => $cartItem) {
-            if (
-                $otherId !== $itemId
-                && is_array($cartItem)
-                && (int) ($cartItem['id_produk'] ?? 0) === $productId
-                && ($cartItem['mode'] ?? 'standard') !== 'custom'
-            ) {
-                $otherStandardQuantity += max(0, (int) ($cartItem['qtySprei'] ?? 0));
-            }
-        }
-
-        if (
-            $quantity > 50
-            || ($mode !== 'custom' && (
-                $stock < 1
-                || $quantity > $stock
-                || $otherStandardQuantity + $quantity > $stock
-            ))
-        ) {
-            $this->setCartMessage('Jumlah pesanan melebihi stok yang tersedia.', 'error');
+        if ($quantity > 50) {
+            $this->setCartMessage('Jumlah produk harus antara 1 dan 50.', 'error');
             $this->redirect('/?page=customer-cart');
         }
 

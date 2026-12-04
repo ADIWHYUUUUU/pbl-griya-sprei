@@ -56,16 +56,23 @@ function setActiveCategory(category, updateHistory = false) {
 function getFilteredProducts() {
   const query = searchInput.value.trim().toLocaleLowerCase("id-ID");
   const selectedFabric = fabricFilter.value;
-  const matchingProducts = products.filter((product) => {
+  const productsByGroup = new Map();
+  products.forEach((product) => {
     const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size, ...product.coverSizes]
       .join(" ")
       .toLocaleLowerCase("id-ID");
-    return (
+    const matches =
       (activeCategory === "all" || product.category === activeCategory) &&
       (selectedFabric === "all" || product.fabric === selectedFabric) &&
-      searchableText.includes(query)
-    );
+      searchableText.includes(query);
+    if (!matches) return;
+
+    const current = productsByGroup.get(product.id);
+    if (!current || Number(product.price) < Number(current.price)) {
+      productsByGroup.set(product.id, product);
+    }
   });
+  const matchingProducts = [...productsByGroup.values()];
 
   if (priceSort.value === "price-low") {
     return matchingProducts.sort((first, second) => Number(first.price) - Number(second.price));
@@ -116,7 +123,7 @@ function renderProducts() {
                 </div>
                 <a
                   class="card__detail-button"
-                  href="/?page=customer-detail&id=${Number(product.id) || 0}"
+                  href="/?page=customer-detail&id=${Number(product.id) || 0}&amp;jenis=${encodeURIComponent(product.categoryCode)}"
                   aria-label="Lihat detail ${escapeHtml(product.name)}"
                 ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
               </div>

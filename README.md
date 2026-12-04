@@ -49,6 +49,7 @@ psql -f database/migrations/13_kategori_produk_lainnya.sql
 psql -f database/migrations/30_kategori_produk_paket_sprei_bedcover.sql
 psql -f database/migrations/31_variasi_harga_produk.sql
 psql -f database/migrations/32_normalisasi_ukuran_produk.sql
+psql -f database/migrations/34_nonaktifkan_stok_pesanan.sql
 ```
 
 Atur koneksi `psql` dengan `PGHOST`, `PGPORT`, `PGDATABASE`, dan `PGUSER` sesuai

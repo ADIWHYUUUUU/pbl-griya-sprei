@@ -8,7 +8,7 @@ $escape = static function ($value): string {
 };
 $product = is_array($product ?? null) ? $product : [];
 $category = product_normalize_category($product['kategori_produk'] ?? 'SPREI');
-$selectedCategories = [$category];
+$selectedCategories = ($product['kategori_jual'] ?? []) ?: [$category];
 $hasSprei = in_array('SPREI', $selectedCategories, true);
 $hasExtraSet = $hasSprei || in_array('SPREI_BED_COVER', $selectedCategories, true);
 $isPillowBolster = in_array('SARUNG_BANTAL_GULING', $selectedCategories, true);
@@ -80,11 +80,11 @@ $height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
 
                 <section class="product-form-section">
                     <h2><span>1</span>Kategori &amp; Informasi Produk</h2>
-                    <p><?= $isEdit ? 'Pilih kategori produk ini.' : 'Pilih satu atau lebih kategori. Setiap kategori yang dipilih akan disimpan sebagai produk tersendiri.' ?></p>
+                    <p>Pilih jenis yang akan tersedia di halaman detail produk ini.</p>
                     <fieldset class="product-categories" aria-label="Kategori produk">
                         <?php foreach ($categories as $value => [$label, $description]): ?>
                             <label>
-                                <input type="<?= $isEdit ? 'radio' : 'checkbox' ?>" name="<?= $isEdit ? 'kategori_produk' : 'kategori_produk[]' ?>" data-category-choice value="<?= $escape($value) ?>" <?= $category === $value ? 'checked' : '' ?> <?= $isEdit ? 'required' : '' ?>>
+                                <input type="checkbox" name="kategori_produk[]" data-category-choice value="<?= $escape($value) ?>" <?= in_array($value, $selectedCategories, true) ? 'checked' : '' ?>>
                                 <strong><?= $escape($label) ?></strong>
                                 <small><?= $escape($description) ?></small>
                             </label>
@@ -115,14 +115,6 @@ $height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
                         <label class="product-form-field" for="motif">
                             <span>Motif <small>(Opsional)</small></span>
                             <input type="text" id="motif" name="motif" maxlength="150" value="<?= $escape($product['motif'] ?? '') ?>" placeholder="Contoh: Polos">
-                        </label>
-                        <label class="product-form-field" for="stok">
-                            <span>Stok <b>*</b></span>
-                            <span class="product-input-suffix">
-                                <input type="number" id="stok" name="stok" value="<?= $escape($product['stok'] ?? '') ?>" min="0" step="1" required>
-                                <span aria-hidden="true">set</span>
-                            </span>
-                            <?php if (!$isEdit): ?><small>Jumlah stok awal ini berlaku untuk masing-masing produk yang dibuat.</small><?php endif; ?>
                         </label>
                     </div>
                 </section>

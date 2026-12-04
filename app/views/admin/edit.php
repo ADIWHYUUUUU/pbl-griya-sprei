@@ -22,6 +22,7 @@ if (!$product) {
     exit('Produk tidak ditemukan.');
 }
 $product['variasi'] = $controller->getProductVariants($id);
+$product['kategori_jual'] = array_column($controller->getCatalogProductTypes($id), 'kategori_produk');
 
 $isEdit = true;
 require __DIR__ . '/product-form.php';

@@ -34,6 +34,7 @@ $catalogProducts = array_map(static function ($product) {
     return [
         // ID ASLI DATABASE
         'id' => (int) $product['id_produk'],
+        'categoryCode' => $category,
         // DATA PRODUK
         'name' => $product['nama_produk'] ?? '',
         'type' => $categoryLabel,
@@ -45,13 +46,12 @@ $catalogProducts = array_map(static function ($product) {
         'price' => $price,
         'color' => '#e8e4d8',
         'desc' => $product['deskripsi'] ?? '',
-        'stock' => (int) ($product['stok'] ?? 0),
         // GAMBAR HASIL UPLOAD ADMIN
         'image' => $imageName !== ''
             ? product_image_url($imageName)
             : '',
     ];
-}, $productController->getAllProducts());
+}, $productController->getCatalogOffers());
 // =========================================
 // INFORMASI TOKO
 // =========================================

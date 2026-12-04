@@ -16,8 +16,8 @@ $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $category = is_string($_GET['kategori'] ?? null) ? $_GET['kategori'] : '';
 $category = isset($categories[$category]) ? $category : '';
 $filteredProducts = array_values(array_filter($products, static function ($product) use ($category, $query) {
-    $key = $product['kategori_produk'];
-    return ($category === '' || product_normalize_category($key) === $category)
+    $types = json_decode($product['kategori_jual_json'], true) ?: [product_normalize_category($product['kategori_produk'])];
+    return ($category === '' || in_array($category, $types, true))
         && ($query === '' || stripos($product['nama_produk'], $query) !== false);
 }));
 $pageSize = 10;
@@ -123,7 +123,6 @@ function e($value)
                         <col class="product-col-category">
                         <col class="product-col-size">
                         <col class="product-col-price">
-                        <col class="product-col-stock">
                         <col class="product-col-actions">
                     </colgroup>
                     <thead>
@@ -133,14 +132,13 @@ function e($value)
                             <th>Kategori</th>
                             <th>Ukuran Standar</th>
                             <th>Harga Dasar</th>
-                            <th>Stok</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php if (empty($products)): ?>
                         <tr>
-                            <td colspan="7" class="product-empty"><?= $query !== '' || $category !== '' ? 'Tidak ada produk yang cocok.' : 'Belum ada produk yang ditambahkan.' ?></td>
+                            <td colspan="6" class="product-empty"><?= $query !== '' || $category !== '' ? 'Tidak ada produk yang cocok.' : 'Belum ada produk yang ditambahkan.' ?></td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($products as $product): ?>
@@ -163,7 +161,9 @@ function e($value)
                             </td>
                             <td>
                                 <?php $key = $product['kategori_produk']; ?>
-                                <span class="product-category"><?= e($categories[product_normalize_category($key)] ?? $key) ?></span>
+                                <?php foreach (json_decode($product['kategori_jual_json'], true) ?: [product_normalize_category($key)] as $type): ?>
+                                    <span class="product-category"><?= e($categories[$type] ?? $type) ?></span>
+                                <?php endforeach; ?>
                             </td>
                             <td class="product-nowrap">
                                 <?php if (product_normalize_category($key) === 'SARUNG_BANTAL_GULING' && isset($product['panjang_sarung_bantal_standar'], $product['panjang_sarung_guling_standar'])): ?>
@@ -175,7 +175,6 @@ function e($value)
                                 <?php endif; ?>
                             </td>
                             <td class="product-nowrap product-price">Rp <?= number_format((float) $product['harga_dasar'], 0, ',', '.') ?></td>
-                            <td><?= (int) $product['stok'] ?></td>
                             <td>
                                 <div class="product-actions">
                                     <a

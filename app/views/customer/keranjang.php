@@ -32,7 +32,6 @@ $items = [];
 $totalConfigurations = 0;
 $selectableCartIds = [];
 $cartQuantities = [];
-$standardCartQuantities = [];
 $cartProductsByItem = [];
 
 foreach ($cart as $itemId => $item) {
@@ -44,25 +43,16 @@ foreach ($cart as $itemId => $item) {
         'options' => ['min_range' => 1],
     ]);
     $totalConfigurations++;
-    $product = $productId === false ? false : $products->getProductById($productId);
+    $product = $productId === false ? false : $products->getProductById($productId, $item['kategori_produk'] ?? null);
     $name = (string) ($product['nama_produk'] ?? $item['nama_produk'] ?? 'Produk tidak tersedia');
     $quantity = max(0, (int) ($item['qtySprei'] ?? 0));
-    $isPillowBolster = $product
-        && product_is_pillow_bolster_category((string) $product['kategori_produk']);
-    $mode = !$isPillowBolster && ($item['mode'] ?? 'standard') === 'custom'
-        ? 'custom'
-        : 'standard';
     if ($product && $quantity > 0 && $productId !== false) {
         $cartQuantities[$productId] = ($cartQuantities[$productId] ?? 0) + $quantity;
-        if ($mode === 'standard') {
-            $standardCartQuantities[$productId] = ($standardCartQuantities[$productId] ?? 0) + $quantity;
-        }
     }
     $cartProductsByItem[$itemId] = [
         'product' => $product,
         'product_id' => $productId,
         'quantity' => $quantity,
-        'mode' => $mode,
     ];
 
     $items[] = [
@@ -82,10 +72,6 @@ foreach ($cartProductsByItem as $itemId => $cartItem) {
         && $cartItem['quantity'] > 0
         && $productId !== false
         && $cartQuantities[$productId] <= 50
-        && (
-            $cartItem['mode'] === 'custom'
-            || ($standardCartQuantities[$productId] ?? 0) <= (int) $cartItem['product']['stok']
-        )
     ) {
         $selectableCartIds[] = $itemId;
     }
@@ -158,7 +144,6 @@ $items = array_reverse($items);
                             <?php
                             $item = $entry['data'];
                             $product = $entry['product'];
-                            $stock = (int) ($product['stok'] ?? 0);
                             $isPillowBolster = $product
                                 && product_is_pillow_bolster_category((string) $product['kategori_produk']);
                             $category = $product
@@ -166,20 +151,7 @@ $items = array_reverse($items);
                                 : '';
                             $coverSizes = $product ? product_standard_cover_sizes($product) : [];
                             $isCustom = !$isPillowBolster && ($item['mode'] ?? '') === 'custom';
-                            $otherStandardQuantity = 0;
-                            foreach ($cart as $otherId => $otherItem) {
-                                if (
-                                    $otherId !== $entry['id']
-                                    && is_array($otherItem)
-                                    && (int) ($otherItem['id_produk'] ?? 0) === (int) ($item['id_produk'] ?? 0)
-                                    && ($otherItem['mode'] ?? 'standard') !== 'custom'
-                                ) {
-                                    $otherStandardQuantity += max(0, (int) ($otherItem['qtySprei'] ?? 0));
-                                }
-                            }
-                            $maxQuantity = $isCustom
-                                ? 50
-                                : min(50, max(0, $stock - $otherStandardQuantity));
+                            $maxQuantity = 50;
                             $image = trim((string) ($product['gambar_produk'] ?? $item['gambar_produk'] ?? ''));
                             $imageUrl = $image !== '' ? product_image_url($image) : '';
                             $itemLength = (int) ($isPillowBolster

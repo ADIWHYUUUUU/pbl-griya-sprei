@@ -74,7 +74,6 @@ document.addEventListener("DOMContentLoaded", function () {
       ["Tinggi sprei", field("tinggi_standar").disabled ? "" : field("tinggi_standar").value + " cm"],
       ["Harga per set", field("harga_dasar")?.disabled ? "" : (field("harga_dasar")?.value ?? "")],
       ["Tambahan set bantal & guling", field("tambahan_set_sarung_harga").disabled ? "" : field("tambahan_set_sarung_harga").value],
-      ["Stok", field("stok").value],
       ["Foto", photoInput.files[0]?.name ?? (hasExistingPhoto ? "Foto saat ini" : "")],
       ["Deskripsi", field("deskripsi").value.trim()],
     ];

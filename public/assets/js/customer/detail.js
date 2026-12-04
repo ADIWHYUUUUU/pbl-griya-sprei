@@ -1,6 +1,4 @@
-const orderForm = document.getElementById("orderForm");
-
-if (orderForm) {
+function initializeOrderForm(orderForm) {
   const modeInput = document.getElementById("modeInput");
   const standardOnly = orderForm.dataset.standardOnly === "true";
   const category = orderForm.dataset.category;
@@ -13,7 +11,6 @@ if (orderForm) {
   const estimate = document.getElementById("estimatedPrice");
   const priceExplanation = document.getElementById("priceExplanation");
   const submitButton = document.getElementById("submitOrder");
-  const stock = Number(orderForm.dataset.stock);
   const standardPrice = Number(orderForm.dataset.standardPrice);
   const extraSetPrice = Number(orderForm.dataset.extraSetPrice);
   const quantityInput = document.getElementById("qtySpreiInput");
@@ -149,7 +146,7 @@ if (orderForm) {
           : "Estimasi harga, belum termasuk ongkir.";
     }
 
-    submitButton.disabled = !isCustom && (stock < 1 || selectedPrice === null);
+    submitButton.disabled = !isCustom && selectedPrice === null;
     updatePackageSummary();
   }
 
@@ -250,9 +247,6 @@ if (orderForm) {
     }
 
     const quantityStepper = quantityOutput.closest("[data-stepper]");
-    quantityStepper.dataset.max = String(
-      isStandard ? Math.max(1, Math.min(50, stock)) : 50,
-    );
     if (Number(quantityOutput.textContent.trim()) > Number(quantityStepper.dataset.max)) {
       quantityOutput.textContent = quantityStepper.dataset.max;
     }
@@ -292,6 +286,11 @@ if (orderForm) {
   });
 
   orderForm.addEventListener("submit", (event) => {
+    if (orderForm.getAttribute("aria-busy") === "true") {
+      event.preventDefault();
+      return;
+    }
+
     message.hidden = true;
     message.textContent = "";
 
@@ -321,9 +320,8 @@ if (orderForm) {
       !Number.isInteger(quantity)
       || quantity < 1
       || quantity > 50
-      || (modeInput.value === "standard" && quantity > stock)
     ) {
-      showMessage("Jumlah produk melebihi stok yang tersedia.");
+      showMessage("Jumlah produk harus antara 1 dan 50.");
       event.preventDefault();
       return;
     }
@@ -338,4 +336,88 @@ if (orderForm) {
   });
 
   setMode(modeInput.value);
+}
+
+const initialOrderForm = document.getElementById("orderForm");
+if (initialOrderForm) {
+  const categoryForms = new Map();
+  const initialMarkup = Promise.resolve(initialOrderForm.outerHTML);
+  const initialCategory = initialOrderForm.querySelector(".detail-category-card[aria-current='page']");
+  categoryForms.set(window.location.href, initialMarkup);
+  if (initialCategory) categoryForms.set(initialCategory.href, initialMarkup);
+  initializeOrderForm(initialOrderForm);
+  let categoryRequest = 0;
+
+  function getCategoryForm(url) {
+    if (!categoryForms.has(url)) {
+      const requestUrl = new URL(url);
+      requestUrl.searchParams.set("fragment", "order-form");
+      const request = fetch(requestUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error("Category request failed");
+          return response.text();
+        })
+        .catch((error) => {
+          categoryForms.delete(url);
+          throw error;
+        });
+      categoryForms.set(url, request);
+    }
+    return categoryForms.get(url);
+  }
+
+  async function changeCategory(url) {
+    const request = ++categoryRequest;
+
+    const form = document.getElementById("orderForm");
+    const message = form.querySelector("#formMessage");
+    form.setAttribute("aria-busy", "true");
+    message.hidden = true;
+
+    try {
+      const html = await getCategoryForm(url);
+      if (request !== categoryRequest) return;
+
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const nextForm = page.getElementById("orderForm");
+      if (!nextForm) {
+        categoryForms.delete(url);
+        throw new Error("Category form is unavailable");
+      }
+
+      form.replaceWith(nextForm);
+      initializeOrderForm(nextForm);
+      window.history.replaceState(window.history.state, "", url);
+      nextForm.querySelector(".detail-category-card[aria-current='page']")?.focus({ preventScroll: true });
+    } catch (error) {
+      if (request !== categoryRequest) return;
+      message.textContent = "Kategori gagal dimuat. Coba pilih lagi.";
+      message.hidden = false;
+    } finally {
+      if (request === categoryRequest) {
+        form.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("#orderForm .detail-category-card");
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    if (link.getAttribute("aria-current") === "page") return;
+    changeCategory(link.href);
+  });
+
+  const prefetchCategories = () => {
+    initialOrderForm.querySelectorAll(".detail-category-card").forEach((link) => {
+      getCategoryForm(link.href).catch(() => {});
+    });
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(prefetchCategories, { timeout: 500 });
+  } else {
+    window.setTimeout(prefetchCategories, 0);
+  }
 }

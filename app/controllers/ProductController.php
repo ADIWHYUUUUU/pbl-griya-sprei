@@ -82,6 +82,11 @@ class ProductController
         return $this->model->getAllProducts();
     }
 
+    public function getCatalogOffers(): array
+    {
+        return $this->model->getCatalogOffers();
+    }
+
     public function getFeaturedProducts()
     {
         return $this->model->getFeaturedProducts();
@@ -90,9 +95,18 @@ class ProductController
     // =========================================
     // READ - PRODUK BERDASARKAN ID
     // =========================================
-    public function getProductById($id)
+    public function getProductById($id, $category = null)
     {
-        return $this->model->getProductById($id);
+        if ($category !== null && !is_string($category)) {
+            return false;
+        }
+
+        return $this->model->getProductById($id, $category === null ? null : product_normalize_category($category));
+    }
+
+    public function getCatalogProductTypes(int $id): array
+    {
+        return $this->model->getCatalogProductTypes($id);
     }
 
     public function getProductVariants($id): array
@@ -239,10 +253,8 @@ class ProductController
     // =========================================
     // CREATE - SIMPAN PRODUK
     // =========================================
-    public function store()
+    private function readProductData(array $product = []): array
     {
-        $this->authorizeAdminPost();
-
         $nama = $this->readPostText('nama_produk');
         $submitted = $_POST['kategori_produk'] ?? [];
         if (is_string($submitted)) {
@@ -263,28 +275,21 @@ class ProductController
         $jenisKain = $this->readPostText('jenis_kain');
         $motif = $this->readPostText('motif');
         $deskripsi = $this->readPostText('deskripsi');
-        $stockInput = $_POST['stok'] ?? null;
-        $stok = filter_var(
-            (is_string($stockInput) || is_int($stockInput)) ? $stockInput : '',
-            FILTER_VALIDATE_INT,
-            ['options' => ['min_range' => 0, 'max_range' => 2147483647]]
-        );
         if (
             $nama === '' || strlen($nama) > 150 ||
-            !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
-            $stok === false
+            !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true)
         ) {
             http_response_code(400);
             exit('Data produk tidak valid. Periksa kembali form.');
         }
 
         $extraSetPrice = array_intersect($categories, ['SPREI', 'SPREI_BED_COVER'])
-            ? $this->readExtraSetPrice()
+            ? $this->readExtraSetPrice($product)
             : 0;
         $products = [];
         foreach ($categories as $category) {
             $isPillowBolster = $category === 'SARUNG_BANTAL_GULING';
-            $variants = $this->readProductVariants($category, []);
+            $variants = $this->readProductVariants($category, $product);
             $lowestVariant = null;
             foreach ($variants as $variant) {
                 if ($lowestVariant === null || $variant['harga'] < $lowestVariant['harga']) {
@@ -305,7 +310,7 @@ class ProductController
                 'SPREI' => filter_var($this->readPostText('tinggi_standar'), FILTER_VALIDATE_INT, [
                     'options' => ['min_range' => 1, 'max_range' => 1000],
                 ]),
-                default => product_default_height_for_fabric($jenisKain),
+                default => (int) ($product['tinggi_standar'] ?? product_default_height_for_fabric($jenisKain)),
             };
             if (
                 $height === false || in_array(false, $coverSizes, true) ||
@@ -324,11 +329,28 @@ class ProductController
                 ...$coverSizes,
                 'harga_dasar' => $price,
                 'tambahan_set_sarung_harga' => in_array($category, ['SPREI', 'SPREI_BED_COVER'], true) ? $extraSetPrice : 0,
-                'stok' => $stok,
                 'deskripsi' => $deskripsi,
                 'variasi' => $variants,
             ];
         }
+
+        $data = $products[0];
+        $data['variasi'] = array_merge(...array_column($products, 'variasi'));
+        $data['tambahan_set_sarung_harga'] = $extraSetPrice;
+        foreach ($products as $entry) {
+            if ($entry['kategori_produk'] === 'SARUNG_BANTAL_GULING') {
+                return array_replace($data, $this->readStandardCoverSizes(true), ['harga_dasar' => $entry['harga_dasar']]);
+            }
+        }
+
+        return $data;
+    }
+
+    public function store()
+    {
+        $this->authorizeAdminPost();
+
+        $data = $this->readProductData();
 
         // Validasi upload gambar
         if (
@@ -377,7 +399,7 @@ class ProductController
         $gambarName = $upload['path'];
 
         try {
-            $this->model->createProducts($products, $gambarName);
+            $this->model->createProduct($data, $gambarName);
         } catch (Throwable $e) {
 
             try {
@@ -428,65 +450,8 @@ class ProductController
         // AMBIL INPUT FORM
         // =====================================
 
-        $savedCategory = product_normalize_category($product['kategori_produk']);
-        $nama = $this->readPostText('nama_produk');
-        $kategori = product_normalize_category($this->readPostText('kategori_produk', $savedCategory));
-        $jenisKain = $this->readPostText('jenis_kain');
-        $motif = $this->readPostText('motif');
-        $deskripsi = $this->readPostText('deskripsi');
+        $data = $this->readProductData($product);
 
-        $isPillowBolster = $kategori === 'SARUNG_BANTAL_GULING';
-        $coverSizes = $this->readStandardCoverSizes($isPillowBolster);
-        $variants = $this->readProductVariants($kategori, $product);
-        $lowestVariant = $variants === [] ? null : array_reduce(
-            $variants,
-            static fn ($lowest, $variant) => $lowest === null || $variant['harga'] < $lowest['harga'] ? $variant : $lowest
-        );
-        $heightInput = $_POST['tinggi_standar'] ?? null;
-        $tinggi = $isPillowBolster
-            ? null
-            : ((is_string($heightInput) || is_int($heightInput))
-                ? filter_var($heightInput, FILTER_VALIDATE_INT)
-                : false);
-
-        if (in_array($kategori, ['BED_COVER', 'SPREI_BED_COVER'], true) && !array_key_exists('tinggi_standar', $_POST)) {
-            $savedHeight = (int) ($product['tinggi_standar'] ?? 0);
-            $tinggi = $savedCategory === $kategori && $savedHeight > 0
-                ? $savedHeight
-                : product_default_height_for_fabric($jenisKain);
-        }
-
-        $basePriceInput = $_POST['harga_dasar'] ?? null;
-        $harga = $isPillowBolster
-            ? ((is_string($basePriceInput) || is_int($basePriceInput))
-                ? filter_var($basePriceInput, FILTER_VALIDATE_FLOAT)
-                : false)
-            : ($lowestVariant['harga'] ?? false);
-
-        $stockInput = $_POST['stok'] ?? null;
-        $stok = filter_var(
-            (is_string($stockInput) || is_int($stockInput)) ? $stockInput : '',
-            FILTER_VALIDATE_INT
-        );
-
-        if (
-            $nama === '' ||
-            strlen($nama) > 150 ||
-            !in_array($kategori, ['SPREI', 'BED_COVER', 'SPREI_BED_COVER', 'SARUNG_BANTAL_GULING'], true) ||
-            !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true) ||
-            in_array(false, $coverSizes, true) ||
-            (!$isPillowBolster && ($tinggi === false || $tinggi <= 0)) ||
-            ($isPillowBolster && ($harga === false || !is_finite((float) $harga) || $harga <= 0)) ||
-            (!$isPillowBolster && $variants === []) ||
-            (is_float($harga) && (!is_finite($harga) || $harga <= 0 || $harga > 9999999999.99)) ||
-            $stok === false || $stok < 0
-        ) {
-            http_response_code(400);
-            exit('Data produk tidak valid. Periksa kembali form.');
-        }
-        $extraSetPrice = $this->readExtraSetPrice($product);
-
-        // =====================================
         // PROSES GAMBAR PRODUK
         // =====================================
 
@@ -549,23 +514,7 @@ class ProductController
         // DATA UNTUK MODEL
         // =====================================
 
-        $data = [
-            'nama_produk'     => $nama,
-            'kategori_produk' => $kategori,
-            'jenis_kain'      => $jenisKain,
-            'motif'           => $motif,
-            'tinggi_standar'  => $tinggi,
-            ...$coverSizes,
-            'harga_dasar'     => $harga,
-            'tambahan_set_sarung_harga' => $extraSetPrice,
-            'stok'            => $stok,
-            'deskripsi'       => $deskripsi,
-
-            // Wajib dikirim agar tidak terjadi
-            // Undefined array key "gambar_produk"
-            'gambar_produk'   => $gambarName,
-            'variasi'         => $variants,
-        ];
+        $data['gambar_produk'] = $gambarName;
 
         // =====================================
         // UPDATE DATABASE
