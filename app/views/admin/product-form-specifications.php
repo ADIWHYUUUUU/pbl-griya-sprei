@@ -5,7 +5,7 @@
     </div>
     <?php require __DIR__ . '/product-form-height.php'; ?>
     <label class="product-form-field product-extra-price-field" for="tambahan_set_sarung_harga">
-        <span>harga Set Bantal &amp; Guling</span>
+        <span>Harga Set Bantal &amp; Guling</span>
         <span class="product-currency-control">
             <span class="product-currency-prefix" aria-hidden="true">Rp</span>
             <input type="number" id="tambahan_set_sarung_harga" name="tambahan_set_sarung_harga" value="<?= $escape($product['tambahan_set_sarung_harga'] ?? 0) ?>" min="0" max="9999999999" step="1" inputmode="numeric" <?= $hasExtraSet ? '' : 'disabled' ?>>
