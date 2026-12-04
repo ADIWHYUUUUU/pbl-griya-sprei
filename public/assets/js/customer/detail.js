@@ -21,12 +21,95 @@ if (orderForm) {
   const bolsterInput = document.getElementById("qtyGulingInput");
   const quantityOutput = document.getElementById("qtySprei");
   const extraSetOutput = document.getElementById("qtySetSarung");
+  const packageSummary = document.getElementById("packageSummary");
   let customDimensionValues = category === "BED_COVER"
     ? dimensionInputs.map((input) => input.value)
     : null;
   let selectedPrice = Number.isFinite(standardPrice) && standardPrice > 0
     ? standardPrice
     : null;
+
+  function updatePackageSummary() {
+    if (!packageSummary) return;
+
+    const isCustom = modeInput.value === "custom";
+    const selected = orderForm.querySelector('input[name="standard_size"]:checked');
+    const extraSets = extraSetOutput ? Number(extraSetOutput.textContent.trim()) : 0;
+    const quantity = Number(quantityOutput.textContent.trim());
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+    const formatDimensions = (values) => values.every((value) => Number(value) > 0)
+      ? `${values.join(" × ")} cm`
+      : "Belum diisi";
+
+    setText("summaryMode", isCustom ? "Custom" : "Standar");
+    document.getElementById("summaryMattressRow").hidden = isCustom;
+    setText(
+      "summaryMattressSize",
+      selected
+        ? `${selected.dataset.length} × ${selected.dataset.width} cm`
+        : "Pilih ukuran kasur",
+    );
+    setText(
+      "summarySpreiSize",
+      isCustom
+        ? formatDimensions([
+            orderForm.querySelector("#length")?.value ?? "",
+            orderForm.querySelector("#width")?.value ?? "",
+            orderForm.querySelector("#height")?.value ?? "",
+          ])
+        : selected
+          ? formatDimensions([
+              selected.dataset.bedcoverLength,
+              selected.dataset.bedcoverWidth,
+            ])
+          : "Pilih ukuran kasur",
+    );
+    setText(
+      "summaryBedcoverSize",
+      isCustom
+        ? formatDimensions([
+            orderForm.querySelector("#bedcoverLength")?.value ?? "",
+            orderForm.querySelector("#bedcoverWidth")?.value ?? "",
+          ])
+        : selected
+          ? formatDimensions([
+              selected.dataset.bedcoverLength,
+              selected.dataset.bedcoverWidth,
+            ])
+          : "Pilih ukuran kasur",
+    );
+    setText("summaryExtraSets", `${extraSets} set`);
+    setText("summaryQuantity", `${quantity} paket`);
+
+    const extraPriceUnavailable = category === "SPREI_BED_COVER"
+      && extraSets > 0
+      && extraSetPrice <= 0;
+    setText(
+      "summaryBasePrice",
+      selectedPrice === null ? "Harga belum tersedia" : formatPrice(selectedPrice),
+    );
+    setText(
+      "summaryExtraPrice",
+      extraSets === 0
+        ? "-"
+        : extraSetPrice > 0
+          ? `${formatPrice(extraSetPrice)} / set`
+          : "Belum tersedia",
+    );
+    setText(
+      "summaryUnitPrice",
+      isCustom
+        ? "Ditentukan Admin"
+        : selectedPrice === null
+          ? "Harga belum tersedia"
+          : extraPriceUnavailable
+            ? "Menunggu harga tambahan"
+            : formatPrice(selectedPrice + (extraSets * extraSetPrice)),
+    );
+  }
 
   function showMessage(text) {
     message.textContent = text;
@@ -44,6 +127,9 @@ if (orderForm) {
     const extraSets = extraSetOutput ? Number(extraSetOutput.textContent.trim()) : 0;
     const isCustom = modeInput.value === "custom";
     const additionalPrice = extraSetOutput ? extraSets * extraSetPrice : 0;
+    const extraPriceUnavailable = category === "SPREI_BED_COVER"
+      && extraSets > 0
+      && extraSetPrice <= 0;
 
     if (isCustom) {
       estimate.textContent = "Ditentukan Admin";
@@ -51,16 +137,20 @@ if (orderForm) {
     } else if (selectedPrice === null || !Number.isFinite(selectedPrice)) {
       estimate.textContent = "Harga belum tersedia";
       priceExplanation.textContent = "Hubungi Admin untuk memastikan harga produk.";
+    } else if (extraPriceUnavailable) {
+      estimate.textContent = "Harga tambahan belum tersedia";
+      priceExplanation.textContent = "Harga paket tersedia, tetapi harga set sarung tambahan belum ditentukan Admin.";
     } else {
       estimate.textContent = formatPrice((selectedPrice + additionalPrice) * quantity);
       priceExplanation.textContent = category === "BED_COVER"
-        ? "Estimasi harga belum termasuk ongkir."
+        ? "Estimasi harga, belum termasuk ongkir."
         : extraSets > 0 && extraSetPrice > 0
           ? `Termasuk tambahan ${extraSets} set sarung per produk; belum termasuk ongkir.`
-          : "Belum termasuk ongkir.";
+          : "Estimasi harga, belum termasuk ongkir.";
     }
 
     submitButton.disabled = !isCustom && (stock < 1 || selectedPrice === null);
+    updatePackageSummary();
   }
 
   function updateStepper(stepper) {
@@ -197,6 +287,7 @@ if (orderForm) {
   dimensionInputs.forEach((input) => {
     input.addEventListener("input", () => {
       input.closest(".detail-dimension-field")?.classList.remove("has-error");
+      updatePackageSummary();
     });
   });
 

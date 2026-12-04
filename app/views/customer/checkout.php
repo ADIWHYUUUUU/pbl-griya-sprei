@@ -90,8 +90,8 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
         $category = product_normalize_category((string) $product['kategori_produk']);
         $isPillowBolster = product_is_pillow_bolster_category($category);
         $dimensions = [
-            (int) ($isPillowBolster ? $product['panjang_standar'] : ($cartItem['panjang'] ?? $product['panjang_standar'])),
-            (int) ($isPillowBolster ? $product['lebar_standar'] : ($cartItem['lebar'] ?? $product['lebar_standar'])),
+            (int) ($isPillowBolster ? $product['panjang_default'] : ($cartItem['panjang'] ?? $product['panjang_default'])),
+            (int) ($isPillowBolster ? $product['lebar_default'] : ($cartItem['lebar'] ?? $product['lebar_default'])),
         ];
         if (!$isPillowBolster && $category !== 'BED_COVER') {
             $dimensions[] = (int) ($cartItem['tinggi'] ?? $product['tinggi_standar']);

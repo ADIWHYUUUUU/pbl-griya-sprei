@@ -339,7 +339,7 @@ body.admin-product-form-page {
   gap: 11px;
 }
 
-.product-variant-section + .product-variant-section {
+.product-variant-section:not([hidden]) ~ .product-variant-section:not([hidden]) {
   margin-top: 15px;
 }
 
@@ -437,6 +437,40 @@ body.admin-product-form-page {
 
 .product-pillow-table {
   min-width: 330px;
+}
+
+.product-add-size,
+.product-remove-size {
+  justify-self: start;
+  padding: 6px 10px;
+  border: 1px solid #cfd2cc;
+  border-radius: 8px;
+  background: #fff;
+  color: #405540;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.product-add-size:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.product-size-dimensions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.product-size-dimensions > input {
+  width: 65px;
+  height: 34px;
+  padding-inline: 6px;
+  border: 1px solid #cfd2cc;
+  border-radius: 8px;
+  font: inherit;
 }
 
 .product-pillow-dimensions {

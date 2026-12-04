@@ -4,8 +4,8 @@ require_once __DIR__ . '/../../helpers/product_pricing.php';
 $productController = new ProductController();
 $catalogProducts = array_map(static function ($product) {
     $dimensions = array_filter([
-        $product['panjang_standar'] ?? null,
-        $product['lebar_standar'] ?? null,
+        $product['panjang_default'] ?? null,
+        $product['lebar_default'] ?? null,
         $product['tinggi_standar'] ?? null,
     ], static fn ($dimension) => $dimension !== null && $dimension !== '');
     $category = (string) ($product['kategori_produk'] ?? '');

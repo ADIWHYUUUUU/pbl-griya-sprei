@@ -43,7 +43,7 @@ function product_variant_catalog(): array
         [150, 240],
         [150, 240],
         [200, 240],
-        [225, 240],
+        [200, 240],
         [225, 240],
     ];
     $packageBedcoverSizes = [
@@ -94,6 +94,32 @@ function product_category_variant_type(string $category): ?string
     };
 }
 
+function product_variant_sizes(string $category, array $savedVariants): array
+{
+    $sizes = [];
+    foreach (product_variant_catalog()[$category] ?? [] as $size) {
+        $sizes[$size['length'] . 'x' . $size['width']] = $size;
+    }
+
+    $type = product_category_variant_type($category);
+    foreach ($savedVariants as $variant) {
+        if ($type === null || $variant['jenis_variasi'] !== $type) {
+            continue;
+        }
+        $length = (int) $variant['panjang_kasur'];
+        $width = (int) $variant['lebar_kasur'];
+        $sizes[$length . 'x' . $width] ??= [
+            'length' => $length,
+            'width' => $width,
+            'bedcover_length' => isset($variant['panjang_bedcover']) ? (int) $variant['panjang_bedcover'] : null,
+            'bedcover_width' => isset($variant['lebar_bedcover']) ? (int) $variant['lebar_bedcover'] : null,
+            'included_sets' => isset($variant['isi_sarung']) ? (int) $variant['isi_sarung'] : null,
+        ];
+    }
+
+    return $sizes;
+}
+
 function product_standard_variant_options(array $product, array $savedVariants): array
 {
     $category = product_normalize_category((string) ($product['kategori_produk'] ?? ''));
@@ -102,11 +128,7 @@ function product_standard_variant_options(array $product, array $savedVariants):
         return [];
     }
 
-    $catalog = product_variant_catalog()[$category] ?? [];
-    $catalogByKey = [];
-    foreach ($catalog as $size) {
-        $catalogByKey[$size['length'] . 'x' . $size['width']] = $size;
-    }
+    $catalogByKey = product_variant_sizes($category, $savedVariants);
 
     $options = [];
     foreach ($savedVariants as $savedVariant) {
@@ -133,26 +155,6 @@ function product_standard_variant_options(array $product, array $savedVariants):
             'key' => $key,
             'price' => (float) $price,
         ]);
-    }
-
-    if ($options === []) {
-        $length = (int) ($product['panjang_standar'] ?? 0);
-        $width = (int) ($product['lebar_standar'] ?? 0);
-        $price = $product['harga_dasar'] ?? null;
-        if ($length > 0 && $width > 0 && is_numeric($price) && is_finite((float) $price) && (float) $price > 0) {
-            $key = $length . 'x' . $width;
-            $size = $catalogByKey[$key] ?? [
-                'length' => $length,
-                'width' => $width,
-                'bedcover_length' => null,
-                'bedcover_width' => null,
-                'included_sets' => null,
-            ];
-            $options[$key] = array_merge($size, [
-                'key' => $key,
-                'price' => (float) $price,
-            ]);
-        }
     }
 
     return array_values($options);

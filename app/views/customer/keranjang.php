@@ -183,10 +183,10 @@ $items = array_reverse($items);
                             $image = trim((string) ($product['gambar_produk'] ?? $item['gambar_produk'] ?? ''));
                             $imageUrl = $image !== '' ? product_image_url($image) : '';
                             $itemLength = (int) ($isPillowBolster
-                                ? ($product['panjang_standar'] ?? 0)
+                                ? ($product['panjang_default'] ?? 0)
                                 : ($item['panjang'] ?? 0));
                             $itemWidth = (int) ($isPillowBolster
-                                ? ($product['lebar_standar'] ?? 0)
+                                ? ($product['lebar_default'] ?? 0)
                                 : ($item['lebar'] ?? 0));
                             $itemHeight = $isPillowBolster ? null : ($item['tinggi'] ?? null);
                             $itemBedcoverLength = (int) ($item['bedcover_length'] ?? 0);
@@ -235,6 +235,12 @@ $items = array_reverse($items);
                             $displayBedcoverWidth = $isCustom
                                 ? $itemBedcoverWidth
                                 : (int) ($selectedVariant['bedcover_width'] ?? 0);
+                            $itemSpreiLength = $isCustom
+                                ? $itemLength
+                                : (int) ($item['sprei_length'] ?? $selectedVariant['bedcover_length'] ?? 0);
+                            $itemSpreiWidth = $isCustom
+                                ? $itemWidth
+                                : (int) ($item['sprei_width'] ?? $selectedVariant['bedcover_width'] ?? 0);
                             $itemFabric = (string) ($item['jenis_kain'] ?? $product['jenis_kain'] ?? '');
                             $itemFabricLabel = product_fabric_label($itemFabric);
                             $itemPrice = (float) ($item['harga_satuan'] ?? $product['harga_dasar'] ?? 0);
@@ -388,10 +394,29 @@ $items = array_reverse($items);
                                                 <dt>Ukuran bedcover (P × L)</dt>
                                                 <dd><strong><?= !$isCustom && ($selectedVariant === null || empty($selectedVariant['bedcover_length']) || empty($selectedVariant['bedcover_width'])) ? 'Dikonfirmasi Admin' : aman(formatUkuran($displayLength)) . ' × ' . aman(formatUkuran($displayWidth)) . ' cm' ?></strong></dd>
                                             </div>
+                                        <?php elseif ($category === 'SPREI_BED_COVER'): ?>
+                                            <?php if (!$isCustom): ?>
+                                                <div>
+                                                    <dt>Ukuran kasur</dt>
+                                                    <dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?> cm</strong></dd>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <dt>Ukuran Sprei (P × L<?= $isCustom ? ' × T' : '' ?>)</dt>
+                                                <dd><strong><?= $isCustom
+                                                    ? aman(formatUkuran($itemLength)) . ' × ' . aman(formatUkuran($itemWidth)) . ' × ' . aman(formatUkuran($itemHeight)) . ' cm'
+                                                    : ($itemSpreiLength > 0 && $itemSpreiWidth > 0
+                                                        ? aman(formatUkuran($itemSpreiLength)) . ' × ' . aman(formatUkuran($itemSpreiWidth)) . ' cm'
+                                                        : 'Dikonfirmasi Admin') ?></strong></dd>
+                                            </div>
                                         <?php else: ?>
                                             <div><dt><?= $category === 'SPREI_BED_COVER' ? 'Ukuran sprei (P × L × T)' : 'Ukuran (P × L' . ($isPillowBolster ? ')' : ' × T)') ?></dt><dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?><?= $isPillowBolster ? '' : ' × ' . aman(formatUkuran($itemHeight)) ?> cm</strong></dd></div>
                                         <?php endif; ?>
                                         <?php if ($category === 'SPREI_BED_COVER'): ?>
+                                            <div>
+                                                <dt>Isi paket</dt>
+                                                <dd><strong>1 Sprei, 1 Bedcover, 2 set sarung bantal &amp; guling</strong></dd>
+                                            </div>
                                             <div>
                                                 <dt>Ukuran<?= $isCustom ? ' custom' : '' ?> bedcover</dt>
                                                 <dd><strong><?= $displayBedcoverLength > 0 && $displayBedcoverWidth > 0 ? $displayBedcoverLength . ' × ' . $displayBedcoverWidth . ' cm' : 'Dikonfirmasi Admin' ?></strong></dd>
@@ -414,7 +439,9 @@ $items = array_reverse($items);
                                                     <button type="submit" name="qtySprei" value="<?= $entry['quantity'] + 1 ?>" aria-label="Tambah jumlah" <?= $entry['quantity'] >= $maxQuantity ? 'disabled' : '' ?>>+</button>
                                                 </form>
                                             </div>
-                                            <small class="catatan-harga">Estimasi harga; tagihan final dikonfirmasi Admin.</small>
+                                            <small class="catatan-harga"><?= $category === 'SPREI_BED_COVER' && $itemSetCount > 0 && (float) ($product['tambahan_set_sarung_harga'] ?? 0) <= 0
+                                                ? 'Harga set tambahan belum tersedia; tagihan final dikonfirmasi Admin.'
+                                                : 'Estimasi harga; tagihan final dikonfirmasi Admin.' ?></small>
                                         <?php else: ?>
                                             <span class="cart-error">Item tidak tersedia; hapus dari keranjang untuk melanjutkan.</span>
                                         <?php endif; ?>

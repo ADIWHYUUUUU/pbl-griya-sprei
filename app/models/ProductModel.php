@@ -30,7 +30,7 @@ class ProductModel
     public function getAllProducts()
     {
         $stmt = $this->pdo->query(
-            "SELECT * FROM produk ORDER BY id_produk DESC"
+            "SELECT * FROM public.v_produk_ukuran_default ORDER BY id_produk DESC"
         );
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -53,7 +53,7 @@ class ProductModel
     public function getProductById($id)
     {
         $stmt = $this->pdo->prepare(
-            "SELECT * FROM produk WHERE id_produk = :id_produk"
+            "SELECT * FROM public.v_produk_ukuran_default WHERE id_produk = :id_produk"
         );
 
         $stmt->execute([
@@ -112,15 +112,13 @@ class ProductModel
     // =========================================
     // CREATE - TAMBAH PRODUK
     // =========================================
-    public function createProduct($data)
+    public function createProducts(array $products, string $photoPath): void
     {
         $sql = "INSERT INTO produk (
                     nama_produk,
                     kategori_produk,
                     jenis_kain,
                     motif,
-                    panjang_standar,
-                    lebar_standar,
                     tinggi_standar,
                     panjang_sarung_bantal_standar,
                     lebar_sarung_bantal_standar,
@@ -137,8 +135,6 @@ class ProductModel
                     :kategori_produk,
                     :jenis_kain,
                     NULLIF(:motif, ''),
-                    :panjang_standar,
-                    :lebar_standar,
                     :tinggi_standar,
                     :panjang_sarung_bantal_standar,
                     :lebar_sarung_bantal_standar,
@@ -156,29 +152,27 @@ class ProductModel
         $this->pdo->beginTransaction();
 
         try {
-            $this->executeProductStatement($stmt, [
-                ':nama_produk'     => $data['nama_produk'],
-                ':kategori_produk' => $data['kategori_produk'],
-                ':jenis_kain'      => $data['jenis_kain'],
-                ':motif'           => $data['motif'],
-                ':panjang_standar' => $data['panjang_standar'],
-                ':lebar_standar'   => $data['lebar_standar'],
-                ':tinggi_standar'  => $data['tinggi_standar'],
-                ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
-                ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
-                ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
-                ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
-                ':harga_dasar'     => $data['harga_dasar'],
-                ':stok'            => $data['stok'],
-                ':deskripsi'       => $data['deskripsi'],
-                ':gambar_produk'   => $data['gambar_produk'],
-                ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
-            ]);
-            $productId = (int) $stmt->fetchColumn();
-            $this->saveProductVariants($productId, $data['variasi']);
+            foreach ($products as $data) {
+                $this->executeProductStatement($stmt, [
+                    ':nama_produk'     => $data['nama_produk'],
+                    ':kategori_produk' => $data['kategori_produk'],
+                    ':jenis_kain'      => $data['jenis_kain'],
+                    ':motif'           => $data['motif'],
+                    ':tinggi_standar'  => $data['tinggi_standar'],
+                    ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
+                    ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
+                    ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
+                    ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
+                    ':harga_dasar'     => $data['harga_dasar'],
+                    ':stok'            => $data['stok'],
+                    ':deskripsi'       => $data['deskripsi'],
+                    ':gambar_produk'   => $photoPath,
+                    ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
+                ]);
+                $productId = (int) $stmt->fetchColumn();
+                $this->saveProductVariants($productId, $data['variasi']);
+            }
             $this->pdo->commit();
-
-            return true;
         } catch (Throwable $error) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
@@ -197,8 +191,6 @@ class ProductModel
                     kategori_produk = :kategori_produk,
                     jenis_kain = :jenis_kain,
                     motif = NULLIF(:motif, ''),
-                    panjang_standar = :panjang_standar,
-                    lebar_standar = :lebar_standar,
                     tinggi_standar = :tinggi_standar,
                     panjang_sarung_bantal_standar = :panjang_sarung_bantal_standar,
                     lebar_sarung_bantal_standar = :lebar_sarung_bantal_standar,
@@ -221,8 +213,6 @@ class ProductModel
                 ':kategori_produk' => $data['kategori_produk'],
                 ':jenis_kain'      => $data['jenis_kain'],
                 ':motif'           => $data['motif'],
-                ':panjang_standar' => $data['panjang_standar'],
-                ':lebar_standar'   => $data['lebar_standar'],
                 ':tinggi_standar'  => $data['tinggi_standar'],
                 ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
                 ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
@@ -260,5 +250,13 @@ class ProductModel
         ]);
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function hasProductImage(string $path): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM produk WHERE gambar_produk = :path LIMIT 1');
+        $stmt->execute([':path' => $path]);
+
+        return $stmt->fetchColumn() !== false;
     }
 }

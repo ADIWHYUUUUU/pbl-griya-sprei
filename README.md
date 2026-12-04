@@ -39,16 +39,23 @@ psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/27_re
 
 Jalankan migration tersebut pada database aplikasi sebelum menggunakan fitur **Ingat saya**.
 
-Form admin produk yang baru memerlukan migration `30_kategori_produk_paket_sprei_bedcover.sql`
-dan `31_variasi_harga_produk.sql`, secara berurutan. Kedua migration ini bersifat aditif:
-migration pertama menambahkan kategori paket ke enum, sedangkan migration kedua menambahkan
-biaya set sarung dan tabel harga per ukuran tanpa mengubah atau menghapus harga produk lama.
-Harga lama tidak disalin ke ukuran lain secara otomatis.
+Form admin produk yang baru memerlukan kategori set sarung dan paket pada enum PostgreSQL,
+serta kolom biaya set sarung dan tabel harga per ukuran. Jalankan migration berikut pada
+database yang dikonfigurasi di `.env`. Migration ini mempertahankan baris produk dan harga
+yang sudah ada.
 
 ```powershell
-psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/30_kategori_produk_paket_sprei_bedcover.sql
-psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/31_variasi_harga_produk.sql
+psql -f database/migrations/13_kategori_produk_lainnya.sql
+psql -f database/migrations/30_kategori_produk_paket_sprei_bedcover.sql
+psql -f database/migrations/31_variasi_harga_produk.sql
+psql -f database/migrations/32_normalisasi_ukuran_produk.sql
 ```
+
+Atur koneksi `psql` dengan `PGHOST`, `PGPORT`, `PGDATABASE`, dan `PGUSER` sesuai
+`DB_HOST`, `DB_PORT`, `DB_NAME`, dan `DB_USER` di `.env`, atau jalankan file SQL
+tersebut di editor SQL pada database yang sama. Katalog membaca `public.produk`.
+Jika tabel kosong padahal sebelumnya berisi data, pulihkan baris produk dari backup
+database asal dengan ID aslinya agar referensi pesanan tetap cocok.
 
 ## Uji di Laragon
 

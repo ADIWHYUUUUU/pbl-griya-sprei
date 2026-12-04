@@ -24,13 +24,14 @@ document.addEventListener("DOMContentLoaded", function () {
   let previewUrl = null;
   let submitting = false;
   let variantSubmitAttempted = false;
+  let nextSizeRow = 0;
 
   function field(name) {
     return form.elements.namedItem(name);
   }
 
-  function selectedCategory() {
-    return form.querySelector('input[name="kategori_produk"]:checked');
+  function selectedCategories() {
+    return [...form.querySelectorAll('[data-category-choice]:checked')];
   }
 
   function activeVariantPrices() {
@@ -49,28 +50,24 @@ document.addEventListener("DOMContentLoaded", function () {
     return activeVariantPrices().filter((input) => input.value.trim() !== "" && isValidPrice(input));
   }
 
-  function legacyPrice() {
-    if (selectedCategory()?.value !== form.dataset.legacyCategory) return null;
-    const value = Number(form.dataset.legacyPrice);
-    return Number.isFinite(value) && value > 0 ? value : null;
-  }
-
-  function minimumProductPrice() {
-    const category = selectedCategory()?.value;
-    if (category === "SARUNG_BANTAL_GULING") {
-      const price = Number(field("harga_dasar")?.value);
-      return Number.isFinite(price) && price > 0 ? price : null;
-    }
-
-    const prices = validVariantPrices().map((input) => Number(input.value));
-    return prices.length ? Math.min(...prices) : legacyPrice();
+  function categoryPrices(categories, prices) {
+    return categories.map(({ value }) => {
+      if (value === "SARUNG_BANTAL_GULING") {
+        const pillowPrice = field("harga_dasar");
+        return isValidPrice(pillowPrice) ? [Number(pillowPrice.value)] : [];
+      }
+      const matching = prices
+        .filter((input) => input.closest("[data-variant-section]").dataset.variantSection === value)
+        .map((input) => Number(input.value));
+      return matching;
+    });
   }
 
   function productDetails() {
-    const category = selectedCategory();
+    const categories = selectedCategories();
     const fabric = field("jenis_kain");
     const details = [
-      ["Kategori", category?.closest("label").querySelector("strong").textContent ?? ""],
+      ["Kategori", categories.map((input) => input.closest("label").querySelector("strong").textContent).join(", ")],
       ["Nama produk", field("nama_produk").value.trim()],
       ["Jenis kain", fabric.value ? fabric.selectedOptions[0].textContent : ""],
       ["Motif", field("motif").value.trim()],
@@ -84,8 +81,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     form.querySelectorAll(".variant-price").forEach((input) => {
       const section = input.closest("[data-variant-section]");
-      const size = input.closest("tr").querySelector("th").textContent.trim();
-      details.push([`Harga ${section.dataset.variantSection} ${size}`, input.value.trim()]);
+      const row = input.closest("tr");
+      if (row.hasAttribute("data-new-size")) {
+        const values = [...row.querySelectorAll("[data-size-field]")].map((field) => field.value);
+        details.push([`Ukuran baru ${section.dataset.variantSection} ${row.dataset.rowNumber}`, values.join(" / ")]);
+      } else {
+        const size = row.querySelector("th").textContent.trim();
+        details.push([`Harga ${section.dataset.variantSection} ${size}`, input.value.trim()]);
+      }
     });
     form.querySelectorAll('[data-variant-section="SARUNG_BANTAL_GULING"] input').forEach((input) => {
       details.push([input.name, input.value.trim()]);
@@ -124,28 +127,17 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function updateChecklist() {
-    const category = selectedCategory()?.value;
+    const categories = selectedCategories();
     const name = field("nama_produk");
     const fabric = field("jenis_kain");
-    const prices = validVariantPrices();
-    const pillowPrice = field("harga_dasar");
-    const isPillow = category === "SARUNG_BANTAL_GULING";
-    const pillowDimensions = [...form.querySelectorAll('[data-variant-section="SARUNG_BANTAL_GULING"] input[type="number"]')]
-      .filter((input) => input !== pillowPrice);
-    const height = field("tinggi_standar");
-    const completeVariants = isPillow
-      ? Boolean(
-        pillowPrice?.value &&
-        isValidPrice(pillowPrice) &&
-        pillowDimensions.every((input) => input.value && input.validity.valid),
-      )
-      : (prices.length > 0 || legacyPrice() !== null) &&
-        (category !== "SPREI" || (height.value && height.validity.valid));
+    const hasPrices = categories.length > 0 && categoryPrices(categories, validVariantPrices()).every((prices) => prices.length > 0);
+    const completeVariants = hasPrices && [...form.querySelectorAll("[data-variant-section] input, #tinggi_standar, #tambahan_set_sarung_harga")]
+      .every((input) => input.disabled || input.validity.valid);
     const photoReady = photoInput.files.length > 0
       ? !photoInput.validationMessage
       : hasExistingPhoto;
     const checks = {
-      identity: Boolean(category && name.value.trim() && name.validity.valid),
+      identity: Boolean(categories.length && name.value.trim() && name.validity.valid),
       fabric: Boolean(fabric.value && fabric.validity.valid),
       variants: completeVariants,
       photo: photoReady,
@@ -159,21 +151,21 @@ document.addEventListener("DOMContentLoaded", function () {
       : "Foto produk belum dipilih";
 
     if (variantError) {
-      variantError.hidden = !variantSubmitAttempted || isPillow || prices.length > 0;
+      variantError.hidden = !variantSubmitAttempted || hasPrices;
     }
   }
 
   function updateCatalog() {
-    const category = selectedCategory();
+    const categories = selectedCategories();
     const fabric = field("jenis_kain");
-    const productPrice = minimumProductPrice();
-    const prices = validVariantPrices();
+    const prices = categoryPrices(categories, validVariantPrices()).flat();
+    const productPrice = prices.length ? Math.min(...prices) : null;
     document.getElementById("catalogFabric").textContent = fabric.value
       ? fabric.selectedOptions[0].textContent
       : "Jenis kain";
     document.getElementById("catalogName").textContent = field("nama_produk").value.trim() || "Nama produk";
     document.getElementById("catalogVariants").textContent =
-      `${category?.value === "SARUNG_BANTAL_GULING" ? (productPrice ? "1" : "0") : (prices.length || (legacyPrice() ? 1 : 0))} varian ukuran · ${category ? "1 kategori" : "0 kategori"}`;
+      `${prices.length} varian ukuran · ${categories.length} kategori`;
     document.getElementById("catalogPrice").textContent = productPrice
       ? `Mulai Rp${formatNumber.format(productPrice)}`
       : "Harga belum diisi";
@@ -181,6 +173,43 @@ document.addEventListener("DOMContentLoaded", function () {
     updateChecklist();
     updateChanges();
   }
+
+  function validateNewSizes(section) {
+    const sizes = new Set([...section.querySelectorAll("[data-size-key]")].map((row) => row.dataset.sizeKey));
+    const rows = section.querySelectorAll("[data-new-size]");
+    rows.forEach((row) => {
+      const first = row.querySelector('[data-size-field="panjang_kasur"]');
+      const second = row.querySelector('[data-size-field="lebar_kasur"]');
+      second.setCustomValidity("");
+      if (!first.value || !second.value) return;
+      const key = `${Number(first.value)}x${Number(second.value)}`;
+      if (sizes.has(key)) {
+        second.setCustomValidity("Ukuran kasur ini sudah ada. Gunakan baris yang tersedia.");
+      }
+      sizes.add(key);
+    });
+    section.querySelector("[data-add-size]").disabled = rows.length >= 30;
+  }
+
+  form.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-add-size], [data-remove-size]");
+    if (!button) return;
+    const section = button.closest("[data-variant-section]");
+    if (button.hasAttribute("data-add-size")) {
+      const row = section.querySelector("[data-size-template]").content.firstElementChild.cloneNode(true);
+      row.dataset.rowNumber = ++nextSizeRow;
+      row.querySelectorAll("[data-size-field]").forEach((input) => {
+        input.name = `ukuran_baru[${section.dataset.variantSection}][${nextSizeRow}][${input.dataset.sizeField}]`;
+      });
+      section.querySelector("tbody").append(row);
+      row.querySelector("input").focus();
+    } else {
+      button.closest("tr").remove();
+    }
+    validateNewSizes(section);
+    if (button.hasAttribute("data-remove-size")) section.querySelector("[data-add-size]").focus();
+    updateCatalog();
+  });
 
   function clearPreviewUrl() {
     if (previewUrl) {
@@ -259,7 +288,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
   photoButton.addEventListener("click", () => photoInput.click());
   photoInput.addEventListener("change", updatePhoto);
-  form.addEventListener("input", updateCatalog);
+  form.addEventListener("input", (event) => {
+    if (event.target.hasAttribute("data-size-field")) {
+      validateNewSizes(event.target.closest("[data-variant-section]"));
+    }
+    updateCatalog();
+  });
   form.addEventListener("change", updateCatalog);
 
   picker.addEventListener("dragover", (event) => {
@@ -291,26 +325,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    const category = selectedCategory()?.value;
-    const prices = validVariantPrices();
-    const pillowPrice = field("harga_dasar");
-    if (
-      category !== "SARUNG_BANTAL_GULING" &&
-      !prices.length
-    ) {
+    const categories = selectedCategories();
+    if (!categories.length || categoryPrices(categories, validVariantPrices()).some((prices) => !prices.length)) {
       event.preventDefault();
       variantSubmitAttempted = true;
       updateChecklist();
-      variantError.hidden = false;
-      variantError.focus?.();
-      return;
-    }
-    if (
-      category === "SARUNG_BANTAL_GULING" &&
-      (!pillowPrice.value || !isValidPrice(pillowPrice))
-    ) {
-      event.preventDefault();
-      pillowPrice.reportValidity();
+      variantError.focus();
       return;
     }
 
