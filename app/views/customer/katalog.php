@@ -113,7 +113,7 @@ $email     = "griyasprei@gmail.com";
         <option value="price-high">Harga Tertinggi</option>
       </select>
     </section>
-    <div class="catalog-categories" aria-label="Filter kategori produk">
+    <div class="catalog-categories" aria-label="Filter kategori produk" style="display:none">
       <span class="catalog-categories__label">Kategori</span>
       <div class="catalog-categories__options" id="categoryFilters">
         <button class="category-chip" type="button" data-category="all">Semua</button>
