@@ -110,7 +110,6 @@ function renderProducts() {
             <div class="card__body">
               ${coverSizes.length ? "" : `<div class="card__meta"><span class="card__size">${escapeHtml(product.size || "Ukuran custom")}</span></div>`}
               <h2 class="card__title">${escapeHtml(product.name)}</h2>
-              ${coverSizes.length ? `<ul class="card__cover-sizes">${coverSizes.map((size) => `<li>${escapeHtml(size)}</li>`).join("")}</ul>` : ""}
               <p class="card__fabric">Jenis kain: ${escapeHtml(product.fabricLabel || "Belum diatur")}</p>
               <p class="card__desc">${escapeHtml(product.desc)}</p>
               <div class="card__footer">
