@@ -199,10 +199,6 @@ main.container + .footer {
   justify-content: space-between;
   gap: var(--space-2);
 }
-.card__type {
-  color: var(--color-primary-700);
-  font-size: var(--fs-xs);
-}
 .card__size {
   padding: var(--space-1) var(--space-2);
   color: var(--color-text);
@@ -440,9 +436,6 @@ main.container + .footer {
   .card__meta {
     flex-wrap: wrap;
     gap: var(--space-1);
-  }
-  .card__type {
-    font-size: var(--fs-xs);
   }
   .card__size {
     font-size: var(--fs-xs);
