@@ -64,23 +64,4 @@ ALTER TABLE public.produk
     DROP COLUMN panjang_standar,
     DROP COLUMN lebar_standar;
 
-CREATE VIEW public.v_produk_ukuran_default
-WITH (security_invoker = true) AS
-SELECT p.*,
-    COALESCE(v.panjang_kasur, p.panjang_sarung_bantal_standar, p.panjang_sarung_guling_standar) AS panjang_default,
-    COALESCE(v.lebar_kasur, p.lebar_sarung_bantal_standar, p.lebar_sarung_guling_standar) AS lebar_default
-FROM public.produk AS p
-LEFT JOIN LATERAL (
-    SELECT v.panjang_kasur, v.lebar_kasur
-    FROM public.produk_variasi AS v
-    WHERE v.id_produk = p.id_produk
-        AND v.jenis_variasi = CASE p.kategori_produk::text
-            WHEN 'SPREI' THEN 'SPREI'
-            WHEN 'BED_COVER' THEN 'BED_COVER'
-            WHEN 'SPREI_BED_COVER' THEN 'PAKET'
-        END
-    ORDER BY v.harga, v.panjang_kasur, v.lebar_kasur
-    LIMIT 1
-) AS v ON TRUE;
-
 COMMIT;

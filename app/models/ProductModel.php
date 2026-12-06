@@ -30,9 +30,10 @@ class ProductModel
     public function getAllProducts()
     {
         $offers = $this->catalogTypesSql();
+        $products = $this->productsWithDefaultSizeSql();
         $stmt = $this->pdo->query(
             "SELECT p.*, COALESCE(v.kategori, '[]'::json) AS kategori_jual_json
-             FROM public.v_produk_ukuran_default AS p
+             FROM ($products) AS p
              LEFT JOIN (
                  SELECT id_produk, json_agg(kategori_jual ORDER BY kategori_jual) AS kategori
                  FROM ($offers) AS penawaran GROUP BY id_produk
@@ -45,9 +46,35 @@ class ProductModel
 
     public function getFeaturedProducts()
     {
+        $offers = $this->catalogTypesSql();
         $stmt = $this->pdo->query(
-            "SELECT urutan, tag, id_produk, name, price, image, description
-             FROM public.v_produk_pilihan
+            "WITH catalog_products AS (
+                SELECT p.id_produk,
+                       p.nama_produk AS name,
+                       MIN(offer.harga_jual) AS price,
+                       p.gambar_produk AS image,
+                       p.deskripsi AS description,
+                       p.jumlah_terjual
+                FROM public.produk AS p
+                JOIN ($offers) AS offer USING (id_produk)
+                WHERE p.jumlah_terjual > 0
+                GROUP BY p.id_produk, p.nama_produk, p.gambar_produk,
+                         p.deskripsi, p.jumlah_terjual
+             ), ranked_products AS (
+                SELECT ROW_NUMBER() OVER (
+                           ORDER BY jumlah_terjual DESC, id_produk DESC
+                       ) AS urutan,
+                       id_produk,
+                       name,
+                       price,
+                       image,
+                       description
+                FROM catalog_products
+             )
+             SELECT urutan, 'Terlaris'::text AS tag, id_produk,
+                    name, price, image, description
+             FROM ranked_products
+             WHERE urutan <= 4
              ORDER BY urutan"
         );
 
@@ -69,8 +96,9 @@ class ProductModel
             return $product === false ? false : $this->applyCatalogOffer($product);
         }
 
+        $products = $this->productsWithDefaultSizeSql();
         $stmt = $this->pdo->prepare(
-            "SELECT * FROM public.v_produk_ukuran_default WHERE id_produk = :id_produk"
+            "SELECT * FROM ($products) AS p WHERE p.id_produk = :id_produk"
         );
 
         $stmt->execute([
@@ -78,6 +106,28 @@ class ProductModel
         ]);
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    private function productsWithDefaultSizeSql(): string
+    {
+        return "SELECT p.*,
+                       COALESCE(v.panjang_kasur, p.panjang_sarung_bantal_standar,
+                           p.panjang_sarung_guling_standar) AS panjang_default,
+                       COALESCE(v.lebar_kasur, p.lebar_sarung_bantal_standar,
+                           p.lebar_sarung_guling_standar) AS lebar_default
+                FROM public.produk AS p
+                LEFT JOIN LATERAL (
+                    SELECT variasi.panjang_kasur, variasi.lebar_kasur
+                    FROM public.produk_variasi AS variasi
+                    WHERE variasi.id_produk = p.id_produk
+                      AND variasi.jenis_variasi = CASE p.kategori_produk::text
+                          WHEN 'SPREI' THEN 'SPREI'
+                          WHEN 'BED_COVER' THEN 'BED_COVER'
+                          WHEN 'SPREI_BED_COVER' THEN 'PAKET'
+                      END
+                    ORDER BY variasi.harga, variasi.panjang_kasur, variasi.lebar_kasur
+                    LIMIT 1
+                ) AS v ON TRUE";
     }
 
     public function getCatalogProductTypes(int $id): array

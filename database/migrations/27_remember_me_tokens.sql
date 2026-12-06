@@ -15,3 +15,6 @@ CREATE TABLE IF NOT EXISTS public.remember_me_tokens (
 
 CREATE INDEX IF NOT EXISTS remember_me_tokens_expires_at_idx
     ON public.remember_me_tokens (expires_at);
+
+
+

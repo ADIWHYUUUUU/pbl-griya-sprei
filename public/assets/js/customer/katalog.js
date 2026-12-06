@@ -141,10 +141,14 @@ function renderProducts() {
         const imageUrl = product.image
           ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
           : "";
+        const bestsellerBadge = product.isBestSeller
+          ? '<span class="card__bestseller" aria-label="Produk terlaris">★ Terlaris</span>'
+          : "";
         return `
           <article class="card" id="product-${Number(product.id) || 0}">
             <div class="card__image">
               ${imageUrl}
+              ${bestsellerBadge}
             </div>
             <div class="card__body">
               <h2 class="card__title">${escapeHtml(product.name)}</h2>

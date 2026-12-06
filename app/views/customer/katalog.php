@@ -2,7 +2,29 @@
 require_once __DIR__ . '/../../controllers/ProductController.php';
 require_once __DIR__ . '/../../helpers/product_pricing.php';
 $productController = new ProductController();
-$catalogProducts = array_map(static function ($product) {
+$catalogOffers = $productController->getCatalogOffers();
+$salesByProduct = [];
+foreach ($catalogOffers as $offer) {
+    $productId = (int) ($offer['id_produk'] ?? 0);
+    $salesByProduct[$productId] = max(
+        $salesByProduct[$productId] ?? 0,
+        (int) ($offer['jumlah_terjual'] ?? 0)
+    );
+}
+$rankedProducts = [];
+foreach ($salesByProduct as $productId => $salesCount) {
+    if ($salesCount > 0) {
+        $rankedProducts[] = ['id' => (int) $productId, 'sales' => $salesCount];
+    }
+}
+usort($rankedProducts, static fn ($first, $second) =>
+    ($second['sales'] <=> $first['sales']) ?: ($second['id'] <=> $first['id'])
+);
+$topSellerIds = array_fill_keys(
+    array_column(array_slice($rankedProducts, 0, 4), 'id'),
+    true
+);
+$catalogProducts = array_map(static function ($product) use ($topSellerIds) {
     $dimensions = array_filter([
         $product['panjang_default'] ?? null,
         $product['lebar_default'] ?? null,
@@ -44,6 +66,7 @@ $catalogProducts = array_map(static function ($product) {
         'size' => implode(' × ', $dimensions),
         'coverSizes' => $coverSizes,
         'price' => $price,
+        'isBestSeller' => isset($topSellerIds[(int) $product['id_produk']]),
         'color' => '#e8e4d8',
         'desc' => $product['deskripsi'] ?? '',
         // GAMBAR HASIL UPLOAD ADMIN
@@ -51,7 +74,7 @@ $catalogProducts = array_map(static function ($product) {
             ? product_image_url($imageName)
             : '',
     ];
-}, $productController->getCatalogOffers());
+}, $catalogOffers);
 // =========================================
 // INFORMASI TOKO
 // =========================================
