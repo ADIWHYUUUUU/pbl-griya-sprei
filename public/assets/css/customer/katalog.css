@@ -26,7 +26,7 @@ main.container + .footer {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0;
+  margin: var(--space-1) 0 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
