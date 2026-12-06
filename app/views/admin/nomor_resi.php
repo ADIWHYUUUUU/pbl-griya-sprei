@@ -84,9 +84,20 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
     <div class="admin-layout">
         <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
         <main class="dashboard-main">
-            <div class="page-breadcrumb">Admin <span aria-hidden="true">›</span> <strong>Nomor Resi Pengiriman</strong></div>
-            <h1 class="page-title">Daftar Nomor Resi Pengiriman</h1>
-            <p class="page-description">Isi nomor resi atau kontak kurir untuk pesanan yang siap dikirim.</p>
+            <button type="button" class="burger-btn" id="burgerBtn" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
+
+            <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+                <a href="/?page=admin-dashboard">Admin</a>
+                <span aria-hidden="true">›</span>
+                <strong aria-current="page">Nomor Resi</strong>
+            </nav>
+
+            <header class="dashboard-header orders-header">
+                <div>
+                    <h1>Daftar Nomor Resi Pengiriman</h1>
+                    <p>Isi nomor resi atau kontak kurir untuk pesanan yang siap dikirim.</p>
+                </div>
+            </header>
 
             <?php if (is_array($flash) && isset($flash['text'])): ?>
                 <div class="flash-message <?= $escape($flash['type'] ?? 'error') ?>" role="status">
