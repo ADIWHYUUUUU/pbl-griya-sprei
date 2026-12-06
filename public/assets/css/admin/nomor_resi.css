@@ -570,7 +570,7 @@ background: var(--color-bg);
 
 .resi-page .dashboard-main {
     width: auto;
-    padding: var(--space-5) var(--space-5) var(--space-6);
+    padding: 0 var(--space-5) var(--space-6);
     background: var(--color-bg);
 }
 
@@ -887,15 +887,12 @@ background: var(--color-bg);
 
 @media (max-width: 768px) {
     .resi-page .dashboard-main {
-        padding-right: var(--space-4);
-        padding-left: var(--space-4);
+        padding: var(--space-4) var(--space-4) var(--space-6);
     }
 
     .resi-page .orders-breadcrumb {
-        margin-right: calc(-1 * var(--space-4));
-        margin-left: calc(-1 * var(--space-4));
-        padding-right: var(--space-4);
-        padding-left: var(--space-4);
+        margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-5);
+        padding: 0 var(--space-4);
     }
 }
 
@@ -1632,7 +1629,158 @@ background: var(--color-bg);
     .resi-page .resi-detail-item strong {
         font-size: var(--fs-xs);
     }
+}
 
+@media (max-width: 768px) {
+    .resi-page .order-table-wrap {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+    }
+
+    .resi-page .order-table-wrap table {
+        width: 100%;
+        min-width: 0;
+        border-collapse: separate;
+        border-spacing: 0 var(--space-3);
+        table-layout: auto;
+    }
+
+    .resi-page .order-table-wrap thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .resi-page .order-table-wrap tbody {
+        display: block;
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        background: var(--color-surface);
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td {
+        width: auto;
+        height: auto;
+        min-width: 0;
+        padding: var(--space-3);
+        border: 0;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td::before {
+        display: block;
+        margin-bottom: var(--space-1);
+        color: var(--color-text-muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: var(--lh-tight);
+        text-transform: uppercase;
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(1)::before {
+        content: "No. Invoice & Tgl";
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(2)::before {
+        content: "Pelanggan & Tujuan";
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(3) {
+        grid-column: 1 / -1;
+        border-top: 1px solid var(--color-primary-100);
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(3)::before {
+        content: "Item & Sprei";
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(4),
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(5) {
+        border-top: 1px solid var(--color-primary-100);
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(4) {
+        display: block;
+        min-width: 0;
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(4)::before {
+        content: "Pengiriman";
+    }
+
+    .resi-page .order-table-wrap tbody tr[data-tracking-status] td:nth-child(5) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .resi-page .order-table-wrap tbody tr:not([data-tracking-status]) {
+        display: block;
+    }
+
+    .resi-page .order-table-wrap tbody tr:not([data-tracking-status]) td {
+        display: block;
+        width: 100%;
+    }
+
+    .resi-page .order-table-wrap tbody tr[hidden] {
+        display: none;
+    }
+
+    .resi-page .invoice {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .resi-page .shipping-name {
+        max-width: none;
+    }
+
+    .resi-page .courier-badge,
+    .resi-page .tracking-status {
+        max-width: 100%;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .resi-page .resi-action-group {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .resi-page .resi-action-group .action-btn {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .resi-page .order-footer {
+        min-width: 0;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .resi-page .pager {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-height: 560px) {
     .resi-page .resi-modal-footer {
         padding-top: var(--space-1);
         padding-bottom: var(--space-1);
