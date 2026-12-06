@@ -118,6 +118,33 @@ if ($isLogin && $popupCustomerId > 0) {
         id="featuredGrid"
       ></div>
     </section>
+    <!-- ===== JENIS PESANAN ===== -->
+    <section class="section">
+      <h2 class="section__title">Apa saja yang bisa dipesan?</h2>
+      <p class="section__desc order-options__description">Setiap motif bisa dipesan dalam tipe berikut, pilih saat memesan</p>
+      <div class="order-options">
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛏️</span>
+          <h3>Sprei</h3>
+          <p>Seprai untuk menutupi kasur dengan custom ukuran</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛌</span>
+          <h3>Bedcover</h3>
+          <p>Penutup tempat tidur yang elegan dan nyaman</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛏️</span>
+          <h3>Sarung Bantal &amp; Guling</h3>
+          <p>Sarung bantal dan guling dengan motif matching</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">📦</span>
+          <h3>Sprei + Bedcover (Set)</h3>
+          <p>Paket lengkap sprei dan bedcover dengan harga hemat</p>
+        </article>
+      </div>
+    </section>
     <!-- ===== CARA PEMESANAN ===== -->
     <section class="section">
       <h2 class="section__title">
