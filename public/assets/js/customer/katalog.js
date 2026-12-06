@@ -2,7 +2,6 @@ const productGrid = document.getElementById("productGrid");
 const pagination = document.getElementById("pagination");
 const searchInput = document.getElementById("searchInput");
 const categoryFilters = document.getElementById("categoryFilters");
-const fabricFilter = document.getElementById("fabricFilter");
 const fabricChips = document.getElementById("fabricChips");
 const priceSort = document.getElementById("priceSort");
 const catalogSummary = document.getElementById("catalogSummary");
@@ -28,16 +27,14 @@ const availableCategories = ["all", "sprei", "bedcover", "paket", "sarung"];
 let activeCategory = availableCategories.includes(window.catalogCategory)
   ? window.catalogCategory
   : "all";
+let activeFabric = "all";
 let currentPage = 1;
 
-function setActiveFabric(fabric, updateFilter = true) {
+function setActiveFabric(fabric) {
   const selectedFabric = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"].includes(fabric)
     ? fabric
     : "all";
-
-  if (updateFilter) {
-    fabricFilter.value = selectedFabric;
-  }
+  activeFabric = selectedFabric;
 
   fabricChips.querySelectorAll("[data-fabric]").forEach((button) => {
     const isActive = button.dataset.fabric === selectedFabric;
@@ -75,7 +72,6 @@ function setActiveCategory(category, updateHistory = false) {
 
 function getFilteredProducts() {
   const query = searchInput.value.trim().toLocaleLowerCase("id-ID");
-  const selectedFabric = fabricFilter.value;
   const productsByGroup = new Map();
   products.forEach((product) => {
     const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size, ...product.coverSizes]
@@ -83,7 +79,7 @@ function getFilteredProducts() {
       .toLocaleLowerCase("id-ID");
     const matches =
       (activeCategory === "all" || product.category === activeCategory) &&
-      (selectedFabric === "all" || product.fabric === selectedFabric) &&
+      (activeFabric === "all" || product.fabric === activeFabric) &&
       searchableText.includes(query);
     if (!matches) return;
 
@@ -206,10 +202,6 @@ searchInput.addEventListener("input", () => {
   renderProducts();
 });
 
-fabricFilter.addEventListener("change", () => {
-  setActiveFabric(fabricFilter.value, false);
-});
-
 fabricChips.addEventListener("click", (event) => {
   const button = event.target.closest("[data-fabric]");
   if (!button) return;
@@ -223,9 +215,8 @@ priceSort.addEventListener("change", () => {
 
 resetFilters.addEventListener("click", () => {
   searchInput.value = "";
-  fabricFilter.value = "all";
   priceSort.value = "default";
-  setActiveFabric("all", false);
+  setActiveFabric("all");
   setActiveCategory("all", true);
 });
 

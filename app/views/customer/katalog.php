@@ -107,14 +107,6 @@ $email     = "griyasprei@gmail.com";
           placeholder="Cari produk, jenis kain, motif..."
         >
       </label>
-      <select class="select filter-select" id="fabricFilter" aria-label="Filter jenis kain">
-        <option value="all">Semua Jenis Kain</option>
-        <option value="TENCEL">Tencel</option>
-        <option value="KATUN_JEPANG">Katun Jepang</option>
-        <option value="KATUN_LOKAL">Katun lokal</option>
-        <option value="MICROTENCEL">Microtencel</option>
-        <option value="MICROTEX">Microtex</option>
-      </select>
       <select class="select filter-select" id="priceSort" aria-label="Urutkan harga">
         <option value="default">Urutkan Harga</option>
         <option value="price-low">Harga Terendah</option>
