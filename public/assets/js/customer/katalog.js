@@ -30,6 +30,22 @@ let activeCategory = availableCategories.includes(window.catalogCategory)
 let activeFabric = "all";
 let currentPage = 1;
 
+function getFabricCategories(fabric) {
+  const categoryKeys = new Set(
+    products
+      .filter((product) => product.fabric === fabric)
+      .map((product) => product.category)
+      .filter((category) => availableCategories.includes(category)),
+  );
+
+  return [
+    { key: "sprei", label: "Sprei" },
+    { key: "bedcover", label: "Bedcover" },
+    { key: "sarung", label: "Sarung B&G" },
+    { key: "paket", label: "Set" },
+  ].filter((category) => categoryKeys.has(category.key));
+}
+
 function setActiveFabric(fabric) {
   const selectedFabric = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"].includes(fabric)
     ? fabric
@@ -114,7 +130,17 @@ function renderProducts() {
   } else {
     productGrid.innerHTML = pageProducts
       .map((product) => {
-        const coverSizes = product.coverSizes;
+        const fabricCategories = getFabricCategories(product.fabric);
+        const categoryChips = fabricCategories.length
+          ? `<div class="card__categories" aria-label="Kategori tersedia untuk ${escapeHtml(product.fabricLabel || "jenis kain ini")}">
+              ${fabricCategories
+                .map(
+                  (category) =>
+                    `<button class="card__category" type="button" data-category="${category.key}">${category.label}</button>`,
+                )
+                .join("")}
+            </div>`
+          : "";
         const imageUrl = product.image
           ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
           : "";
@@ -124,9 +150,9 @@ function renderProducts() {
               ${imageUrl}
             </div>
             <div class="card__body">
-              ${coverSizes.length ? "" : `<div class="card__meta"><span class="card__size">${escapeHtml(product.size || "Ukuran custom")}</span></div>`}
               <h2 class="card__title">${escapeHtml(product.name)}</h2>
               <p class="card__fabric">Jenis kain: ${escapeHtml(product.fabricLabel || "Belum diatur")}</p>
+              ${categoryChips}
               <p class="card__desc">${escapeHtml(product.desc)}</p>
               <div class="card__footer">
                 <div class="card__price-group">
@@ -188,6 +214,12 @@ function renderProducts() {
 
 categoryFilters.addEventListener("click", (event) => {
   const button = event.target.closest("[data-category]");
+  if (!button) return;
+  setActiveCategory(button.dataset.category, true);
+});
+
+productGrid.addEventListener("click", (event) => {
+  const button = event.target.closest(".card__category");
   if (!button) return;
   setActiveCategory(button.dataset.category, true);
 });

@@ -171,7 +171,7 @@ main.container + .footer {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 416px;
+  min-height: 390px;
   flex-direction: column;
   overflow: hidden;
   background: var(--color-surface);
@@ -228,21 +228,6 @@ main.container + .footer {
   flex-direction: column;
   padding: var(--space-4) var(--space-4) var(--space-4);
 }
-.card__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.card__size {
-  padding: var(--space-1) var(--space-2);
-  color: var(--color-text);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-}
 .card__title {
   margin: var(--space-2) 0 var(--space-1);
   font-size: var(--fs-md);
@@ -259,6 +244,37 @@ main.container + .footer {
   margin: 0 0 var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--fs-xs);
+}
+.card__categories {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0 var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.card__categories::-webkit-scrollbar {
+  display: none;
+}
+.card__category {
+  min-height: 22px;
+  padding: 3px 9px;
+  flex: 0 0 auto;
+  color: #53606d;
+  background: #f0efea;
+  border: 0;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.card__category:hover {
+  color: var(--color-surface);
+  background: var(--color-primary-700);
+  border-color: var(--color-primary-700);
 }
 .card__desc {
   display: -webkit-box;
@@ -461,7 +477,7 @@ main.container + .footer {
     gap: var(--space-2);
   }
   .card {
-    min-height: 355px;
+    min-height: 330px;
     border-radius: var(--radius-lg);
   }
   .card__image {
@@ -471,14 +487,6 @@ main.container + .footer {
   .card__body {
     padding: var(--space-2) var(--space-2) var(--space-3);
   }
-  .card__meta {
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-  .card__size {
-    font-size: var(--fs-xs);
-    padding: var(--space-1) var(--space-1);
-  }
   .card__title {
     font-size: var(--fs-sm);
     margin: var(--space-2) 0 var(--space-1);
@@ -486,6 +494,14 @@ main.container + .footer {
   .card__fabric,
   .card__desc {
     font-size: var(--fs-xs);
+  }
+  .card__categories {
+    gap: 4px;
+    margin-bottom: var(--space-3);
+  }
+  .card__category {
+    min-height: 22px;
+    padding: 3px 8px;
   }
   .card__footer {
     padding-top: var(--space-2);
