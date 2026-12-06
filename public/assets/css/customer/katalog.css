@@ -21,10 +21,12 @@ main.container + .footer {
 
 /* Filter katalog */
 .fabric-chips {
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-5) 0 var(--space-3);
+  margin: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -59,7 +61,15 @@ main.container + .footer {
   display: grid;
   grid-template-columns: minmax(240px, 1fr) minmax(170px, 190px);
   gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-3);
+  margin: var(--space-5) 0 0;
+}
+.toolbar .search {
+  grid-column: 1;
+  grid-row: 1;
+}
+.toolbar .select {
+  grid-column: 2;
+  grid-row: 1;
 }
 .search {
   display: flex;
@@ -385,16 +395,22 @@ main.container + .footer {
     padding-right: var(--space-4);
     padding-left: var(--space-4);
   }
-  .fabric-chips {
-    margin: var(--space-4) 0 var(--space-3);
-  }
   .toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
-    margin: var(--space-5) 0 var(--space-2);
+    margin: var(--space-5) 0 0;
   }
   .search {
     grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .toolbar .fabric-chips {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .toolbar .select {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -433,7 +449,19 @@ main.container + .footer {
   }
   .toolbar {
     grid-template-columns: 1fr;
-    margin: var(--space-4) 0 var(--space-3);
+    margin: var(--space-4) 0 0;
+  }
+  .toolbar .search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .toolbar .fabric-chips {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .toolbar .select {
+    grid-column: 1;
+    grid-row: 3;
   }
   .search,
   .select {
