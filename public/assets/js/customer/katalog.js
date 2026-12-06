@@ -3,6 +3,7 @@ const pagination = document.getElementById("pagination");
 const searchInput = document.getElementById("searchInput");
 const categoryFilters = document.getElementById("categoryFilters");
 const fabricFilter = document.getElementById("fabricFilter");
+const fabricChips = document.getElementById("fabricChips");
 const priceSort = document.getElementById("priceSort");
 const catalogSummary = document.getElementById("catalogSummary");
 const resetFilters = document.getElementById("resetFilters");
@@ -28,6 +29,25 @@ let activeCategory = availableCategories.includes(window.catalogCategory)
   ? window.catalogCategory
   : "all";
 let currentPage = 1;
+
+function setActiveFabric(fabric, updateFilter = true) {
+  const selectedFabric = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"].includes(fabric)
+    ? fabric
+    : "all";
+
+  if (updateFilter) {
+    fabricFilter.value = selectedFabric;
+  }
+
+  fabricChips.querySelectorAll("[data-fabric]").forEach((button) => {
+    const isActive = button.dataset.fabric === selectedFabric;
+    button.classList.toggle("fabric-chip--active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
+  currentPage = 1;
+  renderProducts();
+}
 
 function setActiveCategory(category, updateHistory = false) {
   activeCategory = availableCategories.includes(category)
@@ -187,8 +207,13 @@ searchInput.addEventListener("input", () => {
 });
 
 fabricFilter.addEventListener("change", () => {
-  currentPage = 1;
-  renderProducts();
+  setActiveFabric(fabricFilter.value, false);
+});
+
+fabricChips.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-fabric]");
+  if (!button) return;
+  setActiveFabric(button.dataset.fabric);
 });
 
 priceSort.addEventListener("change", () => {
@@ -200,6 +225,7 @@ resetFilters.addEventListener("click", () => {
   searchInput.value = "";
   fabricFilter.value = "all";
   priceSort.value = "default";
+  setActiveFabric("all", false);
   setActiveCategory("all", true);
 });
 

@@ -20,6 +20,41 @@ main.container + .footer {
 }
 
 /* Filter katalog */
+.fabric-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fabric-chips::-webkit-scrollbar {
+  display: none;
+}
+.fabric-chip {
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  flex: 0 0 auto;
+  color: #4f5968;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fabric-chip:hover {
+  border-color: var(--color-primary-600);
+}
+.fabric-chip--active {
+  color: var(--color-surface);
+  background: #5f7541;
+  border-color: #5f7541;
+}
+.fabric-chip--active:hover {
+  border-color: #5f7541;
+}
+
 .toolbar {
   display: grid;
   grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(170px, 1fr));
@@ -345,6 +380,9 @@ main.container + .footer {
     padding-bottom: var(--space-7);
     padding-right: var(--space-4);
     padding-left: var(--space-4);
+  }
+  .fabric-chips {
+    margin: var(--space-4) 0 var(--space-3);
   }
   .toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));

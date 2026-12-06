@@ -79,6 +79,14 @@ $email     = "griyasprei@gmail.com";
       <h1>Katalog</h1>
       <p>Klik produk untuk melihat detail dan memesan. Ukuran ditampilkan dalam sentimeter.</p>
     </section>
+    <div class="fabric-chips" id="fabricChips" aria-label="Filter cepat jenis kain">
+      <button class="fabric-chip fabric-chip--active" type="button" data-fabric="all" aria-pressed="true">Semua jenis kain</button>
+      <button class="fabric-chip" type="button" data-fabric="MICROTEX" aria-pressed="false">Microtex</button>
+      <button class="fabric-chip" type="button" data-fabric="MICROTENCEL" aria-pressed="false">Premium Microtencel</button>
+      <button class="fabric-chip" type="button" data-fabric="KATUN_LOKAL" aria-pressed="false">Katun Lokal / 3D</button>
+      <button class="fabric-chip" type="button" data-fabric="KATUN_JEPANG" aria-pressed="false">Katun Jepang</button>
+      <button class="fabric-chip" type="button" data-fabric="TENCEL" aria-pressed="false">Tencel</button>
+    </div>
     <!-- TOOLBAR -->
     <section class="toolbar">
       <label class="search">
