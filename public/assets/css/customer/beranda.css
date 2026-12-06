@@ -55,45 +55,79 @@
   margin-bottom: var(--space-5);
 }
 
-/* 3. KATEGORI PRODUK (3 kartu) */
-.explore {
+/* 3. JELAJAHI JENIS KAIN */
+.fabric-explore {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-4);
 }
-.explore__card {
+.fabric-explore__card {
+  display: flex;
   min-width: 0;
+  min-height: 226px;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-5);
+  text-align: center;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  padding: var(--space-4);
 }
-.explore__image {
-  height: 192px;
+.fabric-explore__icon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  place-items: center;
+  margin-bottom: var(--space-2);
+  background: var(--color-primary-100);
   border-radius: var(--radius-lg);
-  margin-bottom: var(--space-3);
+  font-size: 28px;
 }
-.explore__row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-3);
+.fabric-explore__card:nth-child(1) .fabric-explore__icon {
+  background: #f3edfa;
 }
-.explore__row > div {
-  min-width: 0;
+.fabric-explore__card:nth-child(2) .fabric-explore__icon {
+  background: #edf7f2;
 }
-.explore__row .btn {
-  flex: none;
+.fabric-explore__card:nth-child(3) .fabric-explore__icon {
+  background: #f0f5e9;
 }
-
-.explore__row h3 {
+.fabric-explore__card:nth-child(4) .fabric-explore__icon {
+  background: #f8efef;
+}
+.fabric-explore__card:nth-child(5) .fabric-explore__icon {
+  background: #eef0fa;
+}
+.fabric-explore__card h3 {
   font-size: var(--fs-md);
   font-weight: 600;
+  line-height: var(--lh-tight);
 }
-.explore__row p {
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
+.fabric-explore__card p {
   margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+.fabric-explore__button {
+  display: grid;
+  min-width: 74px;
+  min-height: 36px;
+  place-items: center;
+  margin-top: auto;
+  padding: 0 var(--space-3);
+  color: var(--color-surface);
+  background: var(--color-primary-700);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.fabric-explore__button:hover {
+  background: var(--color-primary-900);
+}
+.fabric-explore__description {
+  margin-top: calc(-1 * var(--space-4));
+  margin-bottom: var(--space-4);
 }
 
 /* 4. PRODUK PILIHAN */
@@ -494,26 +528,13 @@
     margin-bottom: var(--space-4);
   }
 
-  /* Kategori produk: 2 kolom, kartu ke-3 melebar penuh */
-  .explore {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-  .explore__card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .explore__card {
-    min-width: 0;
-    padding: var(--space-3);
-  }
-  .explore__image {
-    height: 170px;
-  }
-  .explore__row {
+  .fabric-explore {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-3);
   }
-  .explore__row > div {
-    min-width: 0;
+  .fabric-explore__card {
+    min-height: 210px;
+    padding: var(--space-4);
   }
 
   /* Produk pilihan: 2 kolom */
@@ -591,37 +612,30 @@
     margin-bottom: var(--space-3);
   }
 
-  /* Jelajahi katalog: tetap 2 kolom, isi kartu disusun ke bawah */
-  .explore {
+  .fabric-explore {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
-  .explore__card {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-2);
+  .fabric-explore__card {
+    min-height: 210px;
+    padding: var(--space-3);
     border-radius: var(--radius-lg);
   }
-  .explore__image {
-    height: 120px;
-    margin-bottom: var(--space-2);
-    border-radius: var(--radius-md);
+  .fabric-explore__card h3 {
+    font-size: var(--fs-sm);
   }
-  .explore__row {
-    flex: 1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
-  }
-  .explore__row h3 {
-    font-size: var(--fs-base);
-  }
-  .explore__row p {
+  .fabric-explore__card p {
     font-size: var(--fs-xs);
-    line-height: var(--lh-base);
   }
-  .explore__row .btn {
-    width: 100%;
-    margin-top: auto;
+  .fabric-explore__icon {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    font-size: 24px;
+  }
+  .fabric-explore__button {
+    min-width: 66px;
+    min-height: 34px;
   }
 
   /* Produk pilihan: 2 kolom, teks tetap terbaca */

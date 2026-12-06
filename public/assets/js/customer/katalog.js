@@ -24,6 +24,7 @@ const escapeHtml = (value) =>
   })[character]);
 
 const availableCategories = ["all", "sprei", "bedcover", "paket", "sarung"];
+const availableFabrics = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"];
 const categoryLabels = {
   sprei: "Sprei",
   bedcover: "Bedcover",
@@ -33,7 +34,9 @@ const categoryLabels = {
 let activeCategory = availableCategories.includes(window.catalogCategory)
   ? window.catalogCategory
   : "all";
-let activeFabric = "all";
+let activeFabric = availableFabrics.includes(window.catalogFabric)
+  ? window.catalogFabric
+  : "all";
 let currentPage = 1;
 
 function getProductCategories(productId) {
@@ -46,17 +49,31 @@ function getProductCategories(productId) {
   return Object.entries(categoryLabels).filter(([category]) => categories.has(category));
 }
 
-function setActiveFabric(fabric) {
-  const selectedFabric = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"].includes(fabric)
+function syncFabricChipSelection() {
+  fabricChips.querySelectorAll("[data-fabric]").forEach((button) => {
+    const isActive = button.dataset.fabric === activeFabric;
+    button.classList.toggle("fabric-chip--active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function setActiveFabric(fabric, updateHistory = false) {
+  const selectedFabric = availableFabrics.includes(fabric)
     ? fabric
     : "all";
   activeFabric = selectedFabric;
 
-  fabricChips.querySelectorAll("[data-fabric]").forEach((button) => {
-    const isActive = button.dataset.fabric === selectedFabric;
-    button.classList.toggle("fabric-chip--active", isActive);
-    button.setAttribute("aria-pressed", String(isActive));
-  });
+  syncFabricChipSelection();
+
+  if (updateHistory) {
+    const url = new URL(window.location.href);
+    if (activeFabric === "all") {
+      url.searchParams.delete("fabric");
+    } else {
+      url.searchParams.set("fabric", activeFabric);
+    }
+    window.history.pushState({ fabric: activeFabric }, "", url);
+  }
 
   currentPage = 1;
   renderProducts();
@@ -222,6 +239,8 @@ categoryFilters.addEventListener("click", (event) => {
 window.addEventListener("popstate", () => {
   const category = new URL(window.location.href).searchParams.get("category");
   setActiveCategory(category || "all");
+  const fabric = new URL(window.location.href).searchParams.get("fabric");
+  setActiveFabric(fabric || "all");
 });
 
 searchInput.addEventListener("input", () => {
@@ -232,7 +251,7 @@ searchInput.addEventListener("input", () => {
 fabricChips.addEventListener("click", (event) => {
   const button = event.target.closest("[data-fabric]");
   if (!button) return;
-  setActiveFabric(button.dataset.fabric);
+  setActiveFabric(button.dataset.fabric, true);
 });
 
 priceSort.addEventListener("change", () => {
@@ -243,7 +262,7 @@ priceSort.addEventListener("change", () => {
 resetFilters.addEventListener("click", () => {
   searchInput.value = "";
   priceSort.value = "default";
-  setActiveFabric("all");
+  setActiveFabric("all", true);
   setActiveCategory("all", true);
 });
 
@@ -254,4 +273,5 @@ pagination.addEventListener("click", (event) => {
   renderProducts();
 });
 
+syncFabricChipSelection();
 setActiveCategory(activeCategory);

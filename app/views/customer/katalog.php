@@ -182,6 +182,13 @@ $email     = "griyasprei@gmail.com";
         JSON_HEX_APOS |
         JSON_HEX_QUOT
     ); ?>;
+    window.catalogFabric = <?= json_encode(
+        $_GET['fabric'] ?? 'all',
+        JSON_HEX_TAG |
+        JSON_HEX_AMP |
+        JSON_HEX_APOS |
+        JSON_HEX_QUOT
+    ); ?>;
   </script>
   <script src="/assets/js/customer/katalog.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/katalog.js') ?>"></script>
 </body>

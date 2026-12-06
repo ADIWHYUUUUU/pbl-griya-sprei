@@ -8,6 +8,7 @@ $homepage = is_file($homepagePath)
   : [];
 $homepage = is_array($homepage) ? $homepage : [];
 require_once __DIR__ . '/../../controllers/ProductController.php';
+require_once __DIR__ . '/../../helpers/product_pricing.php';
 $featuredProducts = (new ProductController())->getFeaturedProducts();
 $homepage['featured'] = array_map(static function (array $product): array {
   $image = (string) ($product['image'] ?? '');
@@ -50,7 +51,7 @@ if ($isLogin && $popupCustomerId > 0) {
     <?php require __DIR__ . '/../layouts/head-common.php'; ?>
   <title>Beranda Customer - Griya Sprei</title>
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/customer/beranda.css">
+  <link rel="stylesheet" href="/assets/css/customer/beranda.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/beranda.css') ?>">
 </head>
 <body>
 <?php require __DIR__ . '/../layouts/header.php'; ?>
@@ -86,72 +87,25 @@ if ($isLogin && $popupCustomerId > 0) {
         class="hero__image media media--hero"
       ><?php if (!empty($homepage['hero_image'])): ?><img src="<?= $homepageValue('hero_image'); ?>" alt="Suasana produk Griya Sprei"><?php endif; ?></div>
     </section>
-    <!-- ===== KATEGORI PRODUK ===== -->
+    <!-- ===== JELAJAHI JENIS KAIN ===== -->
     <section class="section" id="explore">
-      <h2 class="section__title">
-        <?= $homepageValue('explore_title', 'Kategori produk'); ?>
-      </h2>
-      <div class="explore">
-        <!-- SPREI -->
-        <article class="explore__card">
-          <div
-            class="explore__image media media--sprei"
-          ><?php if (!empty($homepage['sprei_image'])): ?><img src="<?= $homepageValue('sprei_image'); ?>" alt="Produk sprei"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('sprei_title', 'Sprei'); ?></h3>
-              <p>
-                <?= $homepageValue('sprei_description', 'Standar atau custom sesuai kasur.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=sprei"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
-        <!-- BED COVER -->
-        <article class="explore__card">
-          <div
-            class="explore__image media media--bedcover"
-          ><?php if (!empty($homepage['bedcover_image'])): ?><img src="<?= $homepageValue('bedcover_image'); ?>" alt="Produk bed cover"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('bedcover_title', 'Bed Cover'); ?></h3>
-              <p>
-                <?= $homepageValue('bedcover_description', 'Pilih model dan ukuran.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=bedcover"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
-        <!-- SARUNG BANTAL & GULING -->
-        <article class="explore__card">
-          <div
-            class="explore__image explore__image--contain media media--sarung"
-          ><?php if (!empty($homepage['sarung_image'])): ?><img src="<?= $homepageValue('sarung_image'); ?>" alt="Sarung bantal dan guling"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('sarung_title', 'Sarung Bantal & Guling'); ?></h3>
-              <p>
-                <?= $homepageValue('sarung_description', 'Bisa ditambahkan saat memesan sprei.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=sarung"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
+      <h2 class="section__title">Jelajahi berdasarkan jenis kain</h2>
+      <p class="section__desc fabric-explore__description">Setiap motif tersedia dalam berbagai tipe pesanan: sprei, bedcover, atau sarung bantal &amp; guling</p>
+      <div class="fabric-explore">
+        <?php foreach ([
+          ['code' => 'MICROTEX', 'label' => 'Microtex', 'icon' => '🧵'],
+          ['code' => 'MICROTENCEL', 'label' => 'Premium Microtencel', 'icon' => '✨'],
+          ['code' => 'KATUN_LOKAL', 'label' => 'Katun Lokal / 3 Dimensi', 'icon' => '🌿'],
+          ['code' => 'KATUN_JEPANG', 'label' => 'Katun Jepang', 'icon' => '⭐'],
+          ['code' => 'TENCEL', 'label' => 'Tencel', 'icon' => '🍃'],
+        ] as $fabric): ?>
+          <article class="fabric-explore__card">
+            <span class="fabric-explore__icon" aria-hidden="true"><?= $fabric['icon'] ?></span>
+            <h3><?= htmlspecialchars($fabric['label'], ENT_QUOTES, 'UTF-8') ?></h3>
+            <p>Tinggi <?= product_default_height_for_fabric($fabric['code']) ?> cm</p>
+            <a class="fabric-explore__button" href="/?page=customer-catalog&amp;fabric=<?= rawurlencode($fabric['code']) ?>">Lihat</a>
+          </article>
+        <?php endforeach; ?>
       </div>
     </section>
     <!-- ===== PRODUK PILIHAN ===== -->
