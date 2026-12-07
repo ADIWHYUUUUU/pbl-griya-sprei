@@ -1,8 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 $alamatToko = 'Jl. Kanjuruhan Asri No. 8, Tlogomas, Lowokwaru, Kota Malang';
 $petaUrl = 'https://www.google.com/maps?q=' . rawurlencode($alamatToko) . '&output=embed';
 $petaLink = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($alamatToko);

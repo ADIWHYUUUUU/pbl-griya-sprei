@@ -1,12 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $formOnly = ($_GET['fragment'] ?? null) === 'order-form';
 if ($formOnly) {
     session_write_close();

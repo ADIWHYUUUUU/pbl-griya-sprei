@@ -5,10 +5,6 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/DashboardModel.php';
 
 $orders = (new DashboardModel($pdo))->getOrdersForShipping(100);
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $flash = $_SESSION['admin_order_message'] ?? null;
 unset($_SESSION['admin_order_message']);
 $escape = static function ($value): string {

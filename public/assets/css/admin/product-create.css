@@ -1,15 +1,15 @@
-body.admin-product-form-page {
+﻿body.admin-product-form-page {
   --font-sans: Inter, sans-serif;
-  --product-ink: #252a23;
+  --product-ink: var(--color-text);
   --product-label: #344054;
   --product-muted: #586574;
-  --product-border: #e3e3dd;
+  --product-border: var(--color-border);
   --product-control-border: #cfd2cc;
-  --product-accent: #405540;
-  --product-tint: #f0f2ed;
-  --product-danger: #a52a20;
+  --product-accent: var(--color-primary-700);
+  --product-tint: var(--color-primary-100);
+  --product-danger: var(--po-danger-fg);
   --product-gutter: clamp(14px, 2.5vw, 36px);
-  background: #f7f6f3;
+  background: var(--color-bg);
   color: var(--product-ink);
 }
 
@@ -65,9 +65,9 @@ body.admin-product-form-page {
 .product-edit-heading {
   min-height: 79px;
   padding: 14px 24px;
-  border-color: #dbe5d7;
+  border-color: var(--color-primary-100);
   border-radius: 14px;
-  background: #f0f4ee;
+  background: var(--color-primary-100);
 }
 
 .product-edit-heading h2 {
@@ -82,8 +82,8 @@ body.admin-product-form-page {
 
 #productChangeCount {
   padding: 6px 12px;
-  border-color: #f0d99a;
-  background: #fff4d6;
+  border-color: var(--po-warning-border);
+  background: var(--po-warning-bg);
   font-size: 12px;
   white-space: normal;
 }
@@ -138,8 +138,8 @@ body.admin-product-form-page {
 
 .product-categories label:has(:checked) {
   border-color: var(--product-accent);
-  background: #f0f4ee;
-  box-shadow: 0 0 0 2px #e1eadd;
+  background: var(--color-primary-100);
+  box-shadow: 0 0 0 2px var(--color-primary-100);
 }
 
 .product-categories label:has(:checked)::after {
@@ -199,7 +199,7 @@ body.admin-product-form-page {
 }
 
 .product-form-field textarea::placeholder {
-  color: #8a8a85;
+  color: var(--po-placeholder);
 }
 
 .product-input-suffix,
@@ -355,12 +355,12 @@ body.admin-product-form-page {
   padding: 18px;
   border-color: #aeb5bd;
   border-radius: 12px;
-  background: #fafaf8;
+  background: var(--color-surface);
 }
 
 .product-photo-preview,
 .product-catalog-photo {
-  background: #e8eee6;
+  background: var(--color-primary-100);
   color: var(--product-accent);
 }
 
@@ -431,7 +431,7 @@ body.admin-product-form-page {
 }
 
 .product-catalog-details #catalogPrice {
-  color: #354834;
+  color: var(--color-primary-900);
 }
 
 .product-checklist {
@@ -507,7 +507,7 @@ body.admin-product-form-page {
 
 .sidebar .nav-item.active {
   background: var(--product-accent);
-  color: #fff;
+  color: var(--color-surface);
   font-weight: 600;
 }
 
@@ -517,7 +517,7 @@ body.admin-product-form-page {
 
 .user-avatar {
   border-color: #cfd8cb;
-  background: #e8eee6;
+  background: var(--color-primary-100);
   color: var(--product-accent);
 }
 

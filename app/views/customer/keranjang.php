@@ -1,15 +1,6 @@
 <?php
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 require_once __DIR__ . '/../../controllers/ProductController.php';
 require_once __DIR__ . '/../../helpers/product_pricing.php';
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 function aman($value): string
 {

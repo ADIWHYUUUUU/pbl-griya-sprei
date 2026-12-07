@@ -1,7 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 $isCustomerLoggedIn = ($_SESSION['login'] ?? false) === true
     && ($_SESSION['role'] ?? '') === 'CUSTOMER';
 ?>

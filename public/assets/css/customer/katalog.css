@@ -1,4 +1,4 @@
-main.container {
+﻿main.container {
   width: 100%;
   max-width: var(--container-max);
   margin: var(--space-6) auto 0;
@@ -241,7 +241,7 @@ main.container + .footer {
   align-items: center;
   gap: 4px;
   padding: 6px 10px;
-  color: #fff;
+  color: var(--color-surface);
   background: #e9a400;
   border-radius: 6px;
   box-shadow: 0 2px 6px rgb(0 0 0 / 16%);
@@ -286,7 +286,7 @@ main.container + .footer {
   min-height: 22px;
   padding: 3px 9px;
   color: #53606d;
-  background: #f0efea;
+  background: var(--color-bg);
   border-radius: 4px;
   font-size: 11px;
   line-height: 1;

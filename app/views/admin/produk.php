@@ -45,10 +45,6 @@ $successMessage = is_string($successKey) ? ($successMessages[$successKey] ?? '')
 $deleteError = $_SESSION['product_delete_error'] ?? '';
 unset($_SESSION['product_delete_error']);
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 function e($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');

@@ -1,11 +1,4 @@
 <?php
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 $cartCount = 0;
 $cart = $_SESSION['cart'] ?? [];
 if (is_array($cart)) {

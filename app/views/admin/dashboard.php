@@ -4,10 +4,6 @@ require_admin_view();
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/DashboardModel.php';
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $namaBulan = array_values(nama_bulan());
 $namaBulanSingkat = array_values(nama_bulan_singkat());
 $tahunSekarang = (int) date('Y');
@@ -253,12 +249,11 @@ $statusPesanan = [
     'SELESAI' => ['Selesai', 'badge-done'],
     'DIBATALKAN' => ['Dibatalkan', 'badge-danger'],
 ];
-$formatTanggal = static function ($date): string {
-    $bulanSingkat = array_values(nama_bulan_singkat());
+$formatTanggal = static function ($date) use ($namaBulanSingkat): string {
     $timestamp = strtotime($date);
 
     return date('d', $timestamp)
-        . ' ' . $bulanSingkat[(int) date('n', $timestamp) - 1]
+        . ' ' . $namaBulanSingkat[(int) date('n', $timestamp) - 1]
         . ' ' . date('Y', $timestamp);
 };
 $urlEksporLaporan = '/?' . http_build_query([

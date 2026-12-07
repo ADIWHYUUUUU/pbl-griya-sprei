@@ -1,7 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../../config/database.php';
@@ -31,10 +28,6 @@ if ($customerId === false || $customerId === null) {
 // Customer sedang membuka Pesanan Saya: semua update dianggap sudah dibaca
 require_once __DIR__ . '/../../helpers/order_updates.php';
 orderUpdatesMarkSeen($customerId);
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 $requestedSearch = $_GET['cari'] ?? '';
 $cari = is_string($requestedSearch) ? trim($requestedSearch) : '';

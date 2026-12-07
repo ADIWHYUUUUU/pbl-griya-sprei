@@ -3,10 +3,6 @@ require_admin_view();
 
 require_once __DIR__ . '/../../controllers/AdminPaymentController.php';
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $paymentId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1],
 ]);

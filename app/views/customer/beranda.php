@@ -1,7 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 $homepagePath = __DIR__ . '/../../../storage/homepage.json';
 $homepage = is_file($homepagePath)
   ? json_decode(file_get_contents($homepagePath), true)

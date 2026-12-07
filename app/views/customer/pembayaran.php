@@ -1,8 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 if (
     ($_SESSION['login'] ?? false) !== true ||
     ($_SESSION['role'] ?? '') !== 'CUSTOMER'
@@ -11,10 +7,6 @@ if (
     $_SESSION['cart_message_type'] = 'error';
     header('Location: /?page=customer-login', true, 303);
     exit;
-}
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 require_once __DIR__ . '/../../controllers/PaymentController.php';

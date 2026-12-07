@@ -27,10 +27,6 @@ if (!in_array($order['status_pesanan'] ?? '', ['DIPROSES', 'DIKIRIM'], true)) {
     header('Location: /?page=admin-resi-list', true, 303);
     exit;
 }
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $normalizeStatus = static function ($status): array {
     $map = [
         'MENUNGGU_VERIFIKASI' => ['Perlu Verifikasi', 'waiting'],
