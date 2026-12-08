@@ -1,21 +1,7 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/AdminPaymentController.php';
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 
 $requestedPage = filter_var($_GET['hal'] ?? 1, FILTER_VALIDATE_INT);
 $paymentPage = $requestedPage === false ? 1 : max(1, $requestedPage);
@@ -29,7 +15,7 @@ $oldestWaiting = $paymentData['oldest_waiting'];
 $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $requestedSearch = $_GET['cari'] ?? '';
 $paymentSearch = is_string($requestedSearch) ? trim($requestedSearch) : '';
-$months = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$months = nama_bulan_singkat();
 $formatDate = static function ($value) use ($months): string {
     $timestamp = strtotime((string) $value);
     return $timestamp
@@ -60,8 +46,7 @@ unset($_SESSION['admin_payment_message'], $_SESSION['admin_payment_message_type'
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Cek Pembayaran - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">

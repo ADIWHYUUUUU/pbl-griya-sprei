@@ -1,13 +1,12 @@
-<?php $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+<?php
+$csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8');
+$resendSeconds = max(0, (int) ($_SESSION['password_reset_resend_at'] ?? 0) - time());
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Verifikasi Kode - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
 </head>
 <body class="page-login">
@@ -18,7 +17,7 @@
         </header>
         <div class="reset-intro"><h2>Verifikasi email</h2><p>Masukkan kode 6 digit yang dikirim ke email Anda.</p></div>
         <p class="flash-message flash-message--success" id="resetMessage" role="status">Jika email terdaftar, kode verifikasi akan dikirim.</p>
-        <form data-reset-form action="/?action=customer-password-reset-verify" method="post">
+        <form data-reset-form action="/?action=<?= $passwordResetPrefix ?>-password-reset-verify" method="post">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
             <div class="field">
                 <label class="field__label" for="otp">Kode verifikasi</label>
@@ -26,11 +25,11 @@
             </div>
             <button type="submit" class="btn-submit">Verifikasi</button>
         </form>
-        <form id="resendCodeForm" action="/?action=customer-password-reset-resend" method="post">
+        <form id="resendCodeForm" action="/?action=<?= $passwordResetPrefix ?>-password-reset-resend" method="post">
             <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-            <button type="submit" class="btn-home" id="resendCodeButton">Kirim ulang kode</button>
+            <button type="submit" class="btn-home" id="resendCodeButton" data-retry-after="<?= $resendSeconds ?>"<?= $resendSeconds > 0 ? ' disabled' : '' ?>>Kirim ulang kode<?= $resendSeconds > 0 ? " ({$resendSeconds} detik)" : '' ?></button>
         </form>
-        <a class="reset-back" href="/?page=customer-password-forgot">Gunakan email lain</a>
+        <a class="reset-back" href="/?page=<?= $passwordResetPrefix ?>-password-forgot">Gunakan email lain</a>
     </main>
     <script src="/assets/js/customer/password-reset.js"></script>
 </body>

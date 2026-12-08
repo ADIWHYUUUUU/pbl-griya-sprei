@@ -50,7 +50,7 @@ document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
 
     dimensionInputs.forEach(function (input) {
       input.disabled = isStandard;
-      if (isStandard) input.value = input.dataset.standard;
+      if (isStandard) input.value = input.dataset.standard || "";
     });
 
     dimensionHint.hidden = !isStandard;
@@ -78,17 +78,21 @@ document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
   });
 });
 
-// Konfirmasi sebelum menghapus produk
-var semuaFormHapus = document.querySelectorAll(".form-hapus");
+var removeCartDialog = document.getElementById("removeCartDialog");
+var removeCartItem = document.getElementById("removeCartItem");
+var removeCartName = document.getElementById("removeCartName");
+var cancelRemoveCart = document.getElementById("cancelRemoveCart");
 
-semuaFormHapus.forEach(function (form) {
-  form.addEventListener("submit", function (event) {
-    var yakin = confirm("Yakin ingin menghapus produk ini dari keranjang?");
-
-    if (!yakin) {
-      event.preventDefault(); // batal kirim form
-    }
+document.querySelectorAll("[data-remove-cart-item]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    removeCartItem.value = button.dataset.removeCartItem;
+    removeCartName.textContent = button.dataset.productName;
+    removeCartDialog.showModal();
   });
+});
+
+cancelRemoveCart.addEventListener("click", function () {
+  removeCartDialog.close();
 });
 
 // =====================================================

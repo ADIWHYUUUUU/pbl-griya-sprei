@@ -1,28 +1,11 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/DashboardModel.php';
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-$namaBulan = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-$namaBulanSingkat = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$namaBulan = array_values(nama_bulan());
+$namaBulanSingkat = array_values(nama_bulan_singkat());
 $tahunSekarang = (int) date('Y');
 $dashboard = new DashboardModel($pdo);
 $tahunAwalLaporan = min($tahunSekarang, $dashboard->getEarliestOrderYear() ?? $tahunSekarang);
@@ -31,14 +14,7 @@ $tanggalHariIni = new DateTimeImmutable('today');
 $awalBulanIni = $tanggalHariIni->modify('first day of this month');
 $tanggalPesananPertama = $dashboard->getEarliestOrderDate();
 $awalBulanPesananPertama = ($tanggalPesananPertama ?? $tanggalHariIni)->modify('first day of this month');
-$bacaAngkaQuery = static function ($value, int $default): int {
-    if (!is_string($value) && !is_int($value)) {
-        return $default;
-    }
-
-    $angka = filter_var($value, FILTER_VALIDATE_INT);
-    return $angka === false ? $default : $angka;
-};
+$bacaAngkaQuery = static fn ($value, int $default): int => read_int($value) ?? $default;
 $bacaTanggalQuery = static function ($value): ?DateTimeImmutable {
     if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
         return null;
@@ -273,15 +249,11 @@ $statusPesanan = [
     'SELESAI' => ['Selesai', 'badge-done'],
     'DIBATALKAN' => ['Dibatalkan', 'badge-danger'],
 ];
-$formatTanggal = static function ($date): string {
-    $bulanSingkat = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-    ];
+$formatTanggal = static function ($date) use ($namaBulanSingkat): string {
     $timestamp = strtotime($date);
 
     return date('d', $timestamp)
-        . ' ' . $bulanSingkat[(int) date('n', $timestamp) - 1]
+        . ' ' . $namaBulanSingkat[(int) date('n', $timestamp) - 1]
         . ' ' . date('Y', $timestamp);
 };
 $urlEksporLaporan = '/?' . http_build_query([
@@ -362,8 +334,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Dashboard - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">

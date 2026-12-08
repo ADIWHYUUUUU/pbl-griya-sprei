@@ -2,7 +2,7 @@ const productGrid = document.getElementById("productGrid");
 const pagination = document.getElementById("pagination");
 const searchInput = document.getElementById("searchInput");
 const categoryFilters = document.getElementById("categoryFilters");
-const fabricFilter = document.getElementById("fabricFilter");
+const fabricChips = document.getElementById("fabricChips");
 const priceSort = document.getElementById("priceSort");
 const catalogSummary = document.getElementById("catalogSummary");
 const resetFilters = document.getElementById("resetFilters");
@@ -23,11 +23,61 @@ const escapeHtml = (value) =>
     "'": "&#39;",
   })[character]);
 
-const availableCategories = ["all", "sprei", "bedcover", "sarung"];
+const availableCategories = ["all", "sprei", "bedcover", "paket", "sarung"];
+const availableFabrics = ["all", "TENCEL", "KATUN_JEPANG", "KATUN_LOKAL", "MICROTENCEL", "MICROTEX"];
+const categoryLabels = {
+  sprei: "Sprei",
+  bedcover: "Bedcover",
+  sarung: "Sarung B&G",
+  paket: "Set",
+};
 let activeCategory = availableCategories.includes(window.catalogCategory)
   ? window.catalogCategory
   : "all";
+let activeFabric = availableFabrics.includes(window.catalogFabric)
+  ? window.catalogFabric
+  : "all";
 let currentPage = 1;
+
+function getProductCategories(productId) {
+  const categories = new Set(
+    products
+      .filter((product) => Number(product.id) === Number(productId))
+      .map((product) => product.category),
+  );
+
+  return Object.entries(categoryLabels).filter(([category]) => categories.has(category));
+}
+
+function syncFabricChipSelection() {
+  fabricChips.querySelectorAll("[data-fabric]").forEach((button) => {
+    const isActive = button.dataset.fabric === activeFabric;
+    button.classList.toggle("fabric-chip--active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function setActiveFabric(fabric, updateHistory = false) {
+  const selectedFabric = availableFabrics.includes(fabric)
+    ? fabric
+    : "all";
+  activeFabric = selectedFabric;
+
+  syncFabricChipSelection();
+
+  if (updateHistory) {
+    const url = new URL(window.location.href);
+    if (activeFabric === "all") {
+      url.searchParams.delete("fabric");
+    } else {
+      url.searchParams.set("fabric", activeFabric);
+    }
+    window.history.pushState({ fabric: activeFabric }, "", url);
+  }
+
+  currentPage = 1;
+  renderProducts();
+}
 
 function setActiveCategory(category, updateHistory = false) {
   activeCategory = availableCategories.includes(category)
@@ -55,17 +105,23 @@ function setActiveCategory(category, updateHistory = false) {
 
 function getFilteredProducts() {
   const query = searchInput.value.trim().toLocaleLowerCase("id-ID");
-  const selectedFabric = fabricFilter.value;
-  const matchingProducts = products.filter((product) => {
-    const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size]
+  const productsByGroup = new Map();
+  products.forEach((product) => {
+    const searchableText = [product.name, product.type, product.fabricLabel, product.desc, product.size, ...product.coverSizes]
       .join(" ")
       .toLocaleLowerCase("id-ID");
-    return (
+    const matches =
       (activeCategory === "all" || product.category === activeCategory) &&
-      (selectedFabric === "all" || product.fabric === selectedFabric) &&
-      searchableText.includes(query)
-    );
+      (activeFabric === "all" || product.fabric === activeFabric) &&
+      searchableText.includes(query);
+    if (!matches) return;
+
+    const current = productsByGroup.get(product.id);
+    if (!current || Number(product.price) < Number(current.price)) {
+      productsByGroup.set(product.id, product);
+    }
   });
+  const matchingProducts = [...productsByGroup.values()];
 
   if (priceSort.value === "price-low") {
     return matchingProducts.sort((first, second) => Number(first.price) - Number(second.price));
@@ -91,21 +147,30 @@ function renderProducts() {
   } else {
     productGrid.innerHTML = pageProducts
       .map((product) => {
+        const categories = getProductCategories(product.id);
+        const categoryLabelsHtml = categories.length
+          ? `<div class="card__categories" aria-label="Kategori tersedia">
+              ${categories
+                .map(([, label]) => `<span class="card__category">${label}</span>`)
+                .join("")}
+            </div>`
+          : "";
         const imageUrl = product.image
           ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">`
+          : "";
+        const bestsellerBadge = product.isBestSeller
+          ? '<span class="card__bestseller" aria-label="Produk terlaris">★ Terlaris</span>'
           : "";
         return `
           <article class="card" id="product-${Number(product.id) || 0}">
             <div class="card__image">
               ${imageUrl}
+              ${bestsellerBadge}
             </div>
             <div class="card__body">
-              <div class="card__meta">
-                <span class="card__type">${escapeHtml(product.type)}</span>
-                <span class="card__size">${escapeHtml(product.size || "Ukuran custom")}</span>
-              </div>
               <h2 class="card__title">${escapeHtml(product.name)}</h2>
               <p class="card__fabric">Jenis kain: ${escapeHtml(product.fabricLabel || "Belum diatur")}</p>
+              ${categoryLabelsHtml}
               <p class="card__desc">${escapeHtml(product.desc)}</p>
               <div class="card__footer">
                 <div class="card__price-group">
@@ -114,7 +179,7 @@ function renderProducts() {
                 </div>
                 <a
                   class="card__detail-button"
-                  href="/?page=customer-detail&id=${Number(product.id) || 0}"
+                  href="/?page=customer-detail&id=${Number(product.id) || 0}&amp;jenis=${encodeURIComponent(product.categoryCode)}"
                   aria-label="Lihat detail ${escapeHtml(product.name)}"
                 ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
               </div>
@@ -174,6 +239,8 @@ categoryFilters.addEventListener("click", (event) => {
 window.addEventListener("popstate", () => {
   const category = new URL(window.location.href).searchParams.get("category");
   setActiveCategory(category || "all");
+  const fabric = new URL(window.location.href).searchParams.get("fabric");
+  setActiveFabric(fabric || "all");
 });
 
 searchInput.addEventListener("input", () => {
@@ -181,9 +248,10 @@ searchInput.addEventListener("input", () => {
   renderProducts();
 });
 
-fabricFilter.addEventListener("change", () => {
-  currentPage = 1;
-  renderProducts();
+fabricChips.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-fabric]");
+  if (!button) return;
+  setActiveFabric(button.dataset.fabric, true);
 });
 
 priceSort.addEventListener("change", () => {
@@ -193,8 +261,8 @@ priceSort.addEventListener("change", () => {
 
 resetFilters.addEventListener("click", () => {
   searchInput.value = "";
-  fabricFilter.value = "all";
   priceSort.value = "default";
+  setActiveFabric("all", true);
   setActiveCategory("all", true);
 });
 
@@ -205,4 +273,5 @@ pagination.addEventListener("click", (event) => {
   renderProducts();
 });
 
+syncFabricChipSelection();
 setActiveCategory(activeCategory);

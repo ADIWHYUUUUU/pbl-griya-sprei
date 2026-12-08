@@ -1,7 +1,4 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../../config/database.php';
@@ -18,6 +15,7 @@ function rupiah($amount): string
 }
 
 require_once __DIR__ . '/../../helpers/order_display.php';
+require_once __DIR__ . '/../../helpers/product_pricing.php';
 
 $customerId = filter_var($_SESSION['id_user'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1],
@@ -44,7 +42,7 @@ if ($cari !== '') {
 
 $orderStatusLabels = [
     'MENUNGGU_VERIFIKASI' => ['Menunggu Verifikasi Admin', 'tunggu'],
-    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'bayar'],
+    'MENUNGGU_PEMBAYARAN' => ['Menunggu Pembayaran', 'info'],
     'DIPROSES' => ['Diproses', 'proses'],
     'DIKIRIM' => ['Dikirim', 'proses'],
     'SELESAI' => ['Selesai', 'selesai'],
@@ -52,9 +50,10 @@ $orderStatusLabels = [
 ];
 $requestedStatus = $_GET['status'] ?? '';
 $statusFilter = is_string($requestedStatus) && isset($orderStatusLabels[$requestedStatus]) ? $requestedStatus : '';
-if ($statusFilter !== '') {
-    $orders = array_values(array_filter($orders, static fn (array $order): bool => $order['status_pesanan'] === $statusFilter));
-}
+$hasMatchingOrders = $statusFilter === ''
+    ? $orders !== []
+    : in_array($statusFilter, array_column($orders, 'status_pesanan'), true);
+$hasFilters = $cari !== '' || $statusFilter !== '';
 $statusFilters = ['' => 'Semua'] + array_map(static fn (array $status): string => $status[0], $orderStatusLabels);
 $statusFilters['MENUNGGU_VERIFIKASI'] = 'Menunggu Verifikasi';
 $shippingLabels = [
@@ -99,12 +98,8 @@ unset($order);
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Pesanan Saya - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/base.css">
     <link rel="stylesheet" href="/assets/css/customer/pesanan_saya.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/pesanan_saya.css') ?>">
 </head>
@@ -123,9 +118,7 @@ unset($order);
 
             <form method="get" action="/" class="kotak-cari kartu" role="search">
                 <input type="hidden" name="page" value="customer-orders">
-                <?php if ($statusFilter !== ''): ?>
-                    <input type="hidden" name="status" value="<?= e($statusFilter) ?>">
-                <?php endif; ?>
+                <input type="hidden" name="status" id="statusPesanan" value="<?= e($statusFilter) ?>"<?= $statusFilter === '' ? ' disabled' : '' ?>>
                 <label class="sr-only" for="cariPesanan">Cari nomor invoice atau nama produk</label>
                 <input id="cariPesanan" type="search" name="cari" placeholder="Cari nomor invoice atau nama produk..." value="<?= e($cari) ?>">
                 <button type="submit" class="tombol">Cari</button>
@@ -134,21 +127,15 @@ unset($order);
             <nav class="filter-pesanan" aria-label="Filter status pesanan">
                 <?php foreach ($statusFilters as $status => $label): ?>
                     <?php $filterQuery = array_filter(['page' => 'customer-orders', 'status' => $status, 'cari' => $cari], static fn (string $value): bool => $value !== ''); ?>
-                    <a class="filter-pesanan-chip" href="/?<?= e(http_build_query($filterQuery)) ?>" <?= $status === $statusFilter ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+                    <a class="filter-pesanan-chip" data-status-filter="<?= e($status) ?>" href="/?<?= e(http_build_query($filterQuery)) ?>" <?= $status === $statusFilter ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
                 <?php endforeach; ?>
             </nav>
 
-            <?php if ($orders === []): ?>
-                <?php $hasFilters = $cari !== '' || $statusFilter !== ''; ?>
-                <div class="kartu kosong">
-                    <p><?= $hasFilters ? 'Pesanan tidak ditemukan.' : 'Anda belum memiliki pesanan.' ?></p>
-                    <?php if ($hasFilters): ?>
-                        <a href="/?page=customer-orders" class="tombol">Tampilkan Semua</a>
-                    <?php else: ?>
-                        <a href="/?page=customer-catalog" class="tombol">Mulai Belanja</a>
-                    <?php endif; ?>
-                </div>
-            <?php endif; ?>
+            <div class="kartu kosong" id="pesananKosong"<?= $hasMatchingOrders ? ' hidden' : '' ?>>
+                <p id="pesananKosongMessage"><?= $hasFilters ? 'Pesanan tidak ditemukan.' : 'Anda belum memiliki pesanan.' ?></p>
+                <a href="/?page=customer-orders" class="tombol" id="resetStatusPesanan"<?= $hasFilters ? '' : ' hidden' ?>>Tampilkan Semua</a>
+                <a href="/?page=customer-catalog" class="tombol" id="mulaiBelanja"<?= $hasFilters ? ' hidden' : '' ?>>Mulai Belanja</a>
+            </div>
 
             <?php foreach ($orders as $order): ?>
                 <?php
@@ -177,13 +164,13 @@ unset($order);
                 };
                 [$shippingLabel, $shippingClass] = match ($order['status_pesanan']) {
                     'DIPROSES' => ['Sedang Dikemas', 'proses'],
-                    'DIKIRIM' => ['Dikirim', 'bayar'],
+                    'DIKIRIM' => ['Dikirim', 'info'],
                     'SELESAI' => ['Selesai Dikirim', 'selesai'],
                     'DIBATALKAN' => ['Tidak Dikirim', 'netral'],
                     default => ['Belum Dikirim', 'netral'],
                 };
                 ?>
-                <article class="kartu pesanan" data-pesanan-card>
+                <article class="kartu pesanan" data-pesanan-card="<?= e($order['status_pesanan']) ?>"<?= $statusFilter !== '' && $order['status_pesanan'] !== $statusFilter ? ' hidden' : '' ?>>
                     <div class="pesanan-kepala">
                         <div class="info-waktu">
                             <b>[<?= e($order['kode']) ?>]</b>
@@ -208,11 +195,19 @@ unset($order);
                         <div class="info-produk">
                             <h3><?= e($order['nama_produk']) ?></h3>
                             <?php foreach ($order['produk'] as $product): ?>
+                                <?php $coverSizes = product_cover_size_labels($product); ?>
+                                <?php if ($coverSizes !== []): ?>
+                                    <?php foreach ($coverSizes as $label => $size): ?>
+                                        <p><small><?= e($label) ?>:</small> <?= e($size) ?></p>
+                                    <?php endforeach; ?>
+                                    <p><?= (int) $product['jumlah'] ?> set</p>
+                                <?php else: ?>
                                 <p>
                                     <small><?= e($product['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar') ?>:</small>
                                     <?= (int) $product['panjang'] ?> × <?= (int) $product['lebar'] ?><?= $product['tinggi'] === null ? '' : ' × ' . (int) $product['tinggi'] ?> cm
                                     · <?= (int) $product['jumlah'] ?> pcs
                                 </p>
+                                <?php endif; ?>
                             <?php endforeach; ?>
                             <?php if ($order['tambahan'] !== '-'): ?>
                                 <p><small>Kelengkapan:</small> <?= e($order['tambahan']) ?></p>
@@ -296,17 +291,44 @@ unset($order);
                         </div>
                     <?php endif; ?>
 
+                    <?php
+                    $detailAction = '/?page=customer-order-detail&id=' . (int) $order['id_pesanan'];
+                    $firstProductId = (int) ($order['produk'][0]['id_produk'] ?? 0);
+                    $reorderUrl = $firstProductId > 0
+                        ? '/?page=customer-detail&id=' . $firstProductId
+                        : '/?page=customer-catalog';
+                    ?>
                     <div class="pesanan-aksi">
                         <div class="kiri">
-                            <?php if ($order['status_pesanan'] === 'DIBATALKAN'): ?>
-                                <button type="button" class="tombol tombol-garis" disabled>Lihat Detail</button>
-                            <?php else: ?>
-                                <a class="tombol tombol-garis" href="/?page=customer-order-detail&amp;id=<?= (int) $order['id_pesanan'] ?>">Lihat Detail</a>
-                            <?php endif; ?>
+                            <a class="tombol tombol-garis" href="<?= e($detailAction) ?>">Lihat Detail</a>
+
                             <?php if ($needsPayment && $secondsRemaining > 0): ?>
                                 <a class="tombol" href="/?page=customer-payment&amp;id=<?= (int) $order['id_pesanan'] ?>">
-                                    <?= $order['status_pembayaran'] === 'DITOLAK' ? 'Unggah Ulang Bukti Pembayaran' : 'Bayar Sekarang' ?>
+                                    <?= $order['status_pembayaran'] === 'DITOLAK' ? 'Unggah Ulang Bukti' : 'Bayar Sekarang' ?>
                                 </a>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'MENUNGGU_VERIFIKASI'): ?>
+                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Batalkan pesanan ini?')">
+                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <button type="submit" class="tombol tombol-garis" name="intent" value="cancel">Batalkan Pesanan</button>
+                                </form>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'DIKIRIM'): ?>
+                                <?= courier_dialog_button($order['metode_pengiriman'], $shippingTracking, $order['kode']) ?>
+                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Konfirmasi paket sudah diterima?')">
+                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <button type="submit" class="tombol" name="intent" value="receive">Pesanan Diterima</button>
+                                </form>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'SELESAI'): ?>
+                                <a class="tombol" href="<?= e($reorderUrl) ?>">Pesan Lagi</a>
+                            <?php endif; ?>
+
+                            <?php if ($order['status_pesanan'] === 'DIBATALKAN'): ?>
+                                <a class="tombol tombol-garis" href="<?= e($reorderUrl) ?>">Pesan Ulang</a>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -314,8 +336,10 @@ unset($order);
             <?php endforeach; ?>
             <nav class="pagination" id="paginationPesanan" aria-label="Halaman pesanan"></nav>
         </div>
+        <?php require __DIR__ . '/../layouts/dialog_kurir.php'; ?>
     </main>
 
+    <script src="/assets/js/customer/dialog_kurir.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/dialog_kurir.js') ?>"></script>
     <script src="/assets/js/customer/pesanan_saya.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/pesanan_saya.js') ?>"></script>
     <?php require __DIR__ . '/../layouts/footer.php'; ?>
 </body>

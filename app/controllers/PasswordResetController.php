@@ -6,11 +6,13 @@ require_once __DIR__ . '/../services/PasswordResetService.php';
 class PasswordResetController
 {
     private $service;
+    private $prefix;
 
-    public function __construct()
+    public function __construct(bool $isAdmin = false)
     {
         global $pdo;
-        $this->service = new PasswordResetService($pdo);
+        $this->prefix = $isAdmin ? 'admin' : 'customer';
+        $this->service = new PasswordResetService($pdo, $isAdmin ? 'ADMIN' : 'CUSTOMER');
     }
 
     public function requestCode()
@@ -28,11 +30,12 @@ class PasswordResetController
         $userId = $this->service->requestCode($email, $this->ip(), $flow);
         $_SESSION['password_reset_user_id'] = $userId;
         $_SESSION['password_reset_flow'] = $flow;
+        $this->startResendCooldown();
         unset($_SESSION['password_reset_grant']);
         $this->respond([
             'success' => true,
             'message' => 'Jika email terdaftar, kode verifikasi akan dikirim.',
-            'redirect' => '/?page=customer-password-otp',
+            'redirect' => "/?page={$this->prefix}-password-otp",
         ]);
     }
 
@@ -47,7 +50,12 @@ class PasswordResetController
             $this->ip(),
             $_SESSION['password_reset_flow']
         );
-        $this->respond(['success' => true, 'message' => 'Jika email terdaftar, kode verifikasi akan dikirim.']);
+        $this->startResendCooldown();
+        $this->respond([
+            'success' => true,
+            'message' => 'Jika email terdaftar, kode verifikasi akan dikirim.',
+            'retry_after' => PasswordResetService::RESEND_COOLDOWN_SECONDS,
+        ]);
     }
 
     public function verifyCode()
@@ -66,7 +74,7 @@ class PasswordResetController
             return;
         }
         $_SESSION['password_reset_grant'] = $grant;
-        $this->respond(['success' => true, 'redirect' => '/?page=customer-password-reset']);
+        $this->respond(['success' => true, 'redirect' => "/?page={$this->prefix}-password-reset"]);
     }
 
     public function savePassword()
@@ -94,16 +102,21 @@ class PasswordResetController
             $this->respond([
                 'success' => false,
                 'message' => 'Izin reset berakhir atau tidak valid. Silakan minta kode baru.',
-                'redirect' => '/?page=customer-password-forgot',
+                'redirect' => "/?page={$this->prefix}-password-forgot",
             ], 403);
             return;
         }
         $this->clearFlow();
         session_regenerate_id(true);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        $_SESSION['cart_message'] = 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.';
-        $_SESSION['cart_message_type'] = 'success';
-        $this->respond(['success' => true, 'redirect' => '/?page=customer-login']);
+        $message = 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.';
+        if ($this->prefix === 'admin') {
+            $_SESSION['admin_password_reset_message'] = $message;
+        } else {
+            $_SESSION['cart_message'] = $message;
+            $_SESSION['cart_message_type'] = 'success';
+        }
+        $this->respond(['success' => true, 'redirect' => "/?page={$this->prefix}-login"]);
     }
 
     public function canVerify()
@@ -128,9 +141,7 @@ class PasswordResetController
 
     private function csrfValid()
     {
-        $token = $_SESSION['csrf_token'] ?? '';
-        $submitted = $this->post('csrf_token');
-        return is_string($token) && $token !== '' && $submitted !== '' && hash_equals($token, $submitted);
+        return csrf_token_matches();
     }
 
     private function post($name)
@@ -146,7 +157,12 @@ class PasswordResetController
 
     private function clearFlow()
     {
-        unset($_SESSION['password_reset_user_id'], $_SESSION['password_reset_flow'], $_SESSION['password_reset_grant']);
+        unset($_SESSION['password_reset_user_id'], $_SESSION['password_reset_flow'], $_SESSION['password_reset_grant'], $_SESSION['password_reset_resend_at']);
+    }
+
+    private function startResendCooldown(): void
+    {
+        $_SESSION['password_reset_resend_at'] = time() + PasswordResetService::RESEND_COOLDOWN_SECONDS;
     }
 
     private function respond($data, $status = 200)

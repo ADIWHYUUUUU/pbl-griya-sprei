@@ -31,6 +31,39 @@ psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/21_pa
 
 Atau buka file `database/migrations/21_password_reset_state_table.sql` di pgAdmin Query Tool pada database aplikasi dan jalankan.
 
+Login persisten **Ingat saya** untuk customer dan admin memerlukan migration `27_remember_me_tokens.sql`. Token berlaku selama 7 hari, disimpan dalam bentuk hash di database, dan dicabut saat logout atau reset password.
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d pbl_siprei -f database/migrations/27_remember_me_tokens.sql
+```
+
+Jalankan migration tersebut pada database aplikasi sebelum menggunakan fitur **Ingat saya**.
+
+Form admin produk yang baru memerlukan kategori set sarung dan paket pada enum PostgreSQL,
+serta kolom biaya set sarung dan tabel harga per ukuran. Jalankan migration berikut pada
+database yang dikonfigurasi di `.env`. Migration ini mempertahankan baris produk dan harga
+yang sudah ada.
+
+```powershell
+psql -f database/migrations/13_kategori_produk_lainnya.sql
+psql -f database/migrations/30_kategori_produk_paket_sprei_bedcover.sql
+psql -f database/migrations/31_variasi_harga_produk.sql
+psql -f database/migrations/32_normalisasi_ukuran_produk.sql
+psql -f database/migrations/33_nonaktifkan_stok_pesanan.sql
+psql -f database/migrations/34_hapus_view_produk_ukuran_default.sql
+psql -f database/migrations/35_produk_terlaris_trigger.sql
+psql -f database/migrations/36_hapus_kolom_stok_dipotong.sql
+```
+
+Untuk menyamakan perhitungan total pada laporan penjualan dan menampilkan ukuran sarung,
+jalankan migration `37_konsistensi_laporan_penjualan.sql` setelah migration sebelumnya.
+
+Atur koneksi `psql` dengan `PGHOST`, `PGPORT`, `PGDATABASE`, dan `PGUSER` sesuai
+`DB_HOST`, `DB_PORT`, `DB_NAME`, dan `DB_USER` di `.env`, atau jalankan file SQL
+tersebut di editor SQL pada database yang sama. Katalog membaca `public.produk`.
+Jika tabel kosong padahal sebelumnya berisi data, pulihkan baris produk dari backup
+database asal dengan ID aslinya agar referensi pesanan tetap cocok.
+
 ## Uji di Laragon
 
 1. Jalankan Apache dan PostgreSQL di Laragon, isi konfigurasi Brevo, jalankan migration, lalu buka `http://localhost/?page=customer-login`.
@@ -52,9 +85,19 @@ Atau buka file `database/migrations/21_password_reset_state_table.sql` di pgAdmi
 
 Pengiriman email nyata belum teruji sampai API key Brevo dan alamat pengirim terverifikasi diisi pada `.env`.
 
-## Auto-cancel pesanan kedaluwarsa (Supabase Cron)
+## Auto-cancel pesanan kedaluwarsa (tanpa pg_cron)
 
-Auto-cancel dijalankan langsung oleh PostgreSQL Supabase melalui `pg_cron`, bukan oleh Vercel atau GitHub Actions. Job berjalan setiap lima menit dan memanggil `public.auto_cancel_expired_orders()`.
+Aplikasi menjalankan auto-cancel dari PHP saat halaman pesanan customer atau halaman pesanan/admin tertentu dibuka. Logika pembatalannya ada di `OrderModel::autoCancelExpiredOrders()` dan tidak memerlukan ekstensi `pg_cron` atau fungsi database `public.auto_cancel_expired_orders()`.
+
+Tanpa scheduler, pesanan yang sudah kedaluwarsa baru dibatalkan saat ada request ke halaman-halaman tersebut. Jadi waktu 48 jam adalah batas kedaluwarsa, bukan jaminan perubahan status tepat pada detik itu.
+
+Untuk pembatalan berkala walaupun tidak ada pengguna yang membuka aplikasi, jadwalkan script PHP ini di scheduler hosting (misalnya cron di Linux atau Task Scheduler di Windows), idealnya setiap lima menit:
+
+```powershell
+php scripts/auto_cancel_orders.php
+```
+
+Script bisa dijalankan manual dari root proyek untuk menguji atau membatalkan pesanan kedaluwarsa saat itu juga. Script dan pemanggilan dari halaman menggunakan logika PHP yang sama.
 
 Aturan pembatalan:
 
@@ -64,53 +107,9 @@ Aturan pembatalan:
 - Status selain `MENUNGGU_VERIFIKASI` dan `MENUNGGU_PEMBAYARAN` tidak disentuh.
 - Data pesanan dan riwayat pembayaran tidak dihapus.
 
-### Instalasi satu kali
-
-1. Buka **Supabase Dashboard → SQL Editor** pada project database yang dipakai aplikasi.
-2. Jalankan migration `database/migrations/25_auto_cancel_expired_orders.sql`.
-3. Pastikan ekstensi **pg_cron** aktif. Buka **Integrations → Cron** atau **Database → Extensions**, lalu aktifkan `pg_cron` bila belum aktif.
-4. Kembali ke SQL Editor, jalankan `database/jobs/schedule_auto_cancel_expired_orders.sql`.
-5. Buka **Integrations → Cron → Jobs** dan pastikan job `auto-cancel-expired-orders` aktif dengan jadwal `*/5 * * * *`.
-
-### Memantau job
-
-Periksa 20 eksekusi terakhir:
-
-```sql
-SELECT
-    d.runid,
-    d.status,
-    d.start_time,
-    d.end_time,
-    d.return_message
-FROM cron.job_run_details AS d
-JOIN cron.job AS j ON j.jobid = d.jobid
-WHERE j.jobname = 'auto-cancel-expired-orders'
-ORDER BY d.start_time DESC
-LIMIT 20;
-```
-
-Pastikan job terdaftar dan aktif:
-
-```sql
-SELECT jobid, jobname, schedule, active, command
-FROM cron.job
-WHERE jobname = 'auto-cancel-expired-orders';
-```
-
-Untuk menjalankan fungsi secara manual dari SQL Editor:
-
-```sql
-SELECT public.auto_cancel_expired_orders();
-```
-
-**Perhatian:** perintah manual di atas akan benar-benar membatalkan semua pesanan yang sudah kedaluwarsa. Gunakan hanya setelah memeriksa data produksi.
-
-Script `scripts/auto_cancel_orders.php` tetap tersedia untuk eksekusi manual melalui PHP CLI. Script tersebut memanggil fungsi database yang sama agar aturan bisnis tidak memiliki dua versi. Scheduler GitHub Actions lama sudah dihapus agar tidak ada dua scheduler yang berjalan bersamaan.
-
 ### Konsistensi waktu
 
-Kolom waktu pesanan dan pembayaran memakai `TIMESTAMP WITHOUT TIME ZONE` dan aplikasi menganggap nilainya UTC. `app/config/database.php` sekarang mengatur zona waktu setiap koneksi PostgreSQL ke UTC. Fungsi database juga membandingkan batas waktu dengan UTC secara eksplisit.
+Kolom waktu pesanan dan pembayaran memakai `TIMESTAMP WITHOUT TIME ZONE` dan aplikasi menganggap nilainya UTC. `app/config/database.php` mengatur zona waktu setiap koneksi PostgreSQL ke UTC, dan pengecekan auto-cancel PHP membandingkan batas waktu terhadap UTC secara eksplisit.
 
 ## Supabase Storage
 

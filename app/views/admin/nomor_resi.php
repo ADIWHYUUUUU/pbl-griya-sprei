@@ -1,21 +1,10 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'ADMIN') {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/DashboardModel.php';
 
 $orders = (new DashboardModel($pdo))->getOrdersForShipping(100);
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $flash = $_SESSION['admin_order_message'] ?? null;
 unset($_SESSION['admin_order_message']);
 $escape = static function ($value): string {
@@ -81,9 +70,8 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Input Nomor Resi - Griya Sprei</title>
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
+    <title>Daftar Nomor Resi - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">
     <link rel="stylesheet" href="/assets/css/admin/nomor_resi.css?v=<?= (int) filemtime(__DIR__ . '/../../../public/assets/css/admin/nomor_resi.css') ?>">
@@ -92,9 +80,20 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
     <div class="admin-layout">
         <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
         <main class="dashboard-main">
-            <div class="page-breadcrumb">Admin <span aria-hidden="true">›</span> <strong>Nomor Resi Pengiriman</strong></div>
-            <h1 class="page-title">Daftar Nomor Resi Pengiriman</h1>
-            <p class="page-description">Isi nomor resi atau kontak kurir untuk pesanan yang siap dikirim.</p>
+            <button type="button" class="burger-btn" id="burgerBtn" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
+
+            <nav class="orders-breadcrumb" aria-label="Breadcrumb">
+                <a href="/?page=admin-dashboard">Admin</a>
+                <span aria-hidden="true">›</span>
+                <strong aria-current="page">Nomor Resi</strong>
+            </nav>
+
+            <header class="dashboard-header orders-header">
+                <div>
+                    <h1>Daftar Nomor Resi Pengiriman</h1>
+                    <p>Isi nomor resi atau kontak kurir untuk pesanan yang siap dikirim.</p>
+                </div>
+            </header>
 
             <?php if (is_array($flash) && isset($flash['text'])): ?>
                 <div class="flash-message <?= $escape($flash['type'] ?? 'error') ?>" role="status">

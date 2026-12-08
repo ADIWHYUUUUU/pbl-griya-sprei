@@ -1,13 +1,11 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 $homepagePath = __DIR__ . '/../../../storage/homepage.json';
 $homepage = is_file($homepagePath)
   ? json_decode(file_get_contents($homepagePath), true)
   : [];
 $homepage = is_array($homepage) ? $homepage : [];
 require_once __DIR__ . '/../../controllers/ProductController.php';
+require_once __DIR__ . '/../../helpers/product_pricing.php';
 $featuredProducts = (new ProductController())->getFeaturedProducts();
 $homepage['featured'] = array_map(static function (array $product): array {
   $image = (string) ($product['image'] ?? '');
@@ -47,14 +45,10 @@ if ($isLogin && $popupCustomerId > 0) {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
   <title>Beranda Customer - Griya Sprei</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/customer/beranda.css">
+  <link rel="stylesheet" href="/assets/css/customer/beranda.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/beranda.css') ?>">
 </head>
 <body>
 <?php require __DIR__ . '/../layouts/header.php'; ?>
@@ -65,9 +59,9 @@ if ($isLogin && $popupCustomerId > 0) {
         <span class="hero__pill">
           <?= $homepageValue('hero_pill', 'Griya Sprei Malang · Homemade sejak 2010'); ?>
         </span>
-        <h2 class="hero__title">
+        <h1 class="hero__title">
           <?= $homepageValue('hero_title', 'Griya Sprei adalah usaha bedding lokal yang fokus pada pembuatan sprei custom dengan kualitas jahitan rapi dan bahan berkualitas.'); ?>
-        </h2>
+        </h1>
         <p class="hero__desc">
           <?= $homepageValue('hero_description', 'Pilih model kain, tentukan ukuran panjang × lebar × tinggi kasur presisi cm, tambahkan sarung bantal guling, dan nikmati tidur nyaman dengan bahan MicroSilk & Katun Jepang halus.'); ?>
         </p>
@@ -87,79 +81,28 @@ if ($isLogin && $popupCustomerId > 0) {
         </div>
       </div>
       <div
-        class="hero__image media"
-        style="--ph:#9bb87a"
+        class="hero__image media media--hero"
       ><?php if (!empty($homepage['hero_image'])): ?><img src="<?= $homepageValue('hero_image'); ?>" alt="Suasana produk Griya Sprei"><?php endif; ?></div>
     </section>
-    <!-- ===== KATEGORI PRODUK ===== -->
+    <!-- ===== JELAJAHI JENIS KAIN ===== -->
     <section class="section" id="explore">
-      <h2 class="section__title">
-        <?= $homepageValue('explore_title', 'Kategori produk'); ?>
-      </h2>
-      <div class="explore">
-        <!-- SPREI -->
-        <article class="explore__card">
-          <div
-            class="explore__image media"
-            style="--ph:#4a74b5"
-          ><?php if (!empty($homepage['sprei_image'])): ?><img src="<?= $homepageValue('sprei_image'); ?>" alt="Produk sprei"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('sprei_title', 'Sprei'); ?></h3>
-              <p>
-                <?= $homepageValue('sprei_description', 'Standar atau custom sesuai kasur.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=sprei"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
-        <!-- BED COVER -->
-        <article class="explore__card">
-          <div
-            class="explore__image media"
-            style="--ph:#a98466"
-          ><?php if (!empty($homepage['bedcover_image'])): ?><img src="<?= $homepageValue('bedcover_image'); ?>" alt="Produk bed cover"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('bedcover_title', 'Bed Cover'); ?></h3>
-              <p>
-                <?= $homepageValue('bedcover_description', 'Pilih model dan ukuran.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=bedcover"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
-        <!-- SARUNG BANTAL & GULING -->
-        <article class="explore__card">
-          <div
-            class="explore__image explore__image--contain media"
-            style="--ph:#9bb87a"
-          ><?php if (!empty($homepage['sarung_image'])): ?><img src="<?= $homepageValue('sarung_image'); ?>" alt="Sarung bantal dan guling"><?php endif; ?></div>
-          <div class="explore__row">
-            <div>
-              <h3><?= $homepageValue('sarung_title', 'Sarung Bantal & Guling'); ?></h3>
-              <p>
-                <?= $homepageValue('sarung_description', 'Bisa ditambahkan saat memesan sprei.'); ?>
-              </p>
-            </div>
-            <a
-              href="/?page=customer-catalog&category=sarung"
-              class="btn"
-            >
-              Lihat
-            </a>
-          </div>
-        </article>
+      <h2 class="section__title">Jelajahi berdasarkan jenis kain</h2>
+      <p class="section__desc fabric-explore__description">Setiap motif tersedia dalam berbagai tipe pesanan: sprei, bedcover, atau sarung bantal &amp; guling</p>
+      <div class="fabric-explore">
+        <?php foreach ([
+          ['code' => 'MICROTEX', 'label' => 'Microtex', 'icon' => '🧵'],
+          ['code' => 'MICROTENCEL', 'label' => 'Premium Microtencel', 'icon' => '✨'],
+          ['code' => 'KATUN_LOKAL', 'label' => 'Katun Lokal / 3 Dimensi', 'icon' => '🌿'],
+          ['code' => 'KATUN_JEPANG', 'label' => 'Katun Jepang', 'icon' => '⭐'],
+          ['code' => 'TENCEL', 'label' => 'Tencel', 'icon' => '🍃'],
+        ] as $fabric): ?>
+          <article class="fabric-explore__card">
+            <span class="fabric-explore__icon" aria-hidden="true"><?= $fabric['icon'] ?></span>
+            <h3><?= htmlspecialchars($fabric['label'], ENT_QUOTES, 'UTF-8') ?></h3>
+            <p>Tinggi <?= product_default_height_for_fabric($fabric['code']) ?> cm</p>
+            <a class="fabric-explore__button" href="/?page=customer-catalog&amp;fabric=<?= rawurlencode($fabric['code']) ?>">Lihat</a>
+          </article>
+        <?php endforeach; ?>
       </div>
     </section>
     <!-- ===== PRODUK PILIHAN ===== -->
@@ -171,6 +114,33 @@ if ($isLogin && $popupCustomerId > 0) {
         class="featured"
         id="featuredGrid"
       ></div>
+    </section>
+    <!-- ===== JENIS PESANAN ===== -->
+    <section class="section">
+      <h2 class="section__title">Apa saja yang bisa dipesan?</h2>
+      <p class="section__desc order-options__description">Setiap motif bisa dipesan dalam tipe berikut, pilih saat memesan</p>
+      <div class="order-options">
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛏️</span>
+          <h3>Sprei</h3>
+          <p>Seprai untuk menutupi kasur dengan custom ukuran</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛌</span>
+          <h3>Bedcover</h3>
+          <p>Penutup tempat tidur yang elegan dan nyaman</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">🛏️</span>
+          <h3>Sarung Bantal &amp; Guling</h3>
+          <p>Sarung bantal dan guling dengan motif matching</p>
+        </article>
+        <article class="order-option">
+          <span class="order-option__icon" aria-hidden="true">📦</span>
+          <h3>Sprei + Bedcover (Set)</h3>
+          <p>Paket lengkap sprei dan bedcover dengan harga hemat</p>
+        </article>
+      </div>
     </section>
     <!-- ===== CARA PEMESANAN ===== -->
     <section class="section">
@@ -246,15 +216,15 @@ if ($isLogin && $popupCustomerId > 0) {
 
       <div class="guide-modal__body">
         <svg class="guide-modal__diagram" viewBox="0 0 345 130" role="img" aria-label="Ilustrasi kasur: P panjang, L lebar, T tinggi">
-          <path d="M60 30 L90 8 L320 8 L290 30 Z" fill="#f1f2ee" stroke="#4f6350" stroke-width="1.2" stroke-linejoin="round" />
-          <path d="M290 30 L320 8 L320 62 L290 84 Z" fill="#d4dccf" stroke="#4f6350" stroke-width="1.2" stroke-linejoin="round" />
-          <rect x="60" y="30" width="230" height="54" rx="3" fill="#e6ebe2" stroke="#4f6350" stroke-width="1.2" />
-          <line x1="40" y1="30" x2="40" y2="84" stroke="#a07f3c" stroke-width="2" />
-          <text x="18" y="62" font-size="12" font-weight="600" fill="#a07f3c">T</text>
-          <line x1="296" y1="94" x2="328" y2="70" stroke="#3f5a7a" stroke-width="2" />
-          <text x="332" y="96" font-size="12" font-weight="600" fill="#3f5a7a">L</text>
-          <line x1="60" y1="100" x2="290" y2="100" stroke="#b0583f" stroke-width="2" />
-          <text x="175" y="120" font-size="12" font-weight="600" fill="#b0583f" text-anchor="middle">P = Panjang</text>
+          <path d="M60 30 L90 8 L320 8 L290 30 Z" fill="var(--color-bg)" stroke="var(--color-primary-700)" stroke-width="1.2" stroke-linejoin="round" />
+          <path d="M290 30 L320 8 L320 62 L290 84 Z" fill="var(--color-primary-100)" stroke="var(--color-primary-700)" stroke-width="1.2" stroke-linejoin="round" />
+          <rect x="60" y="30" width="230" height="54" rx="3" fill="var(--color-primary-100)" stroke="var(--color-primary-700)" stroke-width="1.2" />
+          <line x1="40" y1="30" x2="40" y2="84" stroke="var(--status-warning-fg)" stroke-width="2" />
+          <text x="18" y="62" font-size="12" font-weight="600" fill="var(--status-warning-fg)">T</text>
+          <line x1="296" y1="94" x2="328" y2="70" stroke="var(--status-info-fg)" stroke-width="2" />
+          <text x="332" y="96" font-size="12" font-weight="600" fill="var(--status-info-fg)">L</text>
+          <line x1="60" y1="100" x2="290" y2="100" stroke="var(--color-price)" stroke-width="2" />
+          <text x="175" y="120" font-size="12" font-weight="600" fill="var(--color-price)" text-anchor="middle">P = Panjang</text>
         </svg>
 
         <ol class="guide-modal__steps">

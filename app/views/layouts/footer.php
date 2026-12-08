@@ -1,12 +1,9 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 $isCustomerLoggedIn = ($_SESSION['login'] ?? false) === true
     && ($_SESSION['role'] ?? '') === 'CUSTOMER';
 ?>
 <footer class="footer">
-    <div class="footer__inner">
+    <div class="container footer__inner">
 
         <!-- Kolom 1: tentang & alamat -->
         <div class="footer__column">

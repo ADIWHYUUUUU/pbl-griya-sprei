@@ -2,10 +2,32 @@
 require_once __DIR__ . '/../../controllers/ProductController.php';
 require_once __DIR__ . '/../../helpers/product_pricing.php';
 $productController = new ProductController();
-$catalogProducts = array_map(static function ($product) {
+$catalogOffers = $productController->getCatalogOffers();
+$salesByProduct = [];
+foreach ($catalogOffers as $offer) {
+    $productId = (int) ($offer['id_produk'] ?? 0);
+    $salesByProduct[$productId] = max(
+        $salesByProduct[$productId] ?? 0,
+        (int) ($offer['jumlah_terjual'] ?? 0)
+    );
+}
+$rankedProducts = [];
+foreach ($salesByProduct as $productId => $salesCount) {
+    if ($salesCount > 0) {
+        $rankedProducts[] = ['id' => (int) $productId, 'sales' => $salesCount];
+    }
+}
+usort($rankedProducts, static fn ($first, $second) =>
+    ($second['sales'] <=> $first['sales']) ?: ($second['id'] <=> $first['id'])
+);
+$topSellerIds = array_fill_keys(
+    array_column(array_slice($rankedProducts, 0, 4), 'id'),
+    true
+);
+$catalogProducts = array_map(static function ($product) use ($topSellerIds) {
     $dimensions = array_filter([
-        $product['panjang_standar'] ?? null,
-        $product['lebar_standar'] ?? null,
+        $product['panjang_default'] ?? null,
+        $product['lebar_default'] ?? null,
         $product['tinggi_standar'] ?? null,
     ], static fn ($dimension) => $dimension !== null && $dimension !== '');
     $category = (string) ($product['kategori_produk'] ?? '');
@@ -13,11 +35,13 @@ $catalogProducts = array_map(static function ($product) {
     $categoryLabel = match ($categoryKey) {
       'SPREI' => 'Sprei',
       'BEDCOVER' => 'Bed Cover',
+      'SPREIBEDCOVER' => 'Sprei + Bedcover',
       'SARUNGBANTAL', 'SARUNGGULING', 'SARUNGBANTALGULING' => 'Sarung Bantal & Guling',
       default => $category,
     };
     $categoryFilter = match ($categoryKey) {
       'BEDCOVER' => 'bedcover',
+      'SPREIBEDCOVER' => 'paket',
       'SARUNGBANTAL', 'SARUNGGULING', 'SARUNGBANTALGULING' => 'sarung',
       default => 'sprei',
     };
@@ -25,9 +49,14 @@ $catalogProducts = array_map(static function ($product) {
     $fabricLabel = product_fabric_label($fabric);
     $price = (float) ($product['harga_dasar'] ?? 0);
     $imageName = (string) ($product['gambar_produk'] ?? '');
+    $coverSizes = [];
+    foreach (product_standard_cover_sizes($product) as $label => $size) {
+        $coverSizes[] = "{$label} {$size}";
+    }
     return [
         // ID ASLI DATABASE
         'id' => (int) $product['id_produk'],
+        'categoryCode' => $category,
         // DATA PRODUK
         'name' => $product['nama_produk'] ?? '',
         'type' => $categoryLabel,
@@ -35,16 +64,17 @@ $catalogProducts = array_map(static function ($product) {
         'fabric' => $fabric,
         'fabricLabel' => $fabricLabel,
         'size' => implode(' × ', $dimensions),
+        'coverSizes' => $coverSizes,
         'price' => $price,
+        'isBestSeller' => isset($topSellerIds[(int) $product['id_produk']]),
         'color' => '#e8e4d8',
         'desc' => $product['deskripsi'] ?? '',
-        'stock' => (int) ($product['stok'] ?? 0),
         // GAMBAR HASIL UPLOAD ADMIN
         'image' => $imageName !== ''
             ? product_image_url($imageName)
             : '',
     ];
-}, $productController->getAllProducts());
+}, $catalogOffers);
 // =========================================
 // INFORMASI TOKO
 // =========================================
@@ -57,19 +87,12 @@ $email     = "griyasprei@gmail.com";
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
   <title>
     Katalog Produk - <?= htmlspecialchars($nama_toko, ENT_QUOTES, 'UTF-8') ?>
   </title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap"
-    rel="stylesheet"
-  >
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/customer/katalog.css">
+  <link rel="stylesheet" href="/assets/css/customer/katalog.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/customer/katalog.css') ?>">
 </head>
 <body>
   <!-- HEADER -->
@@ -77,7 +100,7 @@ $email     = "griyasprei@gmail.com";
   <main class="container">
     <section class="catalog-heading">
       <h1>Katalog</h1>
-      <p>Klik produk untuk melihat detail dan memesan. Isi ukuran kasur Anda saat memesan. Ukuran produk ditulis P × L × T (cm).</p>
+      <p>Klik produk untuk melihat detail dan memesan. Ukuran ditampilkan dalam sentimeter.</p>
     </section>
     <!-- TOOLBAR -->
     <section class="toolbar">
@@ -99,26 +122,27 @@ $email     = "griyasprei@gmail.com";
           placeholder="Cari produk, jenis kain, motif..."
         >
       </label>
-      <select class="select filter-select" id="fabricFilter" aria-label="Filter jenis kain">
-        <option value="all">Semua Jenis Kain</option>
-        <option value="TENCEL">Tencel</option>
-        <option value="KATUN_JEPANG">Katun Jepang</option>
-        <option value="KATUN_LOKAL">Katun lokal</option>
-        <option value="MICROTENCEL">Microtencel</option>
-        <option value="MICROTEX">Microtex</option>
-      </select>
+      <div class="fabric-chips" id="fabricChips" aria-label="Filter cepat jenis kain">
+        <button class="fabric-chip fabric-chip--active" type="button" data-fabric="all" aria-pressed="true">Semua jenis kain</button>
+        <button class="fabric-chip" type="button" data-fabric="MICROTEX" aria-pressed="false">Microtex</button>
+        <button class="fabric-chip" type="button" data-fabric="MICROTENCEL" aria-pressed="false">Premium Microtencel</button>
+        <button class="fabric-chip" type="button" data-fabric="KATUN_LOKAL" aria-pressed="false">Katun Lokal / 3D</button>
+        <button class="fabric-chip" type="button" data-fabric="KATUN_JEPANG" aria-pressed="false">Katun Jepang</button>
+        <button class="fabric-chip" type="button" data-fabric="TENCEL" aria-pressed="false">Tencel</button>
+      </div>
       <select class="select filter-select" id="priceSort" aria-label="Urutkan harga">
         <option value="default">Urutkan Harga</option>
         <option value="price-low">Harga Terendah</option>
         <option value="price-high">Harga Tertinggi</option>
       </select>
     </section>
-    <div class="catalog-categories" aria-label="Filter kategori produk">
+    <div class="catalog-categories" aria-label="Filter kategori produk" style="display:none">
       <span class="catalog-categories__label">Kategori</span>
       <div class="catalog-categories__options" id="categoryFilters">
         <button class="category-chip" type="button" data-category="all">Semua</button>
         <button class="category-chip" type="button" data-category="sprei">Sprei</button>
         <button class="category-chip" type="button" data-category="bedcover">Bed Cover</button>
+        <button class="category-chip" type="button" data-category="paket">Sprei + Bedcover</button>
         <button class="category-chip" type="button" data-category="sarung">Sarung Bantal &amp; Guling</button>
       </div>
     </div>
@@ -158,7 +182,14 @@ $email     = "griyasprei@gmail.com";
         JSON_HEX_APOS |
         JSON_HEX_QUOT
     ); ?>;
+    window.catalogFabric = <?= json_encode(
+        $_GET['fabric'] ?? 'all',
+        JSON_HEX_TAG |
+        JSON_HEX_AMP |
+        JSON_HEX_APOS |
+        JSON_HEX_QUOT
+    ); ?>;
   </script>
-  <script src="/assets/js/customer/katalog.js"></script>
+  <script src="/assets/js/customer/katalog.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/katalog.js') ?>"></script>
 </body>
 </html>

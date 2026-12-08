@@ -32,9 +32,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         orderPager.replaceChildren();
-        if (pageCount <= 1) {
-            return;
-        }
 
         const addPageButton = function (label, page, options) {
             const button = document.createElement('button');

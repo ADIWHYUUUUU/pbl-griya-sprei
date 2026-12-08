@@ -21,26 +21,9 @@ class AdminOrderController
 
     public function changeStatus(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        require_admin_post();
 
-        if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'ADMIN') {
-            http_response_code(403);
-            exit('Akses ditolak.');
-        }
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            exit('Metode request tidak diizinkan.');
-        }
-
-        $token = $_POST['csrf_token'] ?? '';
-        if (
-            !is_string($token)
-            || !isset($_SESSION['csrf_token'])
-            || !hash_equals((string) $_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             $_SESSION['admin_order_message'] = [
                 'type' => 'error',
                 'text' => 'Token keamanan tidak valid. Muat ulang halaman dan coba lagi.',
@@ -49,7 +32,7 @@ class AdminOrderController
             exit;
         }
 
-        $orderId = $this->readInteger($_POST['id_pesanan'] ?? null);
+        $orderId = read_int($_POST['id_pesanan'] ?? null);
         $newStatus = $_POST['status_pesanan'] ?? null;
         if ($orderId === null || $orderId < 1 || !is_string($newStatus)) {
             $_SESSION['admin_order_message'] = [
@@ -79,31 +62,13 @@ class AdminOrderController
 
     public function saveResi(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        require_admin_post();
 
-        if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'ADMIN') {
-            http_response_code(403);
-            exit('Akses ditolak.');
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            exit('Metode request tidak diizinkan.');
-        }
-
-        $orderId = $this->readInteger($_POST['id_pesanan'] ?? null);
+        $orderId = read_int($_POST['id_pesanan'] ?? null);
         $redirect = $orderId !== null && $orderId > 0
             ? '/?page=admin-resi-input&id=' . $orderId
             : '/?page=admin-resi-list';
-        $token = $_POST['csrf_token'] ?? '';
-        if (
-            !is_string($token)
-            || !isset($_SESSION['csrf_token'])
-            || !hash_equals((string) $_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             $_SESSION['admin_order_message'] = [
                 'type' => 'error',
                 'text' => 'Token keamanan tidak valid. Muat ulang halaman dan coba lagi.',
@@ -152,7 +117,7 @@ class AdminOrderController
             ? ['type' => 'success', 'text' => $isGojek
                 ? 'Nomor telepon kurir Gojek berhasil disimpan dan status pesanan diperbarui menjadi dikirim.'
                 : 'Nomor resi berhasil disimpan dan status pesanan diperbarui menjadi dikirim.']
-            : ['type' => 'error', 'text' => 'Pesanan tidak ditemukan atau belum siap untuk dikirim.'];
+            : ['type' => 'error', 'text' => 'Pesanan tidak ditemukan, belum siap dikirim, atau belum memiliki pembayaran terverifikasi.'];
 
         header(
             'Location: ' . ($updated ? '/?page=admin-resi-list' : $redirect),
@@ -164,34 +129,16 @@ class AdminOrderController
 
     public function verify(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        require_admin_post();
 
-        if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'ADMIN') {
-            http_response_code(403);
-            exit('Akses ditolak.');
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            header('Allow: POST');
-            exit('Metode request tidak diizinkan.');
-        }
-
-        $orderId = $this->readInteger($_POST['id_pesanan'] ?? null);
+        $orderId = read_int($_POST['id_pesanan'] ?? null);
         if ($orderId === null || $orderId < 1) {
             http_response_code(400);
             exit('ID pesanan tidak valid.');
         }
 
         $redirect = '/?page=admin-order-verification&id=' . $orderId;
-        $token = $_POST['csrf_token'] ?? '';
-        if (
-            !is_string($token)
-            || !isset($_SESSION['csrf_token'])
-            || !hash_equals((string) $_SESSION['csrf_token'], $token)
-        ) {
+        if (!csrf_token_matches()) {
             $_SESSION['admin_order_message'] = [
                 'type' => 'error',
                 'text' => 'Token keamanan tidak valid. Muat ulang halaman dan coba lagi.',
@@ -239,19 +186,9 @@ class AdminOrderController
         exit;
     }
 
-    private function readInteger($value): ?int
-    {
-        if (!is_string($value) && !is_int($value)) {
-            return null;
-        }
-
-        $integer = filter_var($value, FILTER_VALIDATE_INT);
-        return $integer === false ? null : $integer;
-    }
-
     private function readAmount($value): ?int
     {
-        $amount = $this->readInteger($value);
+        $amount = read_int($value);
         return $amount !== null && $amount >= 0 && $amount <= 9999999999
             ? $amount
             : null;

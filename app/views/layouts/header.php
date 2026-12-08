@@ -1,11 +1,4 @@
 <?php
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
 $cartCount = 0;
 $cart = $_SESSION['cart'] ?? [];
 if (is_array($cart)) {
@@ -51,50 +44,51 @@ $activeNavPage = match ($currentPage) {
 
 <!-- ===== HEADER ===== -->
 <header class="header" id="siteHeader">
-    <div class="brand">
-        <img
-            class="brand__logo"
-            src="/assets/images/logo.png"
-            alt="Logo Griya Sprei">
-        <div>
-            <h1 class="brand__name">Griya Sprei</h1>
-            <p class="brand__tagline">
-                Homemade Pillow, Bolster, Sprei, Bedcover, Etc.
-            </p>
+    <div class="container header__inner">
+        <div class="brand">
+            <img
+                class="brand__logo"
+                src="/uploads/images/logo.png"
+                alt="Logo Griya Sprei">
+            <div>
+                <h1 class="brand__name">Griya Sprei</h1>
+                <p class="brand__tagline">
+                    Homemade Pillow, Bolster, Sprei, Bedcover, Etc.
+                </p>
+            </div>
         </div>
-    </div>
 
-    <!-- NAVBAR -->
-    <nav class="nav" id="mainNav" aria-label="Navigasi utama">
-        <a href="/?page=customer-home"
-            class="nav__link<?= $activeNavPage === 'home' ? ' nav__link--active' : ''; ?>"
-            <?= $activeNavPage === 'home' ? 'aria-current="page"' : ''; ?>>
-            Beranda
-        </a>
-        <a href="/?page=customer-catalog"
-            class="nav__link<?= $activeNavPage === 'catalog' ? ' nav__link--active' : ''; ?>"
-            <?= $activeNavPage === 'catalog' ? 'aria-current="page"' : ''; ?>>
-            Katalog
-        </a>
-        <?php if ($isLogin): ?>
-            <a href="/?page=customer-orders"
-                class="nav__link<?= $activeNavPage === 'orders' ? ' nav__link--active' : ''; ?>"
-                <?= $activeNavPage === 'orders' ? 'aria-current="page"' : ''; ?>>
-                Pesanan Saya
-                <?php if ($orderUpdateCount > 0): ?>
-                    <span class="nav__badge" aria-label="<?= $orderUpdateCount ?> pesanan ada update baru"><?= $orderUpdateCount ?></span>
-                <?php endif; ?>
+        <!-- NAVBAR -->
+        <nav class="nav" id="mainNav" aria-label="Navigasi utama">
+            <a href="/?page=customer-home"
+                class="nav__link<?= $activeNavPage === 'home' ? ' nav__link--active' : ''; ?>"
+                <?= $activeNavPage === 'home' ? 'aria-current="page"' : ''; ?>>
+                Beranda
             </a>
-        <?php endif; ?>
-        <a href="/?page=customer-about"
-            class="nav__link<?= $activeNavPage === 'about' ? ' nav__link--active' : ''; ?>"
-            <?= $activeNavPage === 'about' ? 'aria-current="page"' : ''; ?>>
-            Tentang Kami
-        </a>
-    </nav>
+            <a href="/?page=customer-catalog"
+                class="nav__link<?= $activeNavPage === 'catalog' ? ' nav__link--active' : ''; ?>"
+                <?= $activeNavPage === 'catalog' ? 'aria-current="page"' : ''; ?>>
+                Katalog
+            </a>
+            <?php if ($isLogin): ?>
+                <a href="/?page=customer-orders"
+                    class="nav__link<?= $activeNavPage === 'orders' ? ' nav__link--active' : ''; ?>"
+                    <?= $activeNavPage === 'orders' ? 'aria-current="page"' : ''; ?>>
+                    Pesanan Saya
+                    <?php if ($orderUpdateCount > 0): ?>
+                        <span class="nav__badge" aria-label="<?= $orderUpdateCount ?> pesanan ada update baru"><?= $orderUpdateCount ?></span>
+                    <?php endif; ?>
+                </a>
+            <?php endif; ?>
+            <a href="/?page=customer-about"
+                class="nav__link<?= $activeNavPage === 'about' ? ' nav__link--active' : ''; ?>"
+                <?= $activeNavPage === 'about' ? 'aria-current="page"' : ''; ?>>
+                Tentang Kami
+            </a>
+        </nav>
 
-    <!-- HEADER ACTIONS -->
-    <div class="header__actions">
+        <!-- HEADER ACTIONS -->
+        <div class="header__actions">
         <?php if ($isLogin): ?>
             <!-- Keranjang -->
             <a class="cart" href="/?page=customer-cart" aria-label="Keranjang">
@@ -212,6 +206,7 @@ $activeNavPage = match ($currentPage) {
             <span class="burger__bar"></span>
             <span class="burger__bar"></span>
         </button>
+        </div>
     </div>
 </header>
 

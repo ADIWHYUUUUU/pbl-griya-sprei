@@ -8,9 +8,14 @@ const clearEmailButton = document.getElementById("clearEmail");
 const toggleButton = document.getElementById("togglePassword");
 const rememberCheckbox = document.getElementById("remember");
 const loginMessage = document.getElementById("loginMessage");
+const submitButton = form.querySelector('button[type="submit"]');
+let isSubmitting = false;
+const loginBlock = createLoginBlock(emailInput, submitButton, loginMessage, showLoginMessage, clearLoginMessage, () => isSubmitting);
 
 function showLoginMessage(message) {
   loginMessage.textContent = message;
+  loginMessage.classList.remove("flash-message--success");
+  loginMessage.setAttribute("role", "alert");
   loginMessage.hidden = false;
 }
 
@@ -39,13 +44,15 @@ function validatePassword() {
 }
 
 emailInput.addEventListener("input", () => {
+  clearLoginMessage();
+  loginBlock.update();
   clearEmailButton.hidden = emailInput.value === "";
   if (emailField.classList.contains("field--error")) validateEmail();
 });
 
 clearEmailButton.addEventListener("click", () => {
   emailInput.value = "";
-  clearEmailButton.hidden = true;
+  emailInput.dispatchEvent(new Event("input"));
   emailInput.focus();
 });
 
@@ -53,7 +60,7 @@ toggleButton.addEventListener("click", () => {
   const showPassword = passwordInput.type === "password";
   passwordInput.type = showPassword ? "text" : "password";
   toggleButton.setAttribute("aria-label", showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
-  toggleButton.style.color = showPassword ? "var(--green)" : "";
+  toggleButton.style.color = showPassword ? "var(--color-primary-600)" : "";
 });
 
 passwordInput.addEventListener("input", () => {
@@ -66,8 +73,15 @@ emailInput.addEventListener("blur", () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  loginBlock.update();
+  if (submitButton.disabled) return;
+
   clearLoginMessage();
   if (!validateEmail() || !validatePassword()) return;
+
+  const email = emailInput.value.trim();
+  isSubmitting = true;
+  submitButton.disabled = true;
 
   try {
     const response = await fetch(form.action, {
@@ -76,11 +90,15 @@ form.addEventListener("submit", async (event) => {
     });
     const result = await response.json();
     if (!response.ok || !result.success) {
-      showLoginMessage(result.message || "Login admin gagal. Coba lagi.");
+      if (!loginBlock.record(email, response, result)) {
+        showLoginMessage(result.message || "Login admin gagal. Coba lagi.");
+      }
+      isSubmitting = false;
+      loginBlock.update();
       return;
     }
     if (rememberCheckbox.checked) {
-      localStorage.setItem("adminEmail", emailInput.value.trim());
+      localStorage.setItem("adminEmail", email);
     } else {
       localStorage.removeItem("adminEmail");
     }
@@ -88,6 +106,8 @@ form.addEventListener("submit", async (event) => {
   } catch (error) {
     console.error("ERROR ADMIN LOGIN:", error);
     showLoginMessage("Login gagal diproses. Periksa koneksi server.");
+    isSubmitting = false;
+    loginBlock.update();
   }
 });
 

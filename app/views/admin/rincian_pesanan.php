@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/AdminOrderController.php';
 
@@ -50,8 +40,7 @@ $formatCount = static function (int $count, string $label): string {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Rincian Pesanan - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">
@@ -108,6 +97,11 @@ $formatCount = static function (int $count, string $label): string {
                     if ((int) $item['tambah_sargul'] > 0) {
                         $extras[] = '+' . (int) $item['tambah_sargul'] . ' Sarung Guling';
                     }
+                    $hasCoverDimensions = false;
+                    foreach (['bantal', 'guling'] as $coverType) {
+                        $hasCoverDimensions = $hasCoverDimensions
+                            || ($item['panjang_sarung_' . $coverType] !== null && $item['lebar_sarung_' . $coverType] !== null);
+                    }
                     $notes = trim((string) ($item['catatan_pesanan'] ?? ''));
                     if (trim((string) ($order['catatan_pengiriman'] ?? '')) !== '') {
                         $notes .= ($notes === '' ? '' : "\n") . 'Catatan Pengiriman: ' . $order['catatan_pengiriman'];
@@ -123,8 +117,16 @@ $formatCount = static function (int $count, string $label): string {
                             <div><h3><?= $escape($item['nama_produk']) ?></h3><span><?= $item['tipe_ukuran'] === 'CUSTOM' ? 'Custom Size' : 'Standar' ?></span></div>
                         </div>
                         <dl class="item-specs">
-                            <div><dt>Ukuran</dt><dd><?= (int) $item['panjang'] ?> × <?= (int) $item['lebar'] ?><?= $item['tinggi'] === null ? '' : ' × ' . (int) $item['tinggi'] ?> cm</dd></div>
-                            <div><dt>Kelengkapan</dt><dd><?= $formatCount((int) $item['jumlah'], 'Sprei') ?><?= (int) $item['tambah_sarban'] > 0 ? ' + ' . (int) $item['tambah_sarban'] . ' Sarban' : '' ?><?= (int) $item['tambah_sargul'] > 0 ? ' + ' . (int) $item['tambah_sargul'] . ' Sargul' : '' ?></dd></div>
+                            <?php if ($hasCoverDimensions): ?>
+                                <?php foreach (['bantal' => 'Sarung Bantal', 'guling' => 'Sarung Guling'] as $coverType => $coverLabel): ?>
+                                    <?php if ($item['panjang_sarung_' . $coverType] !== null && $item['lebar_sarung_' . $coverType] !== null): ?>
+                                        <div><dt><?= $escape($coverLabel) ?></dt><dd><?= (int) $item['panjang_sarung_' . $coverType] ?> × <?= (int) $item['lebar_sarung_' . $coverType] ?> cm</dd></div>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div><dt>Ukuran</dt><dd><?= (int) $item['panjang'] ?> × <?= (int) $item['lebar'] ?><?= $item['tinggi'] === null ? '' : ' × ' . (int) $item['tinggi'] ?> cm</dd></div>
+                            <?php endif; ?>
+                            <div><dt>Jumlah</dt><dd><?= $formatCount((int) $item['jumlah'], 'pcs') ?></dd></div>
                             <div><dt>Tambahan</dt><dd><?= $extras ? $escape(implode(', ', $extras)) : '-' ?></dd></div>
                         </dl>
                         <div class="customer-note"><strong>Catatan Pelanggan:</strong><p><?= $notes !== '' ? nl2br($escape($notes)) : '-' ?></p></div>

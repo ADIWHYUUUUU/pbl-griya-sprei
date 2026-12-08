@@ -1,0 +1,103 @@
+:root {
+  --color-primary-100: #e6ece2;
+  --color-primary-400: #84a98c;
+  --color-primary-600: #6e8467;
+  --color-primary-700: #4f6350;
+  --color-primary-900: #354f38;
+  --color-bg: #f6f5f1;
+  --color-surface: #fff;
+  --color-border: #e5e4de;
+  --color-text: #2a2a2a;
+  --color-text-muted: #6f6f6a;
+  --color-price: #b0583f;
+  --color-danger: #c0453d;
+
+  --status-success-bg: #e2eedf;
+  --status-success-fg: #2f5a2b;
+  --status-warning-bg: #fbeedb;
+  --status-warning-fg: #8a5516;
+  --status-danger-bg: #fbe9e7;
+  --status-danger-fg: #9c3d36;
+  --status-info-bg: #e8f0fb;
+  --status-info-fg: #315d92;
+
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-md: 16px;
+  --fs-h4: 18px;
+  --fs-h3: 20px;
+  --fs-h2: 24px;
+  --fs-h1: clamp(24px, 3vw, 32px);
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.25;
+  --lh-base: 1.5;
+  --lh-relaxed: 1.65;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 44px;
+
+  --shadow-sm: 0 1px 3px rgba(31, 42, 28, 0.08);
+  --shadow-md: 0 4px 14px rgba(31, 42, 28, 0.08);
+  --shadow-lg: 0 20px 50px rgba(31, 42, 28, 0.18);
+
+  /* Palet halaman Pesanan Saya dan Detail Pesanan (sesuai desain) */
+  --po-bg: #f6f4f0;
+  --po-border: #e6e3dc;
+  --po-border-strong: #d9d5cb;
+  --po-divider: #ece9e2;
+  --po-text: #232321;
+  --po-text-2: #3a3a37;
+  --po-text-3: #4a4a45;
+  --po-text-muted: #5f5f5a;
+  --po-placeholder: #8a8a85;
+  --po-primary: #4f6350;
+  --po-primary-soft: #6a7f69;
+  --po-neutral-bg: #ecece8;
+  --po-ring: #dfe7de;
+  --po-success-bg: #e2eedf;
+  --po-success-fg: #2f5a2b;
+  --po-info-bg: #e3eefb;
+  --po-info-fg: #1f4f8f;
+  --po-warning-bg: #fdf0d9;
+  --po-warning-fg: #7a4800;
+  --po-warning-text: #5f3a00;
+  --po-warning-border: #f0dcb0;
+  --po-danger-bg: #fbe4e2;
+  --po-danger-fg: #a12a22;
+  --po-danger-text: #7d1f19;
+  --po-danger-border: #f1c4c0;
+  --po-proses-bg: #ece6f7;
+  --po-proses-fg: #54358f;
+  --po-overlay: rgba(35, 35, 33, 0.5);
+
+  --container-max: 1280px;
+  --container-narrow1: 1200px;
+  --container-narrow: 1100px;
+  --transition: 0.18s ease;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+}

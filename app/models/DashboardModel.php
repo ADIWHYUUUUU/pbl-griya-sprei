@@ -122,14 +122,6 @@ class DashboardModel
         return $date === false || $date === null ? null : new DateTimeImmutable((string) $date);
     }
 
-    public function getOrdersForMonth(int $month, int $year): array
-    {
-        $start = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
-        $end = $start->modify('+1 month')->modify('-1 day');
-
-        return $this->getOrdersForDateRange($start->format('Y-m-d'), $end->format('Y-m-d'));
-    }
-
   public function getOrdersForDateRange(string $startDate, string $endDate): array
 {
     $start = new DateTimeImmutable($startDate);
@@ -180,6 +172,10 @@ class DashboardModel
                                 'panjang', d.panjang,
                                 'lebar', d.lebar,
                                 'tinggi', d.tinggi,
+                                'panjang_sarung_bantal', d.panjang_sarung_bantal,
+                                'lebar_sarung_bantal', d.lebar_sarung_bantal,
+                                'panjang_sarung_guling', d.panjang_sarung_guling,
+                                'lebar_sarung_guling', d.lebar_sarung_guling,
                                 'tambah_sarban', d.tambah_sarban,
                                 'tambah_sargul', d.tambah_sargul,
                                 'catatan_pesanan', d.catatan_pesanan
@@ -209,7 +205,7 @@ class DashboardModel
                     p.nomor_telepon_kurir,
                     p.tagihan_pokok,
                     p.ongkir,
-                    COALESCE(p.tagihan_pokok, detail.subtotal, 0) + p.ongkir - p.diskon AS total,
+                    COALESCE(NULLIF(p.tagihan_pokok, 0), detail.subtotal, 0) + p.ongkir - p.diskon AS total,
                     COALESCE(detail.daftar_produk, 'Produk tidak tersedia') AS daftar_produk,
                     COALESCE(detail.daftar_spesifikasi, 'Spesifikasi tidak tersedia') AS daftar_spesifikasi,
                     pembayaran_terbaru.status_pembayaran::text AS status_pembayaran,
@@ -223,7 +219,10 @@ class DashboardModel
                 LEFT JOIN (
                     SELECT
                         d.id_pesanan,
-                        SUM(d.jumlah * COALESCE(d.harga_satuan, produk.harga_dasar)) AS subtotal,
+                        SUM(d.jumlah * CASE WHEN d.tipe_ukuran::text = 'CUSTOM'
+                            THEN d.harga_satuan
+                            ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
+                        END) AS subtotal,
                         STRING_AGG(
                             produk.nama_produk || ' × ' || d.jumlah::text,
                             ', ' ORDER BY d.id_detail
@@ -231,7 +230,21 @@ class DashboardModel
                         STRING_AGG(
                             produk.nama_produk || CHR(10) ||
                             CASE d.tipe_ukuran::text WHEN 'CUSTOM' THEN 'Custom: ' ELSE 'Standar: ' END ||
-                            d.panjang::text || ' × ' || d.lebar::text || ' × ' || d.tinggi::text || ' cm' ||
+                            CASE
+                                WHEN produk.kategori_produk::text IN ('SARUNG_BANTAL', 'SARUNG_GULING', 'SARUNG_BANTAL_GULING')
+                                  AND (d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL)
+                                THEN concat_ws(
+                                    CHR(10),
+                                    CASE WHEN d.panjang_sarung_bantal IS NOT NULL
+                                        THEN 'Sarung Bantal: ' || d.panjang_sarung_bantal::text || ' × ' || d.lebar_sarung_bantal::text || ' cm'
+                                    END,
+                                    CASE WHEN d.panjang_sarung_guling IS NOT NULL
+                                        THEN 'Sarung Guling: ' || d.panjang_sarung_guling::text || ' × ' || d.lebar_sarung_guling::text || ' cm'
+                                    END
+                                )
+                                ELSE d.panjang::text || ' × ' || d.lebar::text ||
+                                    CASE WHEN d.tinggi IS NOT NULL THEN ' × ' || d.tinggi::text ELSE '' END || ' cm'
+                            END ||
                             CASE
                                 WHEN d.tambah_sarban > 0 OR d.tambah_sargul > 0 THEN
                                     CHR(10) || '+' ||

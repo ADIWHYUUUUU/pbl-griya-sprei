@@ -1,14 +1,13 @@
 document.addEventListener("DOMContentLoaded", function () {
-  const form = document.querySelector(".product-form-card");
+  const form = document.getElementById("productForm");
   const photoInput = document.getElementById("gambar_produk");
   const photoButton = document.getElementById("productPhotoButton");
   const photoName = document.getElementById("productPhotoName");
   const photoPreview = document.getElementById("productPhotoPreview");
   const photoError = document.getElementById("productPhotoError");
+  const variantError = document.getElementById("variantError");
 
-  if (!form || !photoInput || !photoButton || !photoName || !photoPreview || !photoError) {
-    return;
-  }
+  if (!form || !photoInput || !photoButton || !photoName || !photoPreview || !photoError) return;
 
   const maxPhotoSize = 2 * 1024 * 1024;
   const defaultPhotoName = photoName.textContent;
@@ -16,123 +15,200 @@ document.addEventListener("DOMContentLoaded", function () {
   const catalogPhoto = document.getElementById("catalogPhoto");
   const defaultCatalogPhoto = catalogPhoto.innerHTML;
   const picker = photoInput.closest(".product-photo-picker");
-  const formatNumber = new Intl.NumberFormat("id-ID");
+  const saveButton = document.getElementById("productSaveButton");
   const changes = document.getElementById("productChanges");
   const changeCount = document.getElementById("productChangeCount");
-  const bedCoverExamples = {
-    nama_produk: "Bed Cover Katun Jepang Garis",
-    motif: "Garis",
-    panjang_standar: "240",
-    lebar_standar: "220",
-    harga_dasar: "350000",
-    stok: "5",
-  };
-  const defaultPlaceholders = Object.keys(bedCoverExamples).map((id) => [id, field(id).placeholder]);
+  const cancelLink = document.getElementById("productCancel");
+  const formatNumber = new Intl.NumberFormat("id-ID");
+  const hasExistingPhoto = Boolean(photoPreview.querySelector("img"));
   let previewUrl = null;
+  let submitting = false;
+  let variantSubmitAttempted = false;
+  let nextSizeRow = 0;
 
-  function field(id) {
-    return form.elements.namedItem(id);
+  function field(name) {
+    return form.elements.namedItem(name);
   }
 
-  function showText(id, value) {
-    document.getElementById(id).textContent = value;
+  function selectedCategories() {
+    return [...form.querySelectorAll('[data-category-choice]:checked')];
+  }
+
+  function activeVariantPrices() {
+    return [...form.querySelectorAll(".variant-price")].filter((input) => !input.disabled);
+  }
+
+  function isValidPrice(input) {
+    const value = Number(input.value);
+    return /^\d+(?:\.\d{1,2})?$/.test(input.value.trim()) &&
+      input.validity.valid &&
+      Number.isFinite(value) &&
+      value > 0;
+  }
+
+  function validVariantPrices() {
+    return activeVariantPrices().filter((input) => input.value.trim() !== "" && isValidPrice(input));
+  }
+
+  function categoryPrices(categories, prices) {
+    return categories.map(({ value }) => {
+      if (value === "SARUNG_BANTAL_GULING") {
+        const pillowPrice = field("harga_dasar");
+        return isValidPrice(pillowPrice) ? [Number(pillowPrice.value)] : [];
+      }
+      const matching = prices
+        .filter((input) => input.closest("[data-variant-section]").dataset.variantSection === value)
+        .map((input) => Number(input.value));
+      return matching;
+    });
   }
 
   function productDetails() {
-    const category = form.querySelector('input[name="kategori_produk"]:checked');
+    const categories = selectedCategories();
     const fabric = field("jenis_kain");
-    return [
-      ["Kategori", category.closest("label").querySelector("strong").textContent],
+    const details = [
+      ["Kategori", categories.map((input) => input.closest("label").querySelector("strong").textContent).join(", ")],
       ["Nama produk", field("nama_produk").value.trim()],
       ["Jenis kain", fabric.value ? fabric.selectedOptions[0].textContent : ""],
       ["Motif", field("motif").value.trim()],
-      ["Panjang", field("panjang_standar").value],
-      ["Lebar", field("lebar_standar").value],
-      ["Tinggi karet", field("tinggi_standar").disabled ? "" : field("tinggi_standar").value],
-      ["Harga dasar", field("harga_dasar").value ? "Rp" + formatNumber.format(field("harga_dasar").value) : ""],
-      ["Stok", field("stok").value ? field("stok").value + " set" : ""],
-      ["Foto", photoInput.files[0]?.name ?? defaultPhotoNameForSummary],
+      ["Tinggi sprei", field("tinggi_standar").disabled ? "" : field("tinggi_standar").value + " cm"],
+      ["Harga per set", field("harga_dasar")?.disabled ? "" : (field("harga_dasar")?.value ?? "")],
+      ["Tambahan set bantal & guling", field("tambahan_set_sarung_harga").disabled ? "" : field("tambahan_set_sarung_harga").value],
+      ["Foto", photoInput.files[0]?.name ?? (hasExistingPhoto ? "Foto saat ini" : "")],
       ["Deskripsi", field("deskripsi").value.trim()],
     ];
+
+    form.querySelectorAll(".variant-price").forEach((input) => {
+      const section = input.closest("[data-variant-section]");
+      const row = input.closest("tr");
+      if (row.hasAttribute("data-new-size")) {
+        const values = [...row.querySelectorAll("[data-size-field]")].map((field) => field.value);
+        details.push([`Ukuran baru ${section.dataset.variantSection} ${row.dataset.rowNumber}`, values.join(" / ")]);
+      } else {
+        const size = row.querySelector("th").textContent.trim();
+        details.push([`Harga ${section.dataset.variantSection} ${size}`, input.value.trim()]);
+      }
+    });
+    form.querySelectorAll('[data-variant-section="SARUNG_BANTAL_GULING"] input').forEach((input) => {
+      details.push([input.name, input.value.trim()]);
+    });
+
+    return details;
   }
 
-  const defaultPhotoNameForSummary = photoPreview.querySelector("img") ? "Foto saat ini" : "";
-  const originalDetails = changes ? productDetails() : [];
+  const originalDetails = productDetails();
 
   function updateChanges() {
-    if (!changes) return;
-    const entries = productDetails().filter(([, value], index) => value !== originalDetails[index][1]);
-    changeCount.hidden = entries.length === 0;
-    changeCount.textContent = entries.length + " perubahan belum disimpan";
+    if (!changes || !changeCount) return;
+
+    const original = new Map(originalDetails);
+    const updated = productDetails().filter(([label, value]) => value !== original.get(label));
+    changeCount.hidden = updated.length === 0;
+    changeCount.textContent = `${updated.length} perubahan belum disimpan`;
     changes.replaceChildren();
-    if (!entries.length) {
+
+    if (!updated.length) {
       changes.textContent = "Belum ada perubahan.";
       return;
     }
 
-    const previousValues = new Map(originalDetails);
-    entries.forEach(([label, value]) => {
+    updated.forEach(([label, value]) => {
       const row = document.createElement("div");
-      const title = document.createElement("div");
-      const previous = document.createElement("s");
-      const current = document.createElement("strong");
+      const title = document.createElement("strong");
+      const previous = document.createElement("span");
+      const current = document.createElement("span");
       title.textContent = label;
-      previous.textContent = previousValues.get(label) || "Kosong";
+      previous.textContent = original.get(label) || "Kosong";
       current.textContent = value || "Kosong";
       row.append(title, previous, " → ", current);
       changes.append(row);
     });
   }
 
-  function updateCatalog() {
-    const category = form.querySelector('input[name="kategori_produk"]:checked');
+  function updateChecklist() {
+    const categories = selectedCategories();
+    const name = field("nama_produk");
     const fabric = field("jenis_kain");
-    const dimensions = ["panjang_standar", "lebar_standar", "tinggi_standar"]
-      .map(field)
-      .filter((input) => !input.disabled && input.value && input.validity.valid)
-      .map((input) => input.value);
-    const price = field("harga_dasar");
-    const stock = field("stok");
-    const displayPrice = price.value && price.validity.valid
-      ? "Rp" + formatNumber.format(price.value)
-      : "";
-
-    showText("productSizeTitle", {
-      SPREI: "Ukuran Kasur",
-      BED_COVER: "Ukuran Bed Cover",
-      SARUNG_BANTAL_GULING: "Ukuran Sarung Bantal & Guling",
-    }[category.value]);
-    showText("catalogCategory", [
-      category.closest("label").querySelector("strong").textContent,
-      fabric.value ? fabric.selectedOptions[0].textContent : "",
-    ].filter(Boolean).join(" · "));
-    showText("catalogName", field("nama_produk").value.trim() || "Nama produk");
-    showText("catalogSize", dimensions.length ? dimensions.join(" × ") + " cm" : "Ukuran belum diisi");
-    showText("catalogPrice", displayPrice || "Harga belum diisi");
-    showText("productPriceHelp", displayPrice ? "Tampil di katalog: " + displayPrice : "Harga yang tampil di katalog.");
-    showText("catalogStock", stock.value && stock.validity.valid ? "Stok: " + stock.value + " set" : "Stok belum diisi");
+    const hasPrices = categories.length > 0 && categoryPrices(categories, validVariantPrices()).every((prices) => prices.length > 0);
+    const completeVariants = hasPrices && [...form.querySelectorAll("[data-variant-section] input, #tinggi_standar, #tambahan_set_sarung_harga")]
+      .every((input) => input.disabled || input.validity.valid);
+    const photoReady = photoInput.files.length > 0
+      ? !photoInput.validationMessage
+      : hasExistingPhoto;
+    const checks = {
+      identity: Boolean(categories.length && name.value.trim() && name.validity.valid),
+      fabric: Boolean(fabric.value && fabric.validity.valid),
+      variants: completeVariants,
+      photo: photoReady,
+    };
 
     form.querySelectorAll("[data-check]").forEach((item) => {
-      const complete = item.dataset.check.split(",").every((id) => {
-        const input = field(id);
-        return !input.required || (input.value.trim() && input.validity.valid);
-      });
-      item.classList.toggle("is-complete", complete);
+      item.classList.toggle("is-complete", checks[item.dataset.check]);
     });
-    if (photoInput.required) {
-      const photoReady = photoInput.files.length > 0 && photoInput.validity.valid;
-      showText("productPhotoCheckLabel", photoReady ? "Foto produk" : "Foto produk belum dipilih");
+    document.getElementById("productPhotoCheckLabel").textContent = photoReady
+      ? "Foto produk"
+      : "Foto produk belum dipilih";
+
+    if (variantError) {
+      variantError.hidden = !variantSubmitAttempted || hasPrices;
     }
+  }
+
+  function updateCatalog() {
+    const categories = selectedCategories();
+    const fabric = field("jenis_kain");
+    const prices = categoryPrices(categories, validVariantPrices()).flat();
+    const productPrice = prices.length ? Math.min(...prices) : null;
+    document.getElementById("catalogFabric").textContent = fabric.value
+      ? fabric.selectedOptions[0].textContent
+      : "Jenis kain";
+    document.getElementById("catalogName").textContent = field("nama_produk").value.trim() || "Nama produk";
+    document.getElementById("catalogVariants").textContent =
+      `${prices.length} varian ukuran · ${categories.length} kategori`;
+    document.getElementById("catalogPrice").textContent = productPrice
+      ? `Mulai Rp${formatNumber.format(productPrice)}`
+      : "Harga belum diisi";
+
+    updateChecklist();
     updateChanges();
   }
 
-  function updateExamples() {
-    const selectedCategory = form.querySelector('input[name="kategori_produk"]:checked').value;
-    defaultPlaceholders.forEach(([id, placeholder]) => {
-      field(id).placeholder = selectedCategory === "BED_COVER" ? bedCoverExamples[id] : placeholder;
+  function validateNewSizes(section) {
+    const sizes = new Set([...section.querySelectorAll("[data-size-key]")].map((row) => row.dataset.sizeKey));
+    const rows = section.querySelectorAll("[data-new-size]");
+    rows.forEach((row) => {
+      const first = row.querySelector('[data-size-field="panjang_kasur"]');
+      const second = row.querySelector('[data-size-field="lebar_kasur"]');
+      second.setCustomValidity("");
+      if (!first.value || !second.value) return;
+      const key = `${Number(first.value)}x${Number(second.value)}`;
+      if (sizes.has(key)) {
+        second.setCustomValidity("Ukuran kasur ini sudah ada. Gunakan baris yang tersedia.");
+      }
+      sizes.add(key);
     });
+    section.querySelector("[data-add-size]").disabled = rows.length >= 30;
   }
-  let submitting = false;
+
+  form.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-add-size], [data-remove-size]");
+    if (!button) return;
+    const section = button.closest("[data-variant-section]");
+    if (button.hasAttribute("data-add-size")) {
+      const row = section.querySelector("[data-size-template]").content.firstElementChild.cloneNode(true);
+      row.dataset.rowNumber = ++nextSizeRow;
+      row.querySelectorAll("[data-size-field]").forEach((input) => {
+        input.name = `ukuran_baru[${section.dataset.variantSection}][${nextSizeRow}][${input.dataset.sizeField}]`;
+      });
+      section.querySelector("tbody").append(row);
+      row.querySelector("input").focus();
+    } else {
+      button.closest("tr").remove();
+    }
+    validateNewSizes(section);
+    if (button.hasAttribute("data-remove-size")) section.querySelector("[data-add-size]").focus();
+    updateCatalog();
+  });
 
   function clearPreviewUrl() {
     if (previewUrl) {
@@ -158,35 +234,32 @@ document.addEventListener("DOMContentLoaded", function () {
     photoError.textContent = message;
     photoError.hidden = false;
     photoInput.setCustomValidity(message);
+    updateChecklist();
   }
 
   function validatePhoto(file) {
     if (!file) return photoInput.required ? "Pilih foto produk terlebih dahulu." : "";
 
     const extension = file.name.split(".").pop().toLowerCase();
-    const supportedExtension = ["jpg", "jpeg", "png"].includes(extension);
-    const supportedMime = !file.type || ["image/jpeg", "image/png"].includes(file.type);
-
-    if (!supportedExtension || !supportedMime) {
+    if (
+      !["jpg", "jpeg", "png"].includes(extension) ||
+      (file.type && !["image/jpeg", "image/png"].includes(file.type))
+    ) {
       return "Format foto tidak didukung. Pilih file JPG atau PNG.";
     }
-    if (file.size === 0) {
-      return "File foto kosong atau tidak valid.";
-    }
-    if (file.size > maxPhotoSize) {
-      return "Ukuran foto maksimal 2 MB.";
-    }
-
+    if (!file.size) return "File foto kosong atau tidak valid.";
+    if (file.size > maxPhotoSize) return "Ukuran foto maksimal 2 MB.";
     return "";
   }
 
   function updatePhoto() {
-    const file = photoInput.files && photoInput.files[0];
+    const file = photoInput.files?.[0];
     if (!file) {
       resetPhotoPreview();
       photoError.textContent = "";
       photoError.hidden = true;
       photoInput.setCustomValidity("");
+      updateCatalog();
       return;
     }
 
@@ -203,35 +276,33 @@ document.addEventListener("DOMContentLoaded", function () {
     photoName.textContent = file.name;
     photoName.classList.remove("product-photo-message");
     photoPreview.replaceChildren();
-
     previewUrl = URL.createObjectURL(file);
     const image = document.createElement("img");
     image.src = previewUrl;
     image.alt = "Pratinjau foto produk";
     photoPreview.appendChild(image);
     catalogPhoto.replaceChildren(image.cloneNode());
+    updateCatalog();
   }
 
-  photoButton.addEventListener("click", function () {
-    photoInput.click();
-  });
+  photoButton.addEventListener("click", () => photoInput.click());
   photoInput.addEventListener("change", updatePhoto);
-  form.addEventListener("input", updateCatalog);
-  form.addEventListener("change", updateCatalog);
-  form.querySelectorAll('input[name="kategori_produk"]').forEach((input) => {
-    input.addEventListener("change", updateExamples);
+  form.addEventListener("input", (event) => {
+    if (event.target.hasAttribute("data-size-field")) {
+      validateNewSizes(event.target.closest("[data-variant-section]"));
+    }
+    updateCatalog();
   });
+  form.addEventListener("change", updateCatalog);
 
-  picker.addEventListener("dragover", function (event) {
+  picker.addEventListener("dragover", (event) => {
     event.preventDefault();
     picker.classList.add("is-dragging");
   });
-  picker.addEventListener("dragleave", function (event) {
-    if (!picker.contains(event.relatedTarget)) {
-      picker.classList.remove("is-dragging");
-    }
+  picker.addEventListener("dragleave", (event) => {
+    if (!picker.contains(event.relatedTarget)) picker.classList.remove("is-dragging");
   });
-  picker.addEventListener("drop", function (event) {
+  picker.addEventListener("drop", (event) => {
     event.preventDefault();
     picker.classList.remove("is-dragging");
     const file = event.dataTransfer.files[0];
@@ -241,35 +312,59 @@ document.addEventListener("DOMContentLoaded", function () {
     selection.items.add(file);
     photoInput.files = selection.files;
     updatePhoto();
-    updateCatalog();
   });
 
-  updatePhoto();
-  updateExamples();
-  updateCatalog();
-  photoInput.addEventListener("invalid", function () {
-    if (!photoInput.files || photoInput.files.length === 0) {
-      showPhotoError("Pilih foto produk terlebih dahulu.");
-    }
+  photoInput.addEventListener("invalid", () => {
+    if (!photoInput.files?.length) showPhotoError("Pilih foto produk terlebih dahulu.");
   });
 
-  form.addEventListener("submit", function (event) {
+  form.addEventListener("submit", (event) => {
     if (submitting) {
       event.preventDefault();
       return;
     }
 
-    const error = validatePhoto(photoInput.files && photoInput.files[0]);
-    if (error) {
+    const categories = selectedCategories();
+    if (!categories.length || categoryPrices(categories, validVariantPrices()).some((prices) => !prices.length)) {
       event.preventDefault();
-      showPhotoError(error);
+      variantSubmitAttempted = true;
+      updateChecklist();
+      variantError.focus();
+      return;
+    }
+
+    const photoValidation = validatePhoto(photoInput.files?.[0]);
+    if (photoValidation) {
+      event.preventDefault();
+      showPhotoError(photoValidation);
       photoInput.reportValidity();
       photoButton.focus();
       return;
     }
 
     submitting = true;
+    saveButton.disabled = true;
+    saveButton.querySelector("span").textContent = "Menyimpan...";
   });
 
+  function hasUnsavedChanges() {
+    const original = new Map(originalDetails);
+    return productDetails().some(([label, value]) => value !== original.get(label));
+  }
+
+  cancelLink.addEventListener("click", (event) => {
+    if (hasUnsavedChanges() && !window.confirm("Perubahan belum disimpan. Yakin ingin meninggalkan halaman?")) {
+      event.preventDefault();
+    }
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (!submitting && hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
   window.addEventListener("pagehide", clearPreviewUrl, { once: true });
+
+  updatePhoto();
+  updateCatalog();
 });

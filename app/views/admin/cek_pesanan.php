@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 $ordersError = false;
 $orders = [];
@@ -31,6 +21,16 @@ try {
     error_log('[admin-orders] Failed to load orders: ' . $error->getMessage());
     $ordersError = true;
 }
+$verificationOrders = [];
+$otherOrders = [];
+foreach ($orders as $order) {
+    if (($order['status_pesanan'] ?? '') === 'MENUNGGU_VERIFIKASI') {
+        $verificationOrders[] = $order;
+    } else {
+        $otherOrders[] = $order;
+    }
+}
+$orders = array_merge($verificationOrders, $otherOrders);
 require_once __DIR__ . '/../../helpers/storage.php';
 $flash = $_SESSION['admin_order_message'] ?? null;
 unset($_SESSION['admin_order_message']);
@@ -97,7 +97,7 @@ $formatOrderDateValue = static function ($value): string {
     try {
         $date = new DateTimeImmutable((string) $value, new DateTimeZone('UTC'));
         $date = $date->setTimezone(new DateTimeZone('Asia/Jakarta'));
-        $months = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $months = nama_bulan_singkat();
         return $date->format('d') . ' ' . $months[(int) $date->format('n')] . $date->format(' Y, H:i') . ' WIB';
     } catch (Exception $error) {
         return (string) $value;
@@ -121,13 +121,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Cek Pesanan - Griya Sprei</title>
     <script>document.documentElement.classList.add('orders-js');</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">
     <link rel="stylesheet" href="/assets/css/admin/cekpesanan.css">
@@ -255,6 +251,10 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                         'length' => $detailItem['panjang'] ?? null,
                                         'width' => $detailItem['lebar'] ?? null,
                                         'height' => $detailItem['tinggi'] ?? null,
+                                        'pillowLength' => $detailItem['panjang_sarung_bantal'] ?? null,
+                                        'pillowWidth' => $detailItem['lebar_sarung_bantal'] ?? null,
+                                        'bolsterLength' => $detailItem['panjang_sarung_guling'] ?? null,
+                                        'bolsterWidth' => $detailItem['lebar_sarung_guling'] ?? null,
                                         'pillow' => (int) ($detailItem['tambah_sarban'] ?? 0),
                                         'bolster' => (int) ($detailItem['tambah_sargul'] ?? 0),
                                         'note' => (string) ($detailItem['catatan_pesanan'] ?? ''),
@@ -278,7 +278,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                     'DITOLAK' => 'Ditolak',
                                 ];
                                 $hasPayment = $paymentCode !== '';
-                                $principal = $order['tagihan_pokok'] === null ? null : (float) $order['tagihan_pokok'];
+                                $principal = (float) ($order['tagihan_pokok'] ?? 0) > 0
+                                    ? (float) $order['tagihan_pokok']
+                                    : null;
                                 $shippingCost = (float) ($order['ongkir'] ?? 0);
                                 $discount = $order['diskon'] === null ? null : (float) $order['diskon'];
                                 $hasCompleteBilling = $principal !== null && $shippingCost > 0;
@@ -335,7 +337,7 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                 $specifications = array_values(array_filter($specifications, static fn ($value) => trim((string) $value) !== ''));
                                 $shownSpecifications = array_slice($specifications, 0, 2);
                                 $isCustomSize = stripos($specificationText, 'Custom:') !== false;
-                                $sizeType = $isCustomSize ? 'Custom Size' : 'Standar';
+                                $sizeType = $isCustomSize ? 'Custom' : 'Standar';
                                 $sizeTypeClass = $isCustomSize ? 'custom' : 'standard';
                                 ?>
                                 <tr
@@ -512,9 +514,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                 );
                                 $actions = match ($statusCode) {
                                     'MENUNGGU_VERIFIKASI' => 'Detail + Verifikasi',
-                                    'MENUNGGU_PEMBAYARAN' => 'Detail + Rincian + Cek Pembayaran',
-                                    'DIPROSES' => 'Detail + Rincian + Input Resi',
-                                    default => 'Detail + Rincian',
+                                    'MENUNGGU_PEMBAYARAN' => 'Detail',
+                                    'DIPROSES' => 'Detail',
+                                    default => 'Detail',
                                 };
                                 ?>
                                 <tr>

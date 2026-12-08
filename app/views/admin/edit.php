@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/ProductController.php';
 
@@ -31,6 +21,8 @@ if (!$product) {
     http_response_code(404);
     exit('Produk tidak ditemukan.');
 }
+$product['variasi'] = $controller->getProductVariants($id);
+$product['kategori_jual'] = array_column($controller->getCatalogProductTypes($id), 'kategori_produk');
 
 $isEdit = true;
 require __DIR__ . '/product-form.php';

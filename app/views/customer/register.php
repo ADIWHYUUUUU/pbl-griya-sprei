@@ -2,12 +2,8 @@
 <html lang="id">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Daftar - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
 </head>
 
@@ -25,9 +21,9 @@
                 </p>
             </div>
         </header><!-- ===== JUDUL ===== -->
-        <div style="margin-bottom: 24px;">
-            <h2 style="margin-bottom: 5px;">Buat Akun</h2>
-            <p style="font-size: 14px; color: #777;">
+        <div class="login-intro">
+            <h2>Buat Akun</h2>
+            <p>
                 Daftar untuk mulai berbelanja di Griya Sprei
             </p>
         </div><!-- ===== FORM REGISTER ===== -->

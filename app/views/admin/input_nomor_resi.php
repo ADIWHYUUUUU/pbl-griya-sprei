@@ -1,12 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (($_SESSION['login'] ?? false) !== true || ($_SESSION['role'] ?? '') !== 'ADMIN') {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/OrderModel.php';
@@ -34,10 +27,6 @@ if (!in_array($order['status_pesanan'] ?? '', ['DIPROSES', 'DIKIRIM'], true)) {
     header('Location: /?page=admin-resi-list', true, 303);
     exit;
 }
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $normalizeStatus = static function ($status): array {
     $map = [
         'MENUNGGU_VERIFIKASI' => ['Perlu Verifikasi', 'waiting'],
@@ -87,8 +76,7 @@ $productSize .= ' cm';
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Input Nomor Pengiriman - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">

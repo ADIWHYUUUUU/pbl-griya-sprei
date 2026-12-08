@@ -1,15 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-if (
-    ($_SESSION['login'] ?? false) !== true ||
-    ($_SESSION['role'] ?? '') !== 'ADMIN'
-) {
-    header('Location: /?page=admin-login');
-    exit;
-}
+require_admin_view();
 
 require_once __DIR__ . '/../../controllers/ProductController.php';
 
@@ -19,19 +9,15 @@ $categories = [
     '' => 'Semua',
     'SPREI' => 'Sprei',
     'BED_COVER' => 'Bed Cover',
+    'SPREI_BED_COVER' => 'Sprei + Bedcover',
     'SARUNG_BANTAL_GULING' => 'Sarung Bantal & Guling',
-];
-$categoryAliases = [
-    'BEDCOVER' => 'BED_COVER',
-    'SARUNG_BANTAL' => 'SARUNG_BANTAL_GULING',
-    'SARUNG_GULING' => 'SARUNG_BANTAL_GULING',
 ];
 $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $category = is_string($_GET['kategori'] ?? null) ? $_GET['kategori'] : '';
 $category = isset($categories[$category]) ? $category : '';
-$filteredProducts = array_values(array_filter($products, static function ($product) use ($category, $categoryAliases, $query) {
-    $key = $product['kategori_produk'];
-    return ($category === '' || ($categoryAliases[$key] ?? $key) === $category)
+$filteredProducts = array_values(array_filter($products, static function ($product) use ($category, $query) {
+    $types = json_decode($product['kategori_jual_json'], true) ?: [product_normalize_category($product['kategori_produk'])];
+    return ($category === '' || in_array($category, $types, true))
         && ($query === '' || stripos($product['nama_produk'], $query) !== false);
 }));
 $pageSize = 10;
@@ -59,10 +45,6 @@ $successMessage = is_string($successKey) ? ($successMessages[$successKey] ?? '')
 $deleteError = $_SESSION['product_delete_error'] ?? '';
 unset($_SESSION['product_delete_error']);
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 function e($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -71,8 +53,7 @@ function e($value)
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Katalog Produk - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/admin/sidebar.css') ?>">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">
@@ -138,7 +119,6 @@ function e($value)
                         <col class="product-col-category">
                         <col class="product-col-size">
                         <col class="product-col-price">
-                        <col class="product-col-stock">
                         <col class="product-col-actions">
                     </colgroup>
                     <thead>
@@ -148,14 +128,13 @@ function e($value)
                             <th>Kategori</th>
                             <th>Ukuran Standar</th>
                             <th>Harga Dasar</th>
-                            <th>Stok</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php if (empty($products)): ?>
                         <tr>
-                            <td colspan="7" class="product-empty"><?= $query !== '' || $category !== '' ? 'Tidak ada produk yang cocok.' : 'Belum ada produk yang ditambahkan.' ?></td>
+                            <td colspan="6" class="product-empty"><?= $query !== '' || $category !== '' ? 'Tidak ada produk yang cocok.' : 'Belum ada produk yang ditambahkan.' ?></td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($products as $product): ?>
@@ -178,14 +157,20 @@ function e($value)
                             </td>
                             <td>
                                 <?php $key = $product['kategori_produk']; ?>
-                                <span class="product-category"><?= e($categories[$categoryAliases[$key] ?? $key] ?? $key) ?></span>
+                                <?php foreach (json_decode($product['kategori_jual_json'], true) ?: [product_normalize_category($key)] as $type): ?>
+                                    <span class="product-category"><?= e($categories[$type] ?? $type) ?></span>
+                                <?php endforeach; ?>
                             </td>
                             <td class="product-nowrap">
-                                <?= e($product['panjang_standar']) ?> ×
-                                <?= e($product['lebar_standar']) ?><?= $product['tinggi_standar'] !== null ? ' × ' . e($product['tinggi_standar']) : '' ?> cm
+                                <?php if (product_normalize_category($key) === 'SARUNG_BANTAL_GULING' && isset($product['panjang_sarung_bantal_standar'], $product['panjang_sarung_guling_standar'])): ?>
+                                    <div>Bantal <?= e($product['panjang_sarung_bantal_standar']) ?> × <?= e($product['lebar_sarung_bantal_standar']) ?> cm</div>
+                                    <div>Guling <?= e($product['panjang_sarung_guling_standar']) ?> × <?= e($product['lebar_sarung_guling_standar']) ?> cm</div>
+                                <?php else: ?>
+                                <?= e($product['panjang_default']) ?> ×
+                                <?= e($product['lebar_default']) ?><?= $product['tinggi_standar'] !== null ? ' × ' . e($product['tinggi_standar']) : '' ?> cm
+                                <?php endif; ?>
                             </td>
                             <td class="product-nowrap product-price">Rp <?= number_format((float) $product['harga_dasar'], 0, ',', '.') ?></td>
-                            <td><?= (int) $product['stok'] ?></td>
                             <td>
                                 <div class="product-actions">
                                     <a

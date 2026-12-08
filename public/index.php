@@ -1,6 +1,10 @@
 <?php
 
 require_once __DIR__ . '/../app/helpers/storage.php';
+require_once __DIR__ . '/../app/helpers/request.php';
+require_once __DIR__ . '/../app/helpers/product_pricing.php';
+require_once __DIR__ . '/../app/helpers/order_display.php';
+require_once __DIR__ . '/../app/services/RememberMeService.php';
 
 $action = $_GET['action'] ?? '';
 $action = is_string($action) ? $action : '';
@@ -14,6 +18,56 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 if (empty($_SESSION['csrf_token'])) {
 	$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$rememberRole = $isAdminRoute ? 'ADMIN' : 'CUSTOMER';
+$rememberCookie = RememberMeService::cookieName($rememberRole);
+$rememberRestored = false;
+if (
+	($_SESSION['login'] ?? false) !== true
+	&& isset($_COOKIE[$rememberCookie])
+) {
+	try {
+		require_once __DIR__ . '/../app/config/database.php';
+		$rememberRestored = (new RememberMeService($pdo))->restore($rememberRole);
+
+		if ($rememberRestored && $rememberRole === 'CUSTOMER') {
+			require_once __DIR__ . '/../app/models/CartModel.php';
+			$cartModel = new CartModel($pdo);
+			$userId = (int) $_SESSION['id_user'];
+			$storedCart = $cartModel->getCart($userId);
+			$sessionCart = is_array($_SESSION['cart'] ?? null) ? $_SESSION['cart'] : [];
+			$pendingCart = is_array($_SESSION['pending_cart'] ?? null) ? $_SESSION['pending_cart'] : [];
+			$cart = array_replace($storedCart, $sessionCart, $pendingCart);
+			foreach ($cart as $itemId => $item) {
+				if (is_string($itemId) && is_array($item)) {
+					$cartModel->saveItem($userId, $itemId, $item);
+				}
+			}
+			unset($_SESSION['pending_cart']);
+			if ($cart !== []) {
+				$_SESSION['cart'] = $cart;
+			}
+			if ($pendingCart !== []) {
+				$_SESSION['cart_message'] = 'Pesanan Anda berhasil ditambahkan ke keranjang.';
+				$_SESSION['cart_message_type'] = 'success';
+			}
+		}
+	} catch (Throwable $error) {
+		error_log('[remember-me] Session restoration failed: ' . get_class($error) . '.');
+		http_response_code(500);
+		echo 'Login persisten gagal dipulihkan. Silakan coba lagi.';
+		exit;
+	}
+}
+if ($rememberRestored && $action === '') {
+	if ($rememberRole === 'CUSTOMER' && $page === 'customer-login') {
+		header('Location: /?page=customer-home', true, 303);
+		exit;
+	}
+	if ($rememberRole === 'ADMIN' && $page === 'admin-login') {
+		header('Location: /?page=admin-dashboard', true, 303);
+		exit;
+	}
 }
 if (
 	($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
@@ -38,6 +92,10 @@ $passwordResetActions = [
 	'customer-password-reset-resend' => 'resendCode',
 	'customer-password-reset-verify' => 'verifyCode',
 	'customer-password-reset-save' => 'savePassword',
+	'admin-password-reset-request' => 'requestCode',
+	'admin-password-reset-resend' => 'resendCode',
+	'admin-password-reset-verify' => 'verifyCode',
+	'admin-password-reset-save' => 'savePassword',
 ];
 if ($action !== '') {
 	$isLogout = in_array($action, ['customer-logout', 'admin-logout'], true);
@@ -121,7 +179,7 @@ if ($action !== '') {
 			}
 		} elseif ($isPasswordResetAction) {
 			require_once __DIR__ . '/../app/controllers/PasswordResetController.php';
-			$controller = new PasswordResetController();
+			$controller = new PasswordResetController($isAdminRoute);
 			$controller->{$passwordResetActions[$action]}();
 		} else {
 			require_once __DIR__ . '/../app/controllers/AuthController.php';
@@ -223,21 +281,36 @@ if (
 	exit;
 }
 
+$autoCancelPages = array_merge($orderPages, [
+	'admin-orders', 'admin-order-verification', 'admin-payments',
+	'admin-resi-list', 'admin-resi-input', 'admin-dashboard',
+]);
+if (in_array($page, $autoCancelPages, true)) {
+	try {
+		require_once __DIR__ . '/../app/config/database.php';
+		require_once __DIR__ . '/../app/models/OrderModel.php';
+		(new OrderModel($pdo))->autoCancelExpiredOrders();
+	} catch (Throwable $autoCancelError) {
+		error_log('[auto-cancel] ' . $autoCancelError->getMessage());
+	}
+}
+
 if (!isset($pages[$page])) {
 	http_response_code(404);
 	echo 'Halaman tidak ditemukan.';
 	exit;
 }
 
-if (in_array($page, ['customer-password-otp', 'customer-password-reset'], true)) {
+$passwordResetPrefix = $isAdminRoute ? 'admin' : 'customer';
+if (in_array($page, ["{$passwordResetPrefix}-password-otp", "{$passwordResetPrefix}-password-reset"], true)) {
 	try {
 		require_once __DIR__ . '/../app/controllers/PasswordResetController.php';
-		$passwordResetController = new PasswordResetController();
-		$canAccess = $page === 'customer-password-otp'
+		$passwordResetController = new PasswordResetController($isAdminRoute);
+		$canAccess = $page === "{$passwordResetPrefix}-password-otp"
 			? $passwordResetController->canVerify()
 			: $passwordResetController->canReset();
 		if (!$canAccess) {
-			header('Location: /?page=customer-password-forgot', true, 303);
+			header("Location: /?page={$passwordResetPrefix}-password-forgot", true, 303);
 			exit;
 		}
 	} catch (Throwable $error) {

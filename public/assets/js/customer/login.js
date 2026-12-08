@@ -19,6 +19,7 @@ const submitButton = form.querySelector('button[type="submit"]');
 
 const rememberBox = document.getElementById("remember");
 let isSubmitting = false;
+const loginBlock = createLoginBlock(emailInput, submitButton, loginMessage, showLoginMessage, clearLoginMessage, () => isSubmitting);
 
 rememberBox.addEventListener("change", () => {
   if (!rememberBox.checked) {
@@ -26,7 +27,6 @@ rememberBox.addEventListener("change", () => {
   }
 });
 
-const MIN_PASSWORD = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function showLoginMessage(message) {
@@ -63,7 +63,7 @@ function validateEmail() {
 }
 
 function validatePassword() {
-  const valid = passwordInput.value.length >= MIN_PASSWORD;
+  const valid = passwordInput.value !== "";
 
   passwordField.classList.toggle("field--error", !valid);
   passwordHint.hidden = valid;
@@ -78,6 +78,7 @@ function validatePassword() {
 // Tombol hapus email
 emailInput.addEventListener("input", () => {
   clearLoginMessage();
+  loginBlock.update();
   clearEmailBtn.hidden = emailInput.value === "";
 
   if (emailField.classList.contains("field--error")) {
@@ -87,7 +88,7 @@ emailInput.addEventListener("input", () => {
 
 clearEmailBtn.addEventListener("click", () => {
   emailInput.value = "";
-  clearEmailBtn.hidden = true;
+  emailInput.dispatchEvent(new Event("input"));
 
   emailInput.focus();
 });
@@ -103,11 +104,13 @@ toggleBtn.addEventListener("click", () => {
     isHidden ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
   );
 
-  toggleBtn.style.color = isHidden ? "var(--green)" : "";
+  toggleBtn.style.color = isHidden ? "var(--color-primary-600)" : "";
 });
 
 passwordInput.addEventListener("input", () => {
-  clearLoginMessage();
+  if (!loginMessage.querySelector('[role="timer"]')) {
+    clearLoginMessage();
+  }
 
   if (passwordField.classList.contains("field--error")) {
     validatePassword();
@@ -126,7 +129,8 @@ emailInput.addEventListener("blur", () => {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (isSubmitting) {
+  loginBlock.update();
+  if (submitButton.disabled) {
     return;
   }
 
@@ -144,6 +148,7 @@ form.addEventListener("submit", async (e) => {
 
   formData.append("email", email);
   formData.append("password", password);
+  formData.append("remember", rememberBox.checked ? "1" : "0");
 
   isSubmitting = true;
   submitButton.disabled = true;
@@ -158,9 +163,11 @@ form.addEventListener("submit", async (e) => {
 
     // Login gagal
     if (!result.success) {
-      showLoginMessage(result.message || "email atau kata sandi salah.");
       isSubmitting = false;
-      submitButton.disabled = false;
+      if (!loginBlock.record(email, response, result)) {
+        showLoginMessage(result.message || "Email atau kata sandi salah.");
+      }
+      loginBlock.update();
       return;
     }
 
@@ -178,7 +185,7 @@ form.addEventListener("submit", async (e) => {
 
     showLoginMessage("Terjadi kesalahan saat login. Silakan coba lagi.");
     isSubmitting = false;
-    submitButton.disabled = false;
+    loginBlock.update();
   }
 });
 

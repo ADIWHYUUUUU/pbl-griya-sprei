@@ -1,15 +1,14 @@
 <?php
 $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
+$resetMessage = $_SESSION['admin_password_reset_message'] ?? '';
+unset($_SESSION['admin_password_reset_message']);
+$loginMessage = $resetMessage ?: ($needsAdminSession ? 'Masuk kembali sebagai admin untuk menghapus produk.' : '');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php require __DIR__ . '/../layouts/head-common.php'; ?>
     <title>Login Admin - Griya Sprei</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/assets/css/login.css">
     <link rel="stylesheet" href="/assets/css/logout.css">
 </head>
@@ -22,12 +21,12 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
             <p class="brand__tagline">Akses pengelolaan toko</p>
         </div>
     </header>
-    <div style="margin-bottom: 24px;">
-        <h2 style="margin-bottom: 5px;">Masuk Admin</h2>
-        <p style="font-size: 14px; color: #777;">Masuk untuk mengelola toko Griya Sprei</p>
+    <div class="login-intro">
+        <h2>Masuk Admin</h2>
+        <p>Masuk untuk mengelola toko Griya Sprei</p>
     </div>
     <form id="adminLoginForm" action="/?action=admin-login" method="post" novalidate>
-        <p class="flash-message" id="loginMessage" role="alert"<?= $needsAdminSession ? '' : ' hidden' ?>><?= $needsAdminSession ? 'Masuk kembali sebagai admin untuk menghapus produk.' : '' ?></p>
+        <p class="flash-message<?= $resetMessage !== '' ? ' flash-message--success' : '' ?>" id="loginMessage" role="<?= $resetMessage !== '' ? 'status' : 'alert' ?>"<?= $loginMessage === '' ? ' hidden' : '' ?>><?= htmlspecialchars($loginMessage, ENT_QUOTES, 'UTF-8') ?></p>
         <div class="field" id="emailField">
             <label class="field__label" for="email">Email <span class="required">*</span></label>
             <div class="input">
@@ -59,10 +58,12 @@ $needsAdminSession = ($_GET['reason'] ?? '') === 'product-delete';
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l4 4-4 4M14 12H3"/></svg>
             Masuk ke Dashboard
         </button>
+        <a class="forgot-password" href="/?page=admin-password-forgot">Lupa password?</a>
     </form>
     <p class="register">Belum punya akun admin? <a href="/?page=admin-register">Daftar akun</a></p>
 </main>
 <script src="/assets/js/logout.js" defer></script>
+<script src="/assets/js/login-block.js"></script>
 <script src="/assets/js/admin/login.js"></script>
 </body>
 </html>
