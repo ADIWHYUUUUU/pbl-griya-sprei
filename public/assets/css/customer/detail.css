@@ -14,10 +14,9 @@
 }
 
 .product-detail-page {
-  width: min(100% - 32px, 1200px);
-  max-width: 1200px;
+  width: 100%;
+  max-width: var(--container-max);
   margin: 28px auto 80px;
-  padding: 0;
 }
 
 .detail-breadcrumb {
@@ -691,7 +690,6 @@
 @media (min-width: 1101px) {
   .customer-product-detail .header {
     height: 74px;
-    padding-inline: 32px;
   }
 
   .customer-product-detail .brand__name {
@@ -703,9 +701,9 @@
   }
 
   .customer-product-detail .footer__inner {
-    max-width: 1440px;
     grid-template-columns: minmax(0, 748fr) minmax(0, 423fr) minmax(93px, 93fr);
-    padding: 44px 40px 34px;
+    padding-top: 44px;
+    padding-bottom: 34px;
   }
 
   .customer-product-detail .footer__title {
@@ -727,7 +725,6 @@
 
 @media (max-width: 900px) {
   .product-detail-page {
-    width: min(100% - 28px, 760px);
     margin-top: 20px;
   }
 
@@ -752,7 +749,6 @@
 
 @media (max-width: 700px) {
   .product-detail-page {
-    width: min(100% - 24px, 540px);
     margin-top: 16px;
     margin-bottom: 30px;
   }
