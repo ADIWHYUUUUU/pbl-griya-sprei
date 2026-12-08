@@ -117,7 +117,7 @@ class AdminOrderController
             ? ['type' => 'success', 'text' => $isGojek
                 ? 'Nomor telepon kurir Gojek berhasil disimpan dan status pesanan diperbarui menjadi dikirim.'
                 : 'Nomor resi berhasil disimpan dan status pesanan diperbarui menjadi dikirim.']
-            : ['type' => 'error', 'text' => 'Pesanan tidak ditemukan atau belum siap untuk dikirim.'];
+            : ['type' => 'error', 'text' => 'Pesanan tidak ditemukan, belum siap dikirim, atau belum memiliki pembayaran terverifikasi.'];
 
         header(
             'Location: ' . ($updated ? '/?page=admin-resi-list' : $redirect),

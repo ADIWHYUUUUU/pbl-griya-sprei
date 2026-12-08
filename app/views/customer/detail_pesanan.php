@@ -119,9 +119,12 @@ $paymentMethod = match ($payment['metode_pembayaran'] ?? '') {
     default => 'Transfer bank (BCA, BRI, BSI, atau Mandiri)',
 };
 $subtotal = array_sum(array_map(static fn (array $item): float => (float) $item['harga_satuan'] * (int) $item['jumlah'], $order['items']));
-$principal = (float) ($order['tagihan_pokok'] ?? $subtotal);
+$principal = (float) ($order['tagihan_pokok'] ?? 0) > 0
+    ? (float) $order['tagihan_pokok']
+    : $subtotal;
 $total = max(0, $principal + (float) $order['ongkir'] - (float) $order['diskon']);
-$final = $status !== 'MENUNGGU_VERIFIKASI' && ($status !== 'DIBATALKAN' || $order['tagihan_pokok'] !== null);
+$final = $status !== 'MENUNGGU_VERIFIKASI'
+    && ($status !== 'DIBATALKAN' || (float) ($order['tagihan_pokok'] ?? 0) > 0);
 $verified = $order['tanggal_verifikasi_admin'] && ($final || $payment);
 $proofType = match ($payment['bukti_mime'] ?? '') {
     'image/jpeg' => 'JPG',

@@ -47,9 +47,20 @@ body.resi-page {
     background: var(--color-bg);
     color: var(--color-primary-900);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.resi-page button,
+.resi-page input {
+    font-family: var(--font-sans);
 }
 
 .resi-page .admin-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
     background: var(--color-bg);
 }
 
@@ -205,8 +216,11 @@ body.resi-page {
     border: 1px solid var(--color-primary-900);
     border-radius: var(--radius-sm);
     background: var(--color-primary-900);
+    color: var(--color-surface);
     font-size: var(--fs-xs);
     font-weight: 500;
+    line-height: var(--lh-tight);
+    text-decoration: none;
     transition: background-color 0.2s, border-color 0.2s;
 }
 
@@ -628,23 +642,36 @@ body.resi-page {
 }
 
 .resi-page .pager {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin: 0;
 }
 
 .resi-page .pager .page-number {
-    width: auto;
-    min-width: 27px;
-    height: 27px;
-    padding: 0 var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 var(--space-3);
     border-color: var(--color-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
     color: var(--color-primary-700);
     font-size: var(--fs-xs);
     font-weight: 500;
+    line-height: var(--lh-tight);
+    white-space: nowrap;
     cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.resi-page .pager .page-number:hover:not(:disabled):not(.active) {
+    border-color: var(--color-primary-400);
+    background: var(--color-primary-100);
 }
 
 .resi-page .pager .page-number.active {
@@ -654,7 +681,10 @@ body.resi-page {
 }
 
 .resi-page .pager .page-number:disabled {
+    border-color: var(--color-border);
+    background: var(--color-bg);
     color: var(--color-primary-600);
+    opacity: 0.7;
     cursor: default;
 }
 

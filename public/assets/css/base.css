@@ -415,7 +415,7 @@ button {
   display: block;
   height: 2px;
   border-radius: var(--radius-sm);
-  background: currentColor;
+  background: #000;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 .header--open .burger__bar:nth-child(1) {

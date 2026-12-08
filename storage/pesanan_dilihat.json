@@ -1,6 +1,7 @@
 {
     "19": {
-        "130": "MENUNGGU_PEMBAYARAN|0||",
+        "131": "MENUNGGU_VERIFIKASI|0||",
+        "130": "DIPROSES|1||",
         "99": "DIBATALKAN|0||",
         "49": "DIBATALKAN|0||",
         "29": "DIPROSES|1||",

@@ -119,18 +119,28 @@ document.addEventListener('DOMContentLoaded', function () {
                     return value !== null && value !== undefined && String(value) !== '';
                 });
             const size = sizeValues.length >= 2 ? sizeValues.join(' × ') + ' cm' : '-';
+            const pillowSize = Number(item.pillowLength) > 0 && Number(item.pillowWidth) > 0
+                ? item.pillowLength + ' × ' + item.pillowWidth + ' cm'
+                : null;
+            const bolsterSize = Number(item.bolsterLength) > 0 && Number(item.bolsterWidth) > 0
+                ? item.bolsterLength + ' × ' + item.bolsterWidth + ' cm'
+                : null;
             const completeness = displayValue(item.quantity, '0') + ' ' + completenessLabel
                 + (extras.length ? ' + ' + extras.join(' + ') : '');
             const additions = extras.length ? extras.map(function (extra) {
                 return '+' + extra;
             }).join(', ') : '-';
             const specificationFields = createElement('div', 'order-detail-fields order-detail-fields--specification');
+            if (!pillowSize && !bolsterSize) {
+                specificationFields.appendChild(createField('Ukuran', size));
+            }
             specificationFields.append(
-                createField('Ukuran', size),
                 createField('Kelengkapan', completeness),
                 createField('Tambahan', additions),
                 createField('Catatan Pelanggan', item.note)
             );
+            if (pillowSize) specificationFields.appendChild(createField('Ukuran Sarung Bantal', pillowSize));
+            if (bolsterSize) specificationFields.appendChild(createField('Ukuran Sarung Guling', bolsterSize));
             itemElement.appendChild(specificationFields);
             itemsContainer.appendChild(itemElement);
         });

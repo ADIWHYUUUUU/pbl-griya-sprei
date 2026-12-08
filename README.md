@@ -52,7 +52,11 @@ psql -f database/migrations/32_normalisasi_ukuran_produk.sql
 psql -f database/migrations/33_nonaktifkan_stok_pesanan.sql
 psql -f database/migrations/34_hapus_view_produk_ukuran_default.sql
 psql -f database/migrations/35_produk_terlaris_trigger.sql
+psql -f database/migrations/36_hapus_kolom_stok_dipotong.sql
 ```
+
+Untuk menyamakan perhitungan total pada laporan penjualan dan menampilkan ukuran sarung,
+jalankan migration `37_konsistensi_laporan_penjualan.sql` setelah migration sebelumnya.
 
 Atur koneksi `psql` dengan `PGHOST`, `PGPORT`, `PGDATABASE`, dan `PGUSER` sesuai
 `DB_HOST`, `DB_PORT`, `DB_NAME`, dan `DB_USER` di `.env`, atau jalankan file SQL

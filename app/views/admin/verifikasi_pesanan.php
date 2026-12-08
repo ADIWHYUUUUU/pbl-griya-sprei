@@ -32,7 +32,9 @@ $shippingLabels = [
     'EKSPEDISI_JNT' => 'J&T Express',
 ];
 $canVerify = $order['status_pesanan'] === 'MENUNGGU_VERIFIKASI';
-$principal = $order['tagihan_pokok'] ?? $order['subtotal'];
+$principal = (float) ($order['tagihan_pokok'] ?? 0) > 0
+    ? (float) $order['tagihan_pokok']
+    : $order['subtotal'];
 $total = max(0, $principal + $order['ongkir'] - $order['diskon']);
 ?>
 <!DOCTYPE html>
@@ -111,12 +113,17 @@ $total = max(0, $principal + $order['ongkir'] - $order['diskon']);
                         <article class="verification-product">
                             <h3><?= $escape($product['nama']) ?></h3>
                             <dl>
-                                <div>
-                                    <dt>Ukuran Kasur</dt>
-                                    <dd><?= $escape($product['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar') ?>:
-                                        <strong><?= (int) $product['panjang'] ?> × <?= (int) $product['lebar'] ?><?= $product['tinggi'] === null ? '' : ' × ' . (int) $product['tinggi'] ?> cm</strong>
-                                    </dd>
-                                </div>
+                                <?php if (
+                                    $product['panjang_sarung_bantal'] === null
+                                    && $product['panjang_sarung_guling'] === null
+                                ): ?>
+                                    <div>
+                                        <dt>Ukuran</dt>
+                                        <dd><?= $escape($product['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar') ?>:
+                                            <strong><?= (int) $product['panjang'] ?> × <?= (int) $product['lebar'] ?><?= $product['tinggi'] === null ? '' : ' × ' . (int) $product['tinggi'] ?> cm</strong>
+                                        </dd>
+                                    </div>
+                                <?php endif; ?>
                                 <div>
                                     <dt>Kelengkapan</dt>
                                     <dd>
@@ -133,7 +140,16 @@ $total = max(0, $principal + $order['ongkir'] - $order['diskon']);
                                     </dd>
                                 </div>
                                 <div><dt>Jumlah</dt><dd><?= (int) $product['jumlah'] ?> pcs</dd></div>
-                                <div><dt>Subtotal Produk</dt><dd><?= $escape($rupiah($product['subtotal'])) ?></dd></div>
+                                <?php if ($product['panjang_sarung_bantal'] !== null && $product['lebar_sarung_bantal'] !== null): ?>
+                                    <div><dt>Ukuran Sarung Bantal</dt><dd><?= (int) $product['panjang_sarung_bantal'] ?> × <?= (int) $product['lebar_sarung_bantal'] ?> cm</dd></div>
+                                <?php endif; ?>
+                                <?php if ($product['panjang_sarung_guling'] !== null && $product['lebar_sarung_guling'] !== null): ?>
+                                    <div><dt>Ukuran Sarung Guling</dt><dd><?= (int) $product['panjang_sarung_guling'] ?> × <?= (int) $product['lebar_sarung_guling'] ?> cm</dd></div>
+                                <?php endif; ?>
+                                <div>
+                                    <dt>Subtotal Produk</dt>
+                                    <dd><?= $product['harga_satuan'] === null ? 'Belum ditetapkan' : $escape($rupiah($product['subtotal'])) ?></dd>
+                                </div>
                             </dl>
                             <?php if ($product['catatan'] !== ''): ?>
                                 <div class="verification-note">

@@ -154,10 +154,10 @@ class OrderModel
                     'tinggi' => $row['tinggi'] === null ? null : (int) $row['tinggi'],
                     'tambah_sarban' => (int) $row['tambah_sarban'],
                     'tambah_sargul' => (int) $row['tambah_sargul'],
-                    'panjang_sarung_bantal' => $row['panjang_sarung_bantal'],
-                    'lebar_sarung_bantal' => $row['lebar_sarung_bantal'],
-                    'panjang_sarung_guling' => $row['panjang_sarung_guling'],
-                    'lebar_sarung_guling' => $row['lebar_sarung_guling'],
+                    'panjang_sarung_bantal' => $row['panjang_sarung_bantal'] === null ? null : (int) $row['panjang_sarung_bantal'],
+                    'lebar_sarung_bantal' => $row['lebar_sarung_bantal'] === null ? null : (int) $row['lebar_sarung_bantal'],
+                    'panjang_sarung_guling' => $row['panjang_sarung_guling'] === null ? null : (int) $row['panjang_sarung_guling'],
+                    'lebar_sarung_guling' => $row['lebar_sarung_guling'] === null ? null : (int) $row['lebar_sarung_guling'],
                     'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
                 ];
                 $orders[$orderId]['subtotal'] += ($price ?? 0.0) * $quantity;
@@ -165,7 +165,9 @@ class OrderModel
         }
 
         foreach ($orders as &$order) {
-            $principal = $order['tagihan_pokok'] ?? $order['subtotal'];
+            $principal = (float) ($order['tagihan_pokok'] ?? 0) > 0
+                ? (float) $order['tagihan_pokok']
+                : $order['subtotal'];
             $order['total'] = max(0, $principal + $order['ongkir'] - $order['diskon']);
         }
         unset($order);
@@ -198,6 +200,10 @@ class OrderModel
                 d.tinggi,
                 d.tambah_sarban,
                 d.tambah_sargul,
+                d.panjang_sarung_bantal,
+                d.lebar_sarung_bantal,
+                d.panjang_sarung_guling,
+                d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 CASE WHEN d.tipe_ukuran = 'CUSTOM'
                     THEN d.harga_satuan
@@ -254,7 +260,12 @@ class OrderModel
                 'tinggi' => $row['tinggi'] === null ? null : (int) $row['tinggi'],
                 'tambah_sarban' => (int) $row['tambah_sarban'],
                 'tambah_sargul' => (int) $row['tambah_sargul'],
+                'panjang_sarung_bantal' => $row['panjang_sarung_bantal'] === null ? null : (int) $row['panjang_sarung_bantal'],
+                'lebar_sarung_bantal' => $row['lebar_sarung_bantal'] === null ? null : (int) $row['lebar_sarung_bantal'],
+                'panjang_sarung_guling' => $row['panjang_sarung_guling'] === null ? null : (int) $row['panjang_sarung_guling'],
+                'lebar_sarung_guling' => $row['lebar_sarung_guling'] === null ? null : (int) $row['lebar_sarung_guling'],
                 'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
+                'harga_satuan' => $price,
                 'subtotal' => ($price ?? 0.0) * $quantity,
             ];
             $order['subtotal'] += ($price ?? 0.0) * $quantity;
@@ -299,6 +310,10 @@ class OrderModel
                 d.tinggi,
                 d.tambah_sarban,
                 d.tambah_sargul,
+                d.panjang_sarung_bantal,
+                d.lebar_sarung_bantal,
+                d.panjang_sarung_guling,
+                d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 produk.nama_produk,
                 produk.gambar_produk
@@ -316,20 +331,30 @@ class OrderModel
     public function saveShipmentDetails(int $orderId, string $shippingValue, string $shippingNote, bool $isGojek): bool
     {
         $sql = $isGojek
-            ? "UPDATE pesanan
+            ? "UPDATE pesanan AS p
                SET nomor_resi = NULL,
                    nomor_telepon_kurir = :shipping_value,
                    catatan_pengiriman = :catatan_pengiriman,
                    status_pesanan = 'DIKIRIM'
-               WHERE id_pesanan = :order_id
-                 AND status_pesanan::text IN ('DIPROSES', 'DIKIRIM')"
-            : "UPDATE pesanan
+               WHERE p.id_pesanan = :order_id
+                 AND p.status_pesanan::text IN ('DIPROSES', 'DIKIRIM')
+                 AND EXISTS (
+                    SELECT 1 FROM pembayaran AS b
+                    WHERE b.id_pesanan = p.id_pesanan
+                      AND b.status_pembayaran::text = 'TERVERIFIKASI'
+                 )"
+            : "UPDATE pesanan AS p
                SET nomor_resi = :shipping_value,
                    nomor_telepon_kurir = NULL,
                    catatan_pengiriman = :catatan_pengiriman,
                    status_pesanan = 'DIKIRIM'
-               WHERE id_pesanan = :order_id
-                 AND status_pesanan::text IN ('DIPROSES', 'DIKIRIM')";
+               WHERE p.id_pesanan = :order_id
+                 AND p.status_pesanan::text IN ('DIPROSES', 'DIKIRIM')
+                 AND EXISTS (
+                    SELECT 1 FROM pembayaran AS b
+                    WHERE b.id_pesanan = p.id_pesanan
+                      AND b.status_pembayaran::text = 'TERVERIFIKASI'
+                 )";
         $statement = $this->pdo->prepare($sql);
         $statement->execute([
             ':shipping_value' => $shippingValue,
@@ -366,6 +391,13 @@ class OrderModel
                 );
                 $payment->execute(['id' => $orderId]);
                 $allowed = $payment->fetchColumn() === false;
+            } elseif ($allowed && $newStatus === 'SELESAI') {
+                $payment = $this->pdo->prepare(
+                    "SELECT 1 FROM pembayaran WHERE id_pesanan = :id
+                     AND status_pembayaran::text = 'TERVERIFIKASI' LIMIT 1"
+                );
+                $payment->execute(['id' => $orderId]);
+                $allowed = $payment->fetchColumn() !== false;
             }
 
             if ($allowed) {
@@ -419,6 +451,18 @@ class OrderModel
             }
             if (!in_array($newStatus, $transitions[$currentStatus] ?? [], true)) {
                 throw new DomainException('Perpindahan status tersebut tidak diizinkan.');
+            }
+            if ($newStatus === 'SELESAI') {
+                $payment = $this->pdo->prepare(
+                    "SELECT 1 FROM pembayaran
+                     WHERE id_pesanan = :order_id
+                       AND status_pembayaran::text = 'TERVERIFIKASI'
+                     LIMIT 1"
+                );
+                $payment->execute([':order_id' => $orderId]);
+                if ($payment->fetchColumn() === false) {
+                    throw new DomainException('Pesanan belum memiliki pembayaran terverifikasi.');
+                }
             }
             if (isset($workflowMessages[$newStatus])) {
                 throw new DomainException($workflowMessages[$newStatus]);

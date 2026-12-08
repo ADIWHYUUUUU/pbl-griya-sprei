@@ -251,6 +251,10 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                         'length' => $detailItem['panjang'] ?? null,
                                         'width' => $detailItem['lebar'] ?? null,
                                         'height' => $detailItem['tinggi'] ?? null,
+                                        'pillowLength' => $detailItem['panjang_sarung_bantal'] ?? null,
+                                        'pillowWidth' => $detailItem['lebar_sarung_bantal'] ?? null,
+                                        'bolsterLength' => $detailItem['panjang_sarung_guling'] ?? null,
+                                        'bolsterWidth' => $detailItem['lebar_sarung_guling'] ?? null,
                                         'pillow' => (int) ($detailItem['tambah_sarban'] ?? 0),
                                         'bolster' => (int) ($detailItem['tambah_sargul'] ?? 0),
                                         'note' => (string) ($detailItem['catatan_pesanan'] ?? ''),
@@ -274,7 +278,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                     'DITOLAK' => 'Ditolak',
                                 ];
                                 $hasPayment = $paymentCode !== '';
-                                $principal = $order['tagihan_pokok'] === null ? null : (float) $order['tagihan_pokok'];
+                                $principal = (float) ($order['tagihan_pokok'] ?? 0) > 0
+                                    ? (float) $order['tagihan_pokok']
+                                    : null;
                                 $shippingCost = (float) ($order['ongkir'] ?? 0);
                                 $discount = $order['diskon'] === null ? null : (float) $order['diskon'];
                                 $hasCompleteBilling = $principal !== null && $shippingCost > 0;
