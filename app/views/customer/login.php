@@ -23,7 +23,7 @@ unset($_SESSION['login_return_url']);
 
         <!-- ===== BRAND ===== -->
         <header class="brand">
-            <img class="brand__logo" src="/assets/images/logo.png" alt="Logo Griya Sprei">
+            <img class="brand__logo" src="/uploads/images/logo.png" alt="Logo Griya Sprei">
             <div>
                 <h1 class="brand__name">Griya Sprei</h1>
                 <p class="brand__tagline">Homemade Pillow, Bolster, Sprei, Bedcover, Etc.</p>
