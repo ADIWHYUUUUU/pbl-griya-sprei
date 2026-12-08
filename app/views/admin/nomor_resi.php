@@ -71,7 +71,7 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
 <html lang="id">
 <head>
     <?php require __DIR__ . '/../layouts/head-common.php'; ?>
-    <title>Input Nomor Resi - Griya Sprei</title>
+    <title>Daftar Nomor Resi - Griya Sprei</title>
     <link rel="stylesheet" href="/assets/css/admin/sidebar.css">
     <link rel="stylesheet" href="/assets/css/admin/dashboard-new.css">
     <link rel="stylesheet" href="/assets/css/admin/nomor_resi.css?v=<?= (int) filemtime(__DIR__ . '/../../../public/assets/css/admin/nomor_resi.css') ?>">
