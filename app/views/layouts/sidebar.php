@@ -6,7 +6,7 @@ $namaAdmin = $_SESSION['nama'] ?? 'Admin';
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-main">
         <div class="sidebar-brand">
-            <img class="brand-icon" src="/assets/images/logo.png" alt="Logo Griya Sprei">
+            <img class="brand-icon" src="/uploads/images/logo.png" alt="Logo Griya Sprei">
             <div class="brand-text">
                 <h2>Griya Sprei</h2>
                 <p>Sistem Kelola Toko</p>
