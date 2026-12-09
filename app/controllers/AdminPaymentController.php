@@ -47,7 +47,7 @@ class AdminPaymentController
         $decision = $_POST['decision'] ?? '';
         try {
             if ($decision === 'verify') {
-                $this->model->verifyAdminPayment((int) $paymentId);
+                $this->model->verifyAdminPayment((int) $paymentId, current_user_id());
                 $this->redirectWithMessage('Pembayaran berhasil diverifikasi.', 'success');
             }
 
@@ -56,7 +56,7 @@ class AdminPaymentController
                 if (!is_string($reason)) {
                     $reason = '';
                 }
-                $this->model->rejectAdminPayment((int) $paymentId, $reason);
+                $this->model->rejectAdminPayment((int) $paymentId, $reason, current_user_id());
                 $this->redirectWithMessage('Bukti pembayaran ditolak.', 'success');
             }
 

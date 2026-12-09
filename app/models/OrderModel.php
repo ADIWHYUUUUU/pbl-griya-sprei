@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../helpers/payment_deadline.php';
+require_once __DIR__ . '/../helpers/audit.php';
 
 class OrderModel
 {
@@ -325,7 +326,7 @@ class OrderModel
         return $order;
     }
 
-    public function saveShipmentDetails(int $orderId, string $shippingValue, string $shippingNote, bool $isGojek): bool
+    public function saveShipmentDetails(int $orderId, string $shippingValue, string $shippingNote, bool $isGojek, ?int $adminId = null): bool
     {
         $sql = $isGojek
             ? "UPDATE pesanan AS p
@@ -352,12 +353,23 @@ class OrderModel
                     WHERE b.id_pesanan = p.id_pesanan
                       AND b.status_pembayaran::text = 'TERVERIFIKASI'
                  )";
-        $statement = $this->pdo->prepare($sql);
-        $statement->execute([
-            ':shipping_value' => $shippingValue,
-            ':catatan_pengiriman' => $shippingNote,
-            ':order_id' => $orderId,
-        ]);
+        // Transaksi diperlukan agar pelaku (set_audit_actor) ikut tercatat di riwayat status.
+        $this->pdo->beginTransaction();
+        try {
+            set_audit_actor($this->pdo, $adminId);
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute([
+                ':shipping_value' => $shippingValue,
+                ':catatan_pengiriman' => $shippingNote,
+                ':order_id' => $orderId,
+            ]);
+            $this->pdo->commit();
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
 
         return $statement->rowCount() === 1;
     }
@@ -370,6 +382,7 @@ class OrderModel
 
         $this->pdo->beginTransaction();
         try {
+            set_audit_actor($this->pdo, $customerId);
             $lock = $this->pdo->prepare(
                 'SELECT status_pesanan::text FROM pesanan
                  WHERE id_pesanan = :id AND id_user = :customer FOR UPDATE'
@@ -412,7 +425,7 @@ class OrderModel
         }
     }
 
-    public function changeAdminOrderStatus(int $orderId, string $newStatus): void
+    public function changeAdminOrderStatus(int $orderId, string $newStatus, ?int $adminId = null): void
     {
         $transitions = [
             'MENUNGGU_VERIFIKASI' => ['MENUNGGU_PEMBAYARAN', 'DIBATALKAN'],
@@ -434,6 +447,7 @@ class OrderModel
 
         $this->pdo->beginTransaction();
         try {
+            set_audit_actor($this->pdo, $adminId);
             $lock = $this->pdo->prepare(
                 'SELECT status_pesanan::text
                  FROM pesanan
@@ -483,10 +497,11 @@ class OrderModel
         }
     }
 
-    public function verifyOrder(int $orderId, array $unitPrices, int $shipping, int $discount): bool
+    public function verifyOrder(int $orderId, array $unitPrices, int $shipping, int $discount, ?int $adminId = null): bool
     {
         $this->pdo->beginTransaction();
         try {
+            set_audit_actor($this->pdo, $adminId);
             $lock = $this->pdo->prepare(
                 'SELECT status_pesanan::text FROM pesanan WHERE id_pesanan = :order_id FOR UPDATE'
             );
@@ -527,12 +542,14 @@ class OrderModel
                 SET ongkir = :ongkir,
                     diskon = :diskon,
                     status_pesanan = 'MENUNGGU_PEMBAYARAN',
-                    tanggal_verifikasi_admin = CURRENT_TIMESTAMP
+                    tanggal_verifikasi_admin = CURRENT_TIMESTAMP,
+                    diverifikasi_oleh = :admin
                 WHERE id_pesanan = :order_id"
             );
             $update->execute([
                 ':ongkir' => $shipping,
                 ':diskon' => $discount,
+                ':admin' => $adminId,
                 ':order_id' => $orderId,
             ]);
             $this->pdo->commit();
@@ -550,7 +567,7 @@ class OrderModel
         $this->pdo->beginTransaction();
 
         try {
-            $order['no_invoice'] = $this->createInvoice($items);
+            $order['no_invoice'] = $this->createInvoice();
             $orderStatement = $this->pdo->prepare(
                 'INSERT INTO pesanan (
                     id_user,
@@ -670,64 +687,26 @@ class OrderModel
         }
     }
 
-    private function createInvoice(array $items): string
+    /**
+     * Nomor invoice atomik (S8): INV-YYYYMMDD-NNNN, nomor urut per hari (WIB).
+     * Kategori dan produk tidak lagi dimasukkan ke nomor; keduanya dibaca dari detail_pesanan.
+     */
+    private function createInvoice(): string
     {
-        $firstItem = $items[0] ?? null;
-        if (!is_array($firstItem)) {
-            throw new InvalidArgumentException('Pesanan harus memiliki setidaknya satu produk.');
-        }
+        $invoiceDate = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Ymd');
 
-        $categoryCode = match ($firstItem['kategori_produk'] ?? '') {
-            'SPREI' => 'SP',
-            'BED_COVER' => 'BC',
-            'SPREI_BED_COVER' => 'SPBC',
-            'SARUNG_BANTAL' => 'SB',
-            'SARUNG_GULING' => 'SG',
-            'SARUNG_BANTAL_GULING' => 'SBG',
-            default => throw new UnexpectedValueException('Kategori produk tidak valid untuk nomor invoice.'),
-        };
-        $productId = filter_var($firstItem['id_produk'] ?? null, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        if ($productId === false || $productId === null) {
-            throw new UnexpectedValueException('ID produk tidak valid untuk nomor invoice.');
-        }
-
-        $businessTimezone = new DateTimeZone('Asia/Jakarta');
-        $today = new DateTimeImmutable('now', $businessTimezone);
-        $invoiceDate = $today->format('Ymd');
-        $dayStart = $today->setTime(0, 0)->setTimezone(new DateTimeZone('UTC'));
-        $nextDay = $dayStart->modify('+1 day');
+        // Kunci per hari agar dua checkout bersamaan tidak mendapat nomor yang sama.
         $lockStatement = $this->pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:lock_key))');
         $lockStatement->execute([':lock_key' => 'invoice-' . $invoiceDate]);
 
         $sequenceStatement = $this->pdo->prepare(
-            "SELECT GREATEST(
-                (
-                    SELECT COUNT(*)
-                    FROM pesanan
-                    WHERE tanggal_pesan >= :day_start AND tanggal_pesan < :next_day
-                ),
-                (
-                    SELECT COALESCE(MAX(substring(no_invoice FROM '([0-9]+)$')::integer), 0)
-                    FROM pesanan
-                    WHERE no_invoice LIKE :invoice_prefix
-                )
-            )"
+            "SELECT COALESCE(MAX(substring(no_invoice FROM '([0-9]+)$')::integer), 0)
+             FROM pesanan
+             WHERE no_invoice LIKE :invoice_prefix"
         );
-        $sequenceStatement->execute([
-            ':day_start' => $dayStart->format('Y-m-d H:i:s'),
-            ':next_day' => $nextDay->format('Y-m-d H:i:s'),
-            ':invoice_prefix' => 'INV-' . $invoiceDate . '-%',
-        ]);
+        $sequenceStatement->execute([':invoice_prefix' => 'INV-' . $invoiceDate . '-%']);
         $sequence = (int) $sequenceStatement->fetchColumn() + 1;
 
-        return sprintf(
-            'INV-%s-%s-%d-%04d',
-            $invoiceDate,
-            $categoryCode,
-            $productId,
-            $sequence
-        );
+        return sprintf('INV-%s-%04d', $invoiceDate, $sequence);
     }
 }

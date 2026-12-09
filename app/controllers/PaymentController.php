@@ -81,8 +81,16 @@ class PaymentController
             $this->setError($orderId, 'Nominal transfer harus sama dengan total tagihan.');
         }
 
-        $senderName = $this->getOptionalText('nama_pemilik_pengirim', 100, 'Nama pemilik rekening maksimal 100 karakter.', $orderId);
-        $senderAccount = $this->getOptionalText('nomor_rekening_pengirim', 50, 'Nomor rekening pengirim maksimal 50 karakter.', $orderId);
+        // Nama pemilik rekening WAJIB; nomor rekening OPSIONAL (tetapi bila diisi harus angka).
+        $senderName = $this->getTrimmedText('nama_pemilik_pengirim', 100, 'Nama pemilik rekening maksimal 100 karakter.', $orderId);
+        if ($senderName === '') {
+            $this->setError($orderId, 'Nama pemilik rekening pengirim wajib diisi.');
+        }
+        $senderAccount = $this->getTrimmedText('nomor_rekening_pengirim', 50, 'Nomor rekening pengirim maksimal 50 karakter.', $orderId);
+        $senderAccount = preg_replace('/[\s\-]+/', '', $senderAccount) ?? '';
+        if ($senderAccount !== '' && preg_match('/^[0-9]{3,50}$/', $senderAccount) !== 1) {
+            $this->setError($orderId, 'Nomor rekening pengirim hanya boleh berisi angka (3 sampai 50 digit).');
+        }
 
         $file = $_FILES['bukti_transfer'] ?? null;
         if (!is_array($file)) {
@@ -139,7 +147,7 @@ class PaymentController
         $this->redirect($orderId);
     }
 
-    private function getOptionalText(string $key, int $maxLength, string $errorMessage, int $orderId): string
+    private function getTrimmedText(string $key, int $maxLength, string $errorMessage, int $orderId): string
     {
         $value = $_POST[$key] ?? '';
         if (!is_string($value)) {

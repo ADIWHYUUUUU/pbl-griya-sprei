@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../helpers/payment_deadline.php';
+require_once __DIR__ . '/../helpers/audit.php';
 
 class PaymentModel
 {
@@ -56,15 +57,17 @@ class PaymentModel
         $order['items'] = $itemStatement->fetchAll();
 
         $paymentStatement = $this->pdo->prepare(
-            'SELECT id_pembayaran, metode_pembayaran::text AS metode_pembayaran,
-                    nominal_transfer, bukti_transfer,
-                    status_pembayaran::text AS status_pembayaran,
-                    bukti_nama_asli, bukti_ukuran, bukti_mime, tanggal_upload,
-                    catatan_admin, tanggal_verifikasi, nama_pemilik_pengirim,
-                    RIGHT(nomor_rekening_pengirim, 4) AS akhir_rekening
-             FROM pembayaran
-             WHERE id_pesanan = :id_pesanan
-             ORDER BY tanggal_upload DESC, id_pembayaran DESC
+            'SELECT b.id_pembayaran, b.metode_pembayaran::text AS metode_pembayaran,
+                    b.nominal_transfer, b.bukti_transfer,
+                    b.status_pembayaran::text AS status_pembayaran,
+                    b.bukti_nama_asli, b.bukti_ukuran, b.bukti_mime, b.tanggal_upload,
+                    b.catatan_admin, b.tanggal_verifikasi,
+                    r.nama_pemilik AS nama_pemilik_pengirim,
+                    RIGHT(r.nomor_rekening, 4) AS akhir_rekening
+             FROM pembayaran b
+             LEFT JOIN rekening_pengirim r ON r.id_rekening = b.id_rekening_pengirim
+             WHERE b.id_pesanan = :id_pesanan
+             ORDER BY b.tanggal_upload DESC, b.id_pembayaran DESC
              LIMIT 1'
         );
         $paymentStatement->execute([':id_pesanan' => $orderId]);
@@ -82,13 +85,21 @@ class PaymentModel
         string $senderAccount
     ): void
     {
+        $senderName = trim($senderName);
+        $senderAccount = trim($senderAccount);
+        if ($senderName === '') {
+            throw new DomainException('Nama pemilik rekening pengirim wajib diisi.');
+        }
+
         $this->pdo->beginTransaction();
         try {
             $orderStatement = $this->pdo->prepare(
-                'SELECT status_pesanan::text FROM pesanan WHERE id_pesanan = :id_pesanan FOR UPDATE'
+                'SELECT status_pesanan::text AS status_pesanan, id_user
+                 FROM pesanan WHERE id_pesanan = :id_pesanan FOR UPDATE'
             );
             $orderStatement->execute([':id_pesanan' => $orderId]);
-            if ($orderStatement->fetchColumn() !== self::ORDER_STATUS_BEFORE_FULL_PAYMENT) {
+            $orderRow = $orderStatement->fetch();
+            if (!$orderRow || $orderRow['status_pesanan'] !== self::ORDER_STATUS_BEFORE_FULL_PAYMENT) {
                 throw new DomainException('Pesanan belum dapat menerima pembayaran.');
             }
 
@@ -114,17 +125,32 @@ class PaymentModel
                 throw new DomainException('Batas waktu pembayaran sudah lewat.');
             }
 
+            // Rekening yang sama milik pelanggan yang sama dipakai ulang (UNIQUE NULLS NOT DISTINCT).
+            $accountStatement = $this->pdo->prepare(
+                'INSERT INTO rekening_pengirim (id_user, nama_pemilik, nomor_rekening)
+                 VALUES (:id_user, :nama_pemilik, :nomor_rekening)
+                 ON CONFLICT (id_user, nama_pemilik, nomor_rekening)
+                 DO UPDATE SET nama_pemilik = EXCLUDED.nama_pemilik
+                 RETURNING id_rekening'
+            );
+            $accountStatement->execute([
+                ':id_user' => (int) $orderRow['id_user'],
+                ':nama_pemilik' => $senderName,
+                ':nomor_rekening' => $senderAccount !== '' ? $senderAccount : null,
+            ]);
+            $accountId = (int) $accountStatement->fetchColumn();
+
             $statement = $this->pdo->prepare(
                 'INSERT INTO pembayaran (
                     id_pesanan, metode_pembayaran, nominal_transfer, bukti_transfer,
                     status_pembayaran, bukti_nama_asli, bukti_ukuran, bukti_mime,
-                    nama_pemilik_pengirim, nomor_rekening_pengirim
+                    id_rekening_pengirim
                  ) VALUES (
                     :id_pesanan, CAST(:metode_pembayaran AS metode_pembayaran_enum),
                     :nominal_transfer, :bukti_transfer,
                     CAST(:status_pembayaran AS status_pembayaran_enum),
                     :bukti_nama_asli, :bukti_ukuran, :bukti_mime,
-                    :nama_pemilik_pengirim, :nomor_rekening_pengirim
+                    :id_rekening_pengirim
                  )'
             );
             $statement->execute([
@@ -136,8 +162,7 @@ class PaymentModel
                 ':bukti_nama_asli' => $upload['original_name'],
                 ':bukti_ukuran' => $upload['size'],
                 ':bukti_mime' => $upload['mime'],
-                ':nama_pemilik_pengirim' => $senderName !== '' ? $senderName : null,
-                ':nomor_rekening_pengirim' => $senderAccount !== '' ? $senderAccount : null,
+                ':id_rekening_pengirim' => $accountId,
             ]);
             $this->pdo->commit();
         } catch (Throwable $error) {
@@ -235,8 +260,9 @@ class PaymentModel
                 b.bukti_nama_asli,
                 b.bukti_ukuran,
                 b.bukti_mime,
-                b.nama_pemilik_pengirim,
-                b.nomor_rekening_pengirim,
+                r.nama_pemilik AS nama_pemilik_pengirim,
+                r.nomor_rekening AS nomor_rekening_pengirim,
+                adm.nama AS nama_verifikator,
                 p.no_invoice,
                 p.status_pesanan::text AS status_pesanan,
                 p.alamat_pengiriman,
@@ -251,6 +277,8 @@ class PaymentModel
              JOIN pesanan p ON p.id_pesanan = b.id_pesanan
              JOIN "user" u ON u.id_user = p.id_user
              JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
+             LEFT JOIN rekening_pengirim r ON r.id_rekening = b.id_rekening_pengirim
+             LEFT JOIN "user" adm ON adm.id_user = b.diverifikasi_oleh
              WHERE b.id_pembayaran = :id_pembayaran'
         );
         $statement->execute([':id_pembayaran' => $paymentId]);
@@ -268,10 +296,6 @@ class PaymentModel
                 d.tinggi,
                 d.tambah_sarban,
                 d.tambah_sargul,
-                d.panjang_sarung_bantal,
-                d.lebar_sarung_bantal,
-                d.panjang_sarung_guling,
-                d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 produk.nama_produk
              FROM v_detail_pesanan d
@@ -285,11 +309,12 @@ class PaymentModel
         return $payment;
     }
 
-    public function verifyAdminPayment(int $paymentId): void
+    public function verifyAdminPayment(int $paymentId, ?int $adminId = null): void
     {
         $this->pdo->beginTransaction();
 
         try {
+            set_audit_actor($this->pdo, $adminId);
             $paymentStatement = $this->pdo->prepare(
                 'SELECT id_pesanan, nominal_transfer, status_pembayaran::text AS status_pembayaran
                  FROM pembayaran
@@ -309,11 +334,13 @@ class PaymentModel
                 'UPDATE pembayaran
                  SET status_pembayaran = CAST(:status AS status_pembayaran_enum),
                      tanggal_verifikasi = now(),
+                     diverifikasi_oleh = :admin,
                      catatan_admin = NULL
                  WHERE id_pembayaran = :id_pembayaran'
             );
             $updatePayment->execute([
                 ':status' => 'TERVERIFIKASI',
+                ':admin' => $adminId,
                 ':id_pembayaran' => $paymentId,
             ]);
 
@@ -373,7 +400,7 @@ class PaymentModel
         }
     }
 
-    public function rejectAdminPayment(int $paymentId, string $reason): void
+    public function rejectAdminPayment(int $paymentId, string $reason, ?int $adminId = null): void
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -382,16 +409,19 @@ class PaymentModel
 
         $this->pdo->beginTransaction();
         try {
+            set_audit_actor($this->pdo, $adminId);
             $statement = $this->pdo->prepare(
                 'UPDATE pembayaran
                  SET status_pembayaran = CAST(:status AS status_pembayaran_enum),
                      tanggal_verifikasi = now(),
+                     diverifikasi_oleh = :admin,
                      catatan_admin = :catatan_admin
                  WHERE id_pembayaran = :id_pembayaran
                    AND status_pembayaran::text = :waiting_status'
             );
             $statement->execute([
                 ':status' => 'DITOLAK',
+                ':admin' => $adminId,
                 ':catatan_admin' => $reason,
                 ':id_pembayaran' => $paymentId,
                 ':waiting_status' => 'MENUNGGU_VERIFIKASI',

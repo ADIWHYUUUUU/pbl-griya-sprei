@@ -67,6 +67,13 @@ function csrf_token_matches(): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+/** ID user yang sedang login (admin atau customer), null bila tidak ada. */
+function current_user_id(): ?int
+{
+    $id = read_int($_SESSION['id_user'] ?? null);
+    return $id !== null && $id > 0 ? $id : null;
+}
+
 /** Baca nilai sebagai integer; kembalikan null bila bukan angka yang valid. */
 function read_int($value): ?int
 {

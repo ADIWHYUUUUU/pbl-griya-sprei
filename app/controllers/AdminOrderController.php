@@ -44,7 +44,7 @@ class AdminOrderController
         }
 
         try {
-            (new OrderModel($GLOBALS['pdo']))->changeAdminOrderStatus($orderId, $newStatus);
+            (new OrderModel($GLOBALS['pdo']))->changeAdminOrderStatus($orderId, $newStatus, current_user_id());
             $_SESSION['admin_order_message'] = [
                 'type' => 'success',
                 'text' => 'Status pesanan berhasil diperbarui.',
@@ -111,7 +111,8 @@ class AdminOrderController
             $orderId,
             trim($tracking),
             trim($shippingNote),
-            $isGojek
+            $isGojek,
+            current_user_id()
         );
         $_SESSION['admin_order_message'] = $updated
             ? ['type' => 'success', 'text' => $isGojek
@@ -164,7 +165,8 @@ class AdminOrderController
                 $orderId,
                 $unitPrices,
                 $shipping,
-                $discount
+                $discount,
+                current_user_id()
             );
         } catch (DomainException $error) {
             $_SESSION['admin_order_message'] = ['type' => 'error', 'text' => $error->getMessage()];

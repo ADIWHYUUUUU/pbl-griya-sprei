@@ -27,17 +27,8 @@ $fileType = match ($fileMime) {
 };
 $isImage = in_array($fileMime, ['image/png', 'image/jpeg'], true);
 $fileSizeKb = number_format(((int) ($payment['bukti_ukuran'] ?? 0)) / 1024, 0, ',', '.');
-$uploadedAt = (string) $payment['tanggal_upload'];
-$uploadedLabel = $uploadedAt;
-if (trim($uploadedAt) !== '') {
-    try {
-        $uploadedLabel = (new DateTimeImmutable($uploadedAt, new DateTimeZone('UTC')))
-            ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-            ->format('d M Y, H:i') . ' WIB';
-    } catch (Exception) {
-        $uploadedLabel = $uploadedAt;
-    }
-}
+$uploadedAt = strtotime((string) $payment['tanggal_upload']);
+$uploadedLabel = $uploadedAt ? date('d M Y, H:i', $uploadedAt) . ' WIB' : (string) $payment['tanggal_upload'];
 $phone = preg_replace('/\D+/', '', (string) ($payment['telepon'] ?? ''));
 $waPhone = $phone !== '' && str_starts_with($phone, '0') ? '62' . substr($phone, 1) : $phone;
 $statusLabels = [
@@ -125,6 +116,9 @@ $statusLabels = [
                 <dl class="sender-transfer-details">
                     <div><dt>Nama pemilik rekening pengirim</dt><dd><?= $escape($payment['nama_pemilik_pengirim'] ?: '-') ?></dd></div>
                     <div><dt>Nomor rekening pengirim</dt><dd><?= $escape($payment['nomor_rekening_pengirim'] ?: '-') ?></dd></div>
+                    <?php if (!empty($payment['nama_verifikator'])): ?>
+                        <div><dt>Diputuskan oleh</dt><dd><?= $escape($payment['nama_verifikator']) ?></dd></div>
+                    <?php endif; ?>
                 </dl>
             </section>
         </div>

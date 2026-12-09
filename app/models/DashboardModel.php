@@ -185,10 +185,10 @@ class DashboardModel
             : '';
         $modalPaymentFields = $includeModalDetails
             ? "
-                        bukti_nama_asli,
-                        tanggal_upload,
-                        nama_pemilik_pengirim,
-                        nomor_rekening_pengirim,"
+                        b.bukti_nama_asli,
+                        b.tanggal_upload,
+                        r.nama_pemilik AS nama_pemilik_pengirim,
+                        r.nomor_rekening AS nomor_rekening_pengirim,"
             : '';
 
         $sql = "SELECT
@@ -259,15 +259,16 @@ class DashboardModel
                 ) detail ON detail.id_pesanan = p.id_pesanan
                 LEFT JOIN LATERAL (
                     SELECT
-                        status_pembayaran,
-                        metode_pembayaran,
-                        nominal_transfer,
-                        bukti_transfer,
+                        b.status_pembayaran,
+                        b.metode_pembayaran,
+                        b.nominal_transfer,
+                        b.bukti_transfer,
                         {$modalPaymentFields}
-                        catatan_admin
-                    FROM pembayaran
-                    WHERE id_pesanan = p.id_pesanan
-                    ORDER BY tanggal_upload DESC, id_pembayaran DESC
+                        b.catatan_admin
+                    FROM pembayaran b
+                    LEFT JOIN rekening_pengirim r ON r.id_rekening = b.id_rekening_pengirim
+                    WHERE b.id_pesanan = p.id_pesanan
+                    ORDER BY b.tanggal_upload DESC, b.id_pembayaran DESC
                     LIMIT 1
                 ) pembayaran_terbaru ON TRUE";
 

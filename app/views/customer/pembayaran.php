@@ -236,8 +236,8 @@ $copyTotal = fmod($total, 1.0) === 0.0
                     </div>
                     <p class="upload-help" aria-live="polite">JPG atau PNG, maksimal 2 MB. Pastikan nominal dan tanggal terlihat jelas.</p>
                     <label class="payment-field">
-                        Nama pemilik rekening pengirim <span>(opsional)</span>
-                        <input type="text" name="nama_pemilik_pengirim" maxlength="100" value="<?= $escape($form['nama_pemilik_pengirim'] ?? '') ?>" placeholder="Contoh: Vico Dwi Wijaya" autocomplete="name">
+                        Nama pemilik rekening pengirim <span>(wajib)</span>
+                        <input type="text" name="nama_pemilik_pengirim" maxlength="100" required value="<?= $escape($form['nama_pemilik_pengirim'] ?? '') ?>" placeholder="Contoh: Vico Dwi Wijaya" autocomplete="name">
                     </label>
                     <label class="payment-field">
                         Nomor rekening pengirim <span>(opsional)</span>
