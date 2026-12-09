@@ -16,11 +16,21 @@ $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QU
 $requestedSearch = $_GET['cari'] ?? '';
 $paymentSearch = is_string($requestedSearch) ? trim($requestedSearch) : '';
 $months = nama_bulan_singkat();
-$formatDate = static function ($value) use ($months): string {
-    $timestamp = strtotime((string) $value);
-    return $timestamp
-        ? date('d', $timestamp) . ' ' . $months[(int) date('n', $timestamp)] . date(' Y, H:i', $timestamp) . ' WIB'
-        : (string) $value;
+$utcTimezone = new DateTimeZone('UTC');
+$displayTimezone = new DateTimeZone('Asia/Jakarta');
+$formatDate = static function ($value) use ($months, $utcTimezone, $displayTimezone): string {
+    $rawValue = (string) $value;
+    if (trim($rawValue) === '') {
+        return $rawValue;
+    }
+
+    try {
+        $date = (new DateTimeImmutable($rawValue, $utcTimezone))->setTimezone($displayTimezone);
+    } catch (Exception) {
+        return $rawValue;
+    }
+
+    return $date->format('d') . ' ' . $months[(int) $date->format('n')] . $date->format(' Y, H:i') . ' WIB';
 };
 $methodLabels = [
     'TRANSFER_BCA' => 'Transfer BCA',

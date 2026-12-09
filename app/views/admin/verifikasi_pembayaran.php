@@ -27,8 +27,17 @@ $fileType = match ($fileMime) {
 };
 $isImage = in_array($fileMime, ['image/png', 'image/jpeg'], true);
 $fileSizeKb = number_format(((int) ($payment['bukti_ukuran'] ?? 0)) / 1024, 0, ',', '.');
-$uploadedAt = strtotime((string) $payment['tanggal_upload']);
-$uploadedLabel = $uploadedAt ? date('d M Y, H:i', $uploadedAt) . ' WIB' : (string) $payment['tanggal_upload'];
+$uploadedAt = (string) $payment['tanggal_upload'];
+$uploadedLabel = $uploadedAt;
+if (trim($uploadedAt) !== '') {
+    try {
+        $uploadedLabel = (new DateTimeImmutable($uploadedAt, new DateTimeZone('UTC')))
+            ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+            ->format('d M Y, H:i') . ' WIB';
+    } catch (Exception) {
+        $uploadedLabel = $uploadedAt;
+    }
+}
 $phone = preg_replace('/\D+/', '', (string) ($payment['telepon'] ?? ''));
 $waPhone = $phone !== '' && str_starts_with($phone, '0') ? '62' . substr($phone, 1) : $phone;
 $statusLabels = [
