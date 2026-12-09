@@ -1,6 +1,5 @@
 <?php
 
-const ORDER_UPDATE_SEEN_FILE = __DIR__ . '/../../storage/pesanan_dilihat.json';
 // Tanda pesanan yang baru dibuat customer dan belum disentuh Admin.
 const ORDER_UPDATE_INITIAL_SIGNATURE = 'MENUNGGU_VERIFIKASI|0|';
 
@@ -74,36 +73,51 @@ function orderUpdateCurrentOrders(int $customerId): array
     return $cache[$customerId] = $orders;
 }
 
-function orderUpdateReadSeen(): array
+/** Tanda terakhir yang dilihat customer per pesanan; null bila customer belum tercatat. */
+function orderUpdateReadSeen(int $customerId): ?array
 {
-    if (!is_file(ORDER_UPDATE_SEEN_FILE)) {
-        return [];
+    $pdo = orderUpdatePdo();
+    if ($pdo === null) {
+        return null;
     }
-    $data = json_decode((string) file_get_contents(ORDER_UPDATE_SEEN_FILE), true);
-    return is_array($data) ? $data : [];
+    $statement = $pdo->prepare(
+        'SELECT s.id_pesanan, s.tanda
+         FROM pesanan_dilihat s
+         JOIN pesanan p ON p.id_pesanan = s.id_pesanan
+         WHERE p.id_user = :customer_id'
+    );
+    $statement->execute([':customer_id' => $customerId]);
+    $rows = $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+
+    return $rows === [] ? null : $rows;
 }
 
 function orderUpdateSaveSeen(int $customerId, array $orders): void
 {
-    $handle = fopen(ORDER_UPDATE_SEEN_FILE, 'c+');
-    if ($handle === false) {
+    $pdo = orderUpdatePdo();
+    if ($pdo === null || $orders === []) {
         return;
     }
+    $statement = $pdo->prepare(
+        'INSERT INTO pesanan_dilihat (id_pesanan, tanda, dilihat_pada)
+         VALUES (:id_pesanan, :tanda, CURRENT_TIMESTAMP)
+         ON CONFLICT (id_pesanan) DO UPDATE
+         SET tanda = EXCLUDED.tanda, dilihat_pada = EXCLUDED.dilihat_pada'
+    );
+    $pdo->beginTransaction();
     try {
-        flock($handle, LOCK_EX);
-        $data = json_decode((string) stream_get_contents($handle), true);
-        $data = is_array($data) ? $data : [];
-        $data[(string) $customerId] = array_map(
-            static fn(array $order): string => $order['signature'],
-            $orders
-        );
-        ftruncate($handle, 0);
-        rewind($handle);
-        fwrite($handle, (string) json_encode($data, JSON_PRETTY_PRINT));
-        fflush($handle);
-        flock($handle, LOCK_UN);
-    } finally {
-        fclose($handle);
+        foreach ($orders as $order) {
+            $statement->execute([
+                ':id_pesanan' => $order['id_pesanan'],
+                ':tanda' => $order['signature'],
+            ]);
+        }
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $error;
     }
 }
 
@@ -112,16 +126,14 @@ function orderUpdatesUnseen(int $customerId): array
 {
     try {
         $orders = orderUpdateCurrentOrders($customerId);
-        $seenAll = orderUpdateReadSeen();
-        $key = (string) $customerId;
+        $seen = orderUpdateReadSeen($customerId);
 
         // Customer yang belum pernah tercatat: anggap semua pesanan lamanya sudah dilihat.
-        if (!isset($seenAll[$key]) || !is_array($seenAll[$key])) {
+        if ($seen === null) {
             orderUpdateSaveSeen($customerId, $orders);
             return [];
         }
 
-        $seen = $seenAll[$key];
         return array_values(array_filter($orders, static function (array $order) use ($seen): bool {
             $last = $seen[(string) $order['id_pesanan']] ?? ORDER_UPDATE_INITIAL_SIGNATURE;
             return $order['signature'] !== $last;

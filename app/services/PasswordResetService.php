@@ -303,41 +303,27 @@ class PasswordResetService
 
     private function consumeIpLimit($ip)
     {
-        $file = fopen(__DIR__ . '/../../storage/password-reset-' . $this->scopeHash('ip:' . $ip) . '.json', 'c+');
-        if ($file === false) {
-            throw new RuntimeException('Unable to access password-reset rate-limit storage.');
+        $statement = $this->pdo->prepare(
+            "INSERT INTO public.batas_reset_password_ip AS b (kunci, mulai, jumlah)
+             VALUES (:kunci, CURRENT_TIMESTAMP, 1)
+             ON CONFLICT (kunci) DO UPDATE
+             SET mulai = CASE WHEN b.mulai <= CURRENT_TIMESTAMP - INTERVAL '1 hour'
+                              THEN CURRENT_TIMESTAMP ELSE b.mulai END,
+                 jumlah = CASE WHEN b.mulai <= CURRENT_TIMESTAMP - INTERVAL '1 hour'
+                               THEN 1 ELSE b.jumlah + 1 END
+             WHERE b.mulai <= CURRENT_TIMESTAMP - INTERVAL '1 hour' OR b.jumlah < 20
+             RETURNING b.jumlah"
+        );
+        $statement->execute([':kunci' => $this->scopeHash('ip:' . $ip)]);
+        $allowed = $statement->fetchColumn() !== false;
+
+        if (random_int(1, 50) === 1) {
+            $this->pdo->exec(
+                "DELETE FROM public.batas_reset_password_ip WHERE mulai < CURRENT_TIMESTAMP - INTERVAL '1 day'"
+            );
         }
-        try {
-            if (!flock($file, LOCK_EX)) {
-                throw new RuntimeException('Unable to lock password-reset rate-limit storage.');
-            }
-            rewind($file);
-            $contents = stream_get_contents($file);
-            $state = $contents === '' ? [] : json_decode($contents, true);
-            if ($contents !== '' && !is_array($state)) {
-                error_log('[password-reset] IP rate-limit state is unreadable.');
-                return false;
-            }
-            $now = time();
-            $started = (int) ($state['started'] ?? 0);
-            $count = (int) ($state['count'] ?? 0);
-            if ($started <= $now - 3600) {
-                $started = $now;
-                $count = 0;
-            }
-            if ($count >= 20) {
-                return false;
-            }
-            rewind($file);
-            ftruncate($file, 0);
-            if (fwrite($file, json_encode(['started' => $started, 'count' => $count + 1])) === false || !fflush($file)) {
-                throw new RuntimeException('Unable to save password-reset rate-limit state.');
-            }
-            return true;
-        } finally {
-            flock($file, LOCK_UN);
-            fclose($file);
-        }
+
+        return $allowed;
     }
 
     private function sendBrevoEmail($email, $name, $code)

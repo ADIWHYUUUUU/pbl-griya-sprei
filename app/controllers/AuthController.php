@@ -143,64 +143,69 @@ class AuthController
 
     private function checkLoginAttempts(string $role, string $email, callable $authenticate): array
     {
+        global $pdo;
+
         $key = hash('sha256', strtolower($email));
-        $file = fopen(__DIR__ . "/../../storage/{$role}-login-{$key}.json", 'c+b');
-        if ($file === false) {
-            throw new RuntimeException('Penyimpanan percobaan login tidak tersedia.');
-        }
+        $params = [':peran' => $role, ':kunci' => $key];
 
+        $pdo->beginTransaction();
         try {
-            if (!flock($file, LOCK_EX)) {
-                throw new RuntimeException('Penyimpanan percobaan login tidak dapat dikunci.');
+            if (random_int(1, 50) === 1) {
+                $pdo->exec("DELETE FROM percobaan_login WHERE kedaluwarsa_pada < CURRENT_TIMESTAMP - INTERVAL '1 day'");
             }
+            $pdo->prepare(
+                'INSERT INTO percobaan_login (peran, kunci, jumlah, kedaluwarsa_pada)
+                 VALUES (:peran, :kunci, 0, CURRENT_TIMESTAMP)
+                 ON CONFLICT (peran, kunci) DO NOTHING'
+            )->execute($params);
 
-            $contents = stream_get_contents($file);
-            if ($contents === false) {
-                throw new RuntimeException('Percobaan login tidak dapat dibaca.');
-            }
-            $state = $contents === '' ? [] : json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
-            $attempts = (int) ($state['attempts'] ?? 0);
-            $expiresAt = (int) ($state['expires_at'] ?? 0);
-            if ($attempts >= self::LOGIN_MAX_ATTEMPTS) {
-                // Older files used the full login window as the block duration.
-                $blockedAt = (int) ($state['blocked_at'] ?? ($expiresAt - self::LOGIN_WINDOW_SECONDS));
-                $expiresAt = min($expiresAt, $blockedAt + self::LOGIN_BLOCK_SECONDS);
-            }
+            $select = $pdo->prepare(
+                'SELECT jumlah, EXTRACT(EPOCH FROM kedaluwarsa_pada)::bigint AS kedaluwarsa
+                 FROM percobaan_login
+                 WHERE peran = :peran AND kunci = :kunci
+                 FOR UPDATE'
+            );
+            $select->execute($params);
+            $state = $select->fetch(PDO::FETCH_ASSOC);
+
+            $attempts = (int) $state['jumlah'];
+            $expiresAt = (int) $state['kedaluwarsa'];
             $secondsLeft = $expiresAt - time();
             $attempts = $secondsLeft > 0 ? $attempts : 0;
 
             if ($attempts >= self::LOGIN_MAX_ATTEMPTS) {
+                $pdo->commit();
                 return [null, $secondsLeft];
             }
 
             $user = $authenticate();
             if ($user) {
-                if (!ftruncate($file, 0) || !fflush($file)) {
-                    throw new RuntimeException('Percobaan login tidak dapat direset.');
-                }
+                $pdo->prepare('DELETE FROM percobaan_login WHERE peran = :peran AND kunci = :kunci')
+                    ->execute($params);
+                $pdo->commit();
                 return [$user, 0];
             }
 
             $attempts++;
             $blocked = $attempts >= self::LOGIN_MAX_ATTEMPTS;
             if ($blocked) {
-                $blockedAt = time();
-                $expiresAt = $blockedAt + self::LOGIN_BLOCK_SECONDS;
+                $expiresAt = time() + self::LOGIN_BLOCK_SECONDS;
             } elseif ($attempts === 1) {
                 $expiresAt = time() + self::LOGIN_WINDOW_SECONDS;
             }
-            $state = ['attempts' => $attempts, 'expires_at' => $expiresAt];
-            if ($blocked) {
-                $state['blocked_at'] = $blockedAt;
-            }
-            $updated = json_encode($state, JSON_THROW_ON_ERROR);
-            if (!rewind($file) || fwrite($file, $updated) !== strlen($updated)
-                || !ftruncate($file, strlen($updated)) || !fflush($file)) {
-                throw new RuntimeException('Percobaan login tidak dapat disimpan.');
-            }
+            $pdo->prepare(
+                'UPDATE percobaan_login
+                 SET jumlah = :jumlah, kedaluwarsa_pada = to_timestamp(:kedaluwarsa)
+                 WHERE peran = :peran AND kunci = :kunci'
+            )->execute($params + [':jumlah' => $attempts, ':kedaluwarsa' => $expiresAt]);
+            $pdo->commit();
+
             return [null, $blocked ? self::LOGIN_BLOCK_SECONDS : 0];
-        } finally {
-            fclose($file);
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
         }
     }
 
