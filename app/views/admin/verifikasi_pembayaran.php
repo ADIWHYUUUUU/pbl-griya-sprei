@@ -81,6 +81,11 @@ $statusLabels = [
                     <article class="payment-item">
                         <strong><?= $escape($item['nama_produk']) ?> (<?= $item['tipe_ukuran'] === 'CUSTOM' ? 'Custom' : 'Standar' ?> <?= (int) $item['panjang'] ?> × <?= (int) $item['lebar'] ?><?= $item['tinggi'] === null ? '' : ' × ' . (int) $item['tinggi'] ?> cm)</strong>
                         <span><?= (int) $item['jumlah'] ?> Sprei<?= $extras ? ' · ' . $escape(implode(', ', $extras)) : '' ?></span>
+                        <?php foreach (['bantal' => 'Bantal', 'guling' => 'Guling'] as $coverType => $coverLabel): ?>
+                            <?php if ($item['panjang_sarung_' . $coverType] !== null && $item['lebar_sarung_' . $coverType] !== null): ?>
+                                <span>Ukuran Sarung <?= $escape($coverLabel) ?>: <?= (int) $item['panjang_sarung_' . $coverType] ?> × <?= (int) $item['lebar_sarung_' . $coverType] ?> cm</span>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </article>
                 <?php endforeach; ?>
                 <div class="payment-section-label">Catatan Pembeli</div>
