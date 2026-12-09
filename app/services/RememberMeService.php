@@ -25,15 +25,10 @@ class RememberMeService
     {
         $cookieName = self::cookieName($role);
         $idUser = isset($account['id_user']) ? (int) $account['id_user'] : null;
-        $email = $account['email'] ?? null;
-        $name = $account['nama'] ?? null;
-        $passwordHash = $account['password'] ?? $account['password_hash'] ?? null;
+        $passwordHash = $account['password'] ?? null;
 
         if (
-            ($role === 'CUSTOMER' && (!$idUser || $idUser < 1))
-            || ($idUser === null && $role !== 'ADMIN')
-            || !is_string($email) || $email === ''
-            || !is_string($name) || $name === ''
+            !$idUser || $idUser < 1
             || !is_string($passwordHash) || $passwordHash === ''
         ) {
             throw new UnexpectedValueException('Data akun tidak lengkap untuk mengingat sesi.');
@@ -50,18 +45,12 @@ class RememberMeService
         $statement = $this->pdo->prepare(
             'INSERT INTO ' . self::TABLE . ' (
                 id_user,
-                role,
-                account_email,
-                account_name,
                 selector,
                 validator_hash,
                 credential_fingerprint,
                 expires_at
             ) VALUES (
                 :id_user,
-                CAST(:role AS public.role_user),
-                :account_email,
-                :account_name,
                 :selector,
                 :validator_hash,
                 :credential_fingerprint,
@@ -70,9 +59,6 @@ class RememberMeService
         );
         $statement->execute([
             ':id_user' => $idUser,
-            ':role' => $role,
-            ':account_email' => $email,
-            ':account_name' => $name,
             ':selector' => $selector,
             ':validator_hash' => hash('sha256', $validator),
             ':credential_fingerprint' => hash('sha256', $passwordHash),
@@ -89,13 +75,9 @@ class RememberMeService
 
         if (is_string($cookieValue) && preg_match('/^([a-f0-9]{32}):[a-f0-9]{64}$/D', $cookieValue, $matches)) {
             $statement = $this->pdo->prepare(
-                'DELETE FROM ' . self::TABLE . '
-                 WHERE selector = :selector AND role = CAST(:role AS public.role_user)'
+                'DELETE FROM ' . self::TABLE . ' WHERE selector = :selector'
             );
-            $statement->execute([
-                ':selector' => $matches[1],
-                ':role' => $role,
-            ]);
+            $statement->execute([':selector' => $matches[1]]);
         }
 
         $this->expireCookie($cookieName);
@@ -115,12 +97,13 @@ class RememberMeService
 
         [$selector, $validator] = [$matches[1], $matches[2]];
         $statement = $this->pdo->prepare(
-            'SELECT id_token, id_user, account_email, account_name,
-                    validator_hash, credential_fingerprint, expires_at
-             FROM ' . self::TABLE . '
-             WHERE selector = :selector
-               AND role = CAST(:role AS public.role_user)
-               AND expires_at > CURRENT_TIMESTAMP'
+            'SELECT t.id_token, t.id_user,
+                    t.validator_hash, t.credential_fingerprint, t.expires_at
+             FROM ' . self::TABLE . ' t
+             JOIN public."user" u ON u.id_user = t.id_user
+             WHERE t.selector = :selector
+               AND u.role = CAST(:role AS public.role_user)
+               AND t.expires_at > CURRENT_TIMESTAMP'
         );
         $statement->execute([
             ':selector' => $selector,
@@ -128,7 +111,7 @@ class RememberMeService
         ]);
         $token = $statement->fetch(PDO::FETCH_ASSOC);
         if (!$token) {
-            $this->deleteBySelector($selector, $role);
+            $this->deleteBySelector($selector);
             $this->expireCookie($cookieName);
             return false;
         }
@@ -139,14 +122,14 @@ class RememberMeService
             || $expiresAt <= time()
             || !hash_equals((string) $token['validator_hash'], hash('sha256', $validator))
         ) {
-            $this->deleteBySelector($selector, $role);
+            $this->deleteBySelector($selector);
             $this->expireCookie($cookieName);
             return false;
         }
 
         $account = $this->resolveAccount($token, $role);
         if ($account === null) {
-            $this->deleteBySelector($selector, $role);
+            $this->deleteBySelector($selector);
             $this->expireCookie($cookieName);
             return false;
         }
@@ -185,9 +168,7 @@ class RememberMeService
         $_SESSION['nama'] = $account['nama'];
         $_SESSION['email'] = $account['email'];
         $_SESSION['role'] = $role;
-        if ($account['id_user'] !== null) {
-            $_SESSION['id_user'] = $account['id_user'];
-        }
+        $_SESSION['id_user'] = $account['id_user'];
         if ($role === 'CUSTOMER') {
             $_SESSION['no_hp'] = $account['no_hp'];
         }
@@ -197,60 +178,33 @@ class RememberMeService
 
     private function resolveAccount(array $token, string $role): ?array
     {
-        if ($token['id_user'] !== null) {
-            $statement = $this->pdo->prepare(
-                'SELECT id_user, nama, email, no_hp, role::text AS role, password
-                 FROM public."user"
-                 WHERE id_user = :id_user'
-            );
-            $statement->execute([':id_user' => $token['id_user']]);
-            $account = $statement->fetch(PDO::FETCH_ASSOC);
-            if (
-                !$account
-                || $account['role'] !== $role
-                || !hash_equals(
-                    (string) $token['credential_fingerprint'],
-                    hash('sha256', (string) $account['password'])
-                )
-            ) {
-                return null;
-            }
-
-            return $account;
-        }
-
-        $adminEmail = getenv('ADMIN_EMAIL') ?: '';
-        $adminPasswordHash = getenv('ADMIN_PASSWORD_HASH') ?: '';
+        $statement = $this->pdo->prepare(
+            'SELECT id_user, nama, email, no_hp, role::text AS role, password
+             FROM public."user"
+             WHERE id_user = :id_user'
+        );
+        $statement->execute([':id_user' => $token['id_user']]);
+        $account = $statement->fetch(PDO::FETCH_ASSOC);
         if (
-            $role !== 'ADMIN'
-            || $adminEmail === ''
-            || $adminPasswordHash === ''
-            || !hash_equals((string) $token['account_email'], $adminEmail)
+            !$account
+            || $account['role'] !== $role
             || !hash_equals(
                 (string) $token['credential_fingerprint'],
-                hash('sha256', $adminPasswordHash)
+                hash('sha256', (string) $account['password'])
             )
         ) {
             return null;
         }
 
-        return [
-            'id_user' => null,
-            'nama' => (string) $token['account_name'],
-            'email' => $adminEmail,
-        ];
+        return $account;
     }
 
-    private function deleteBySelector(string $selector, string $role): void
+    private function deleteBySelector(string $selector): void
     {
         $statement = $this->pdo->prepare(
-            'DELETE FROM ' . self::TABLE . '
-             WHERE selector = :selector AND role = CAST(:role AS public.role_user)'
+            'DELETE FROM ' . self::TABLE . ' WHERE selector = :selector'
         );
-        $statement->execute([
-            ':selector' => $selector,
-            ':role' => $role,
-        ]);
+        $statement->execute([':selector' => $selector]);
     }
 
     private function setCookie(string $name, string $value, int $expiresAt): void

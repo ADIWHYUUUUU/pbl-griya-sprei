@@ -9,7 +9,6 @@ class AuthController
     private const LOGIN_BLOCK_SECONDS = 300;
 
     private $model;
-    private $admin;
 
     public function __construct($connectDatabase = true)
     {
@@ -22,11 +21,6 @@ class AuthController
 
             $this->model = new UserModel($pdo);
         }
-        $this->admin = [
-            'email' => getenv('ADMIN_EMAIL') ?: '',
-            'password_hash' => getenv('ADMIN_PASSWORD_HASH') ?: '',
-        ];
-
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
@@ -223,14 +217,6 @@ class AuthController
         }
 
         [$user, $retryAfter] = $this->checkLoginAttempts('admin', $email, function () use ($email, $password) {
-            if ($email === $this->admin['email'] && password_verify($password, $this->admin['password_hash'])) {
-                return [
-                    'nama' => 'Admin',
-                    'email' => $email,
-                    'password_hash' => $this->admin['password_hash'],
-                ];
-            }
-
             $user = $this->model->findByEmail($email);
             return $user && $user['role'] === 'ADMIN' && password_verify($password, $user['password'])
                 ? $user
@@ -290,14 +276,12 @@ class AuthController
         if (!$hasAdminSession) {
             $adminEmail = trim($_POST['admin_email'] ?? '');
             $adminPassword = $_POST['admin_password'] ?? '';
-            $isConfiguredAdmin = $adminEmail === $this->admin['email']
-                && password_verify($adminPassword, $this->admin['password_hash']);
-            $adminUser = $isConfiguredAdmin ? false : $this->model->findByEmail($adminEmail);
+            $adminUser = $this->model->findByEmail($adminEmail);
             $isRegisteredAdmin = $adminUser
                 && $adminUser['role'] === 'ADMIN'
                 && password_verify($adminPassword, $adminUser['password']);
 
-            if (!$isConfiguredAdmin && !$isRegisteredAdmin) {
+            if (!$isRegisteredAdmin) {
                 http_response_code(403);
                 echo json_encode(['success' => false, 'message' => 'Verifikasi gagal. Masukkan kredensial admin yang sudah aktif.']);
                 return;
@@ -321,7 +305,7 @@ class AuthController
             echo json_encode(['success' => false, 'message' => 'Konfirmasi kata sandi tidak sama.']);
             return;
         }
-        if ($email === $this->admin['email'] || $this->model->emailExists($email)) {
+        if ($this->model->emailExists($email)) {
             echo json_encode(['success' => false, 'message' => 'Email sudah digunakan.']);
             return;
         }
@@ -378,16 +362,6 @@ class AuthController
             echo json_encode([
                 'success' => false,
                 'message' => 'Format email tidak valid.'
-            ]);
-            return;
-        }
-
-
-        // Email admin tidak boleh dipakai register
-        if ($email === $this->admin['email']) {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Email sudah digunakan.'
             ]);
             return;
         }
