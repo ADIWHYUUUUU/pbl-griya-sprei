@@ -156,7 +156,7 @@ function aman($teks): string
                     <?php if (trim((string) ($dataProduk['deskripsi'] ?? '')) !== ''): ?>
                         <p class="detail-description"><?= aman($dataProduk['deskripsi']) ?></p>
                     <?php else: ?>
-                        <p class="detail-description">Informasi produk akan dikonfirmasi oleh Admin.</p>
+                        <p class="detail-description"></p>
                     <?php endif; ?>
 
                     <aside class="detail-notice">
