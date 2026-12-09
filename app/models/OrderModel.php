@@ -88,7 +88,7 @@ class OrderModel
                 produk.gambar_produk
             FROM pesanan p
             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
-            LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
+            LEFT JOIN v_detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
             LEFT JOIN LATERAL (
                 SELECT
@@ -215,7 +215,7 @@ class OrderModel
             FROM pesanan p
             JOIN \"user\" u ON u.id_user = p.id_user
             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
-            LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
+            LEFT JOIN v_detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
             WHERE p.id_pesanan = :order_id
             ORDER BY d.id_detail"
@@ -320,7 +320,7 @@ class OrderModel
                 d.catatan_pesanan,
                 produk.nama_produk,
                 produk.gambar_produk
-             FROM detail_pesanan d
+             FROM v_detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
              WHERE d.id_pesanan = :order_id
              ORDER BY d.id_detail'
@@ -595,12 +595,7 @@ class OrderModel
                     panjang,
                     lebar,
                     tinggi,
-                    tambah_sarban,
-                    tambah_sargul,
-                    panjang_sarung_bantal,
-                    lebar_sarung_bantal,
-                    panjang_sarung_guling,
-                    lebar_sarung_guling,
+                    jumlah_set_tambahan,
                     catatan_pesanan
                 ) VALUES (
                     :id_pesanan,
@@ -611,14 +606,13 @@ class OrderModel
                     :panjang,
                     :lebar,
                     :tinggi,
-                    :tambah_sarban,
-                    :tambah_sargul,
-                    :panjang_sarung_bantal,
-                    :lebar_sarung_bantal,
-                    :panjang_sarung_guling,
-                    :lebar_sarung_guling,
+                    :jumlah_set_tambahan,
                     :catatan_pesanan
-                )'
+                ) RETURNING id_detail'
+            );
+            $extraStatement = $this->pdo->prepare(
+                'INSERT INTO detail_pesanan_tambahan (id_detail, jenis_sarung, panjang, lebar)
+                 VALUES (:id_detail, :jenis_sarung, :panjang, :lebar)'
             );
             foreach ($items as $item) {
                 $itemStatement->execute([
@@ -630,14 +624,23 @@ class OrderModel
                     ':panjang' => $item['panjang'],
                     ':lebar' => $item['lebar'],
                     ':tinggi' => $item['tinggi'],
-                    ':tambah_sarban' => $item['tambah_sarban'],
-                    ':tambah_sargul' => $item['tambah_sargul'],
-                    ':panjang_sarung_bantal' => $item['panjang_sarung_bantal'] ?? null,
-                    ':lebar_sarung_bantal' => $item['lebar_sarung_bantal'] ?? null,
-                    ':panjang_sarung_guling' => $item['panjang_sarung_guling'] ?? null,
-                    ':lebar_sarung_guling' => $item['lebar_sarung_guling'] ?? null,
+                    ':jumlah_set_tambahan' => min((int) $item['tambah_sarban'], (int) $item['tambah_sargul']),
                     ':catatan_pesanan' => $item['catatan_pesanan'],
                 ]);
+                $detailId = (int) $itemStatement->fetchColumn();
+
+                foreach (['BANTAL' => 'bantal', 'GULING' => 'guling'] as $type => $suffix) {
+                    $length = $item['panjang_sarung_' . $suffix] ?? null;
+                    if ($length === null) {
+                        continue;
+                    }
+                    $extraStatement->execute([
+                        ':id_detail' => $detailId,
+                        ':jenis_sarung' => $type,
+                        ':panjang' => $length,
+                        ':lebar' => $item['lebar_sarung_' . $suffix] ?? null,
+                    ]);
+                }
             }
 
             $cartStatement = $this->pdo->prepare(

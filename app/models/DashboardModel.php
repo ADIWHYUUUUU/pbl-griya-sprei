@@ -252,7 +252,7 @@ class DashboardModel
                             END,
                             CHR(10) || CHR(10) ORDER BY d.id_detail
                         ) AS daftar_spesifikasi{$modalItemsField}
-                    FROM detail_pesanan d
+                    FROM v_detail_pesanan d
                     JOIN produk ON produk.id_produk = d.id_produk
                     GROUP BY d.id_pesanan
                 ) detail ON detail.id_pesanan = p.id_pesanan

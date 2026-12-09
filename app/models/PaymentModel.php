@@ -50,7 +50,7 @@ class PaymentModel
                     d.panjang_sarung_guling, d.lebar_sarung_guling,
                     d.tipe_ukuran::text AS tipe_ukuran, d.catatan_pesanan,
                     produk.nama_produk, produk.gambar_produk
-             FROM detail_pesanan d
+             FROM v_detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
              WHERE d.id_pesanan = :id_pesanan
              ORDER BY d.id_detail"
@@ -273,7 +273,7 @@ class PaymentModel
                 d.tambah_sargul,
                 d.catatan_pesanan,
                 produk.nama_produk
-             FROM detail_pesanan d
+             FROM v_detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
              WHERE d.id_pesanan = :id_pesanan
              ORDER BY d.id_detail'
