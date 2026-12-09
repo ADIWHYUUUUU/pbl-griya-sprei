@@ -26,10 +26,11 @@ class PaymentModel
                         THEN 1 ELSE 0 END AS pembayaran_kedaluwarsa,
                    p.alamat_pengiriman, p.catatan_alamat,
                    p.metode_pengiriman::text AS metode_pengiriman,
-                   p.catatan_pengiriman, p.tagihan_pokok, p.ongkir, p.diskon,
+                   p.catatan_pengiriman, t.tagihan_terverifikasi AS tagihan_pokok, p.ongkir, p.diskon,
                    u.nama AS nama_pelanggan, u.no_hp AS telepon_pelanggan
             FROM pesanan p
             JOIN \"user\" u ON u.id_user = p.id_user
+            JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
             WHERE p.id_pesanan = :id_pesanan AND p.id_user = :id_user"
         );
         $statement->execute([':id_pesanan' => $orderId, ':id_user' => $userId]);
@@ -194,21 +195,13 @@ class PaymentModel
                 b.tanggal_upload,
                 COALESCE(p.no_invoice, \'ORD-\' || p.id_pesanan::text) AS no_invoice,
                 p.alamat_pengiriman,
-                COALESCE(NULLIF(p.tagihan_pokok, 0), detail.subtotal, 0) + p.ongkir - p.diskon AS total_tagihan,
+                t.total AS total_tagihan,
                 u.nama AS nama_pelanggan,
                 u.no_hp AS telepon
              FROM pembayaran b
              JOIN pesanan p ON p.id_pesanan = b.id_pesanan
              JOIN "user" u ON u.id_user = p.id_user
-             LEFT JOIN LATERAL (
-                 SELECT SUM(d.jumlah * CASE WHEN d.tipe_ukuran = \'CUSTOM\'
-                     THEN d.harga_satuan
-                     ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                 END) AS subtotal
-                 FROM detail_pesanan d
-                 JOIN produk ON produk.id_produk = d.id_produk
-                 WHERE d.id_pesanan = p.id_pesanan
-             ) detail ON TRUE
+             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
              ORDER BY
                 CASE WHEN b.status_pembayaran::text = \'MENUNGGU_VERIFIKASI\' THEN 0 ELSE 1 END,
                 b.tanggal_upload DESC,
@@ -251,24 +244,16 @@ class PaymentModel
                 p.status_pesanan::text AS status_pesanan,
                 p.alamat_pengiriman,
                 p.catatan_alamat,
-                p.tagihan_pokok,
+                t.tagihan_terverifikasi AS tagihan_pokok,
                 p.ongkir,
                 p.diskon,
                 u.nama AS nama_pelanggan,
                 u.no_hp AS telepon,
-                COALESCE(NULLIF(p.tagihan_pokok, 0), detail.subtotal, 0) + p.ongkir - p.diskon AS total_tagihan
+                t.total AS total_tagihan
              FROM pembayaran b
              JOIN pesanan p ON p.id_pesanan = b.id_pesanan
              JOIN "user" u ON u.id_user = p.id_user
-             LEFT JOIN LATERAL (
-                 SELECT SUM(d.jumlah * CASE WHEN d.tipe_ukuran = \'CUSTOM\'
-                     THEN d.harga_satuan
-                     ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                 END) AS subtotal
-                 FROM detail_pesanan d
-                 JOIN produk ON produk.id_produk = d.id_produk
-                 WHERE d.id_pesanan = p.id_pesanan
-             ) detail ON TRUE
+             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
              WHERE b.id_pembayaran = :id_pembayaran'
         );
         $statement->execute([':id_pembayaran' => $paymentId]);
@@ -346,9 +331,6 @@ class PaymentModel
             $orderStatement = $this->pdo->prepare(
                 'SELECT
                     p.id_pesanan,
-                    p.tagihan_pokok,
-                    p.ongkir,
-                    p.diskon,
                     p.status_pesanan::text AS status_pesanan
                  FROM pesanan p
                  WHERE p.id_pesanan = :id_pesanan
@@ -360,21 +342,11 @@ class PaymentModel
                 throw new DomainException('Pesanan pembayaran tidak ditemukan.');
             }
 
-            $subtotalStatement = $this->pdo->prepare(
-                "SELECT COALESCE(SUM(d.jumlah * CASE WHEN d.tipe_ukuran = 'CUSTOM'
-                    THEN d.harga_satuan
-                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                END), 0)
-                 FROM detail_pesanan d
-                 JOIN produk ON produk.id_produk = d.id_produk
-                 WHERE d.id_pesanan = :id_pesanan"
+            $totalStatement = $this->pdo->prepare(
+                'SELECT total FROM v_pesanan_total WHERE id_pesanan = :id_pesanan'
             );
-            $subtotalStatement->execute([':id_pesanan' => $payment['id_pesanan']]);
-            $subtotal = (float) $subtotalStatement->fetchColumn();
-            $principal = (float) $order['tagihan_pokok'] !== 0.0
-                ? (float) $order['tagihan_pokok']
-                : $subtotal;
-            $total = max(0, $principal + (float) $order['ongkir'] - (float) $order['diskon']);
+            $totalStatement->execute([':id_pesanan' => $payment['id_pesanan']]);
+            $total = max(0, (float) $totalStatement->fetchColumn());
             if (abs($paidAmount - $total) >= 0.01) {
                 throw new DomainException('Nominal pembayaran belum sama dengan total tagihan.');
             }

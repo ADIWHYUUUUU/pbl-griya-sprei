@@ -147,33 +147,30 @@ class AdminOrderController
             exit;
         }
 
-        $principal = $this->readAmount($_POST['tagihan_pokok'] ?? null);
+        $unitPrices = is_array($_POST['harga'] ?? null) ? $_POST['harga'] : [];
         $shipping = $this->readAmount($_POST['ongkir'] ?? null);
         $discount = $this->readAmount($_POST['diskon'] ?? null);
-        if ($principal === null || $principal < 1 || $shipping === null || $discount === null) {
+        if ($unitPrices === [] || $shipping === null || $discount === null) {
             $_SESSION['admin_order_message'] = [
                 'type' => 'error',
-                'text' => 'Periksa kembali tagihan pokok, ongkos kirim, dan diskon.',
+                'text' => 'Periksa kembali harga produk, ongkos kirim, dan diskon.',
             ];
             header('Location: ' . $redirect, true, 303);
             exit;
         }
 
-        if ($principal + $shipping > 9999999999 || $discount > $principal + $shipping) {
-            $_SESSION['admin_order_message'] = [
-                'type' => 'error',
-                'text' => 'Total tagihan terlalu besar atau diskon melebihi jumlah tagihan.',
-            ];
+        try {
+            $updated = (new OrderModel($GLOBALS['pdo']))->verifyOrder(
+                $orderId,
+                $unitPrices,
+                $shipping,
+                $discount
+            );
+        } catch (DomainException $error) {
+            $_SESSION['admin_order_message'] = ['type' => 'error', 'text' => $error->getMessage()];
             header('Location: ' . $redirect, true, 303);
             exit;
         }
-
-        $updated = (new OrderModel($GLOBALS['pdo']))->verifyOrder(
-            $orderId,
-            $principal,
-            $shipping,
-            $discount
-        );
         $_SESSION['admin_order_message'] = $updated
             ? ['type' => 'success', 'text' => 'Pesanan berhasil diverifikasi dan tagihan telah disimpan.']
             : ['type' => 'error', 'text' => 'Pesanan sudah tidak menunggu verifikasi atau tidak ditemukan.'];

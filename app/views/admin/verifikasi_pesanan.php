@@ -182,11 +182,13 @@ $total = max(0, $principal + $order['ongkir'] - $order['diskon']);
                             <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
                             <input type="hidden" name="id_pesanan" value="<?= (int) $order['id_pesanan'] ?>">
 
-                            <label for="tagihanPokok">Tagihan Pokok (Rp)</label>
-                            <div class="verification-input">
-                                <span>Rp</span>
-                                <input id="tagihanPokok" name="tagihan_pokok" type="number" min="1" max="9999999999" step="1" required value="<?= (int) $principal ?>">
-                            </div>
+                            <?php foreach ($order['produk'] as $item): ?>
+                                <label for="harga<?= (int) $item['id_detail'] ?>">Harga satuan <?= $escape($item['nama']) ?> (× <?= (int) $item['jumlah'] ?>)</label>
+                                <div class="verification-input">
+                                    <span>Rp</span>
+                                    <input id="harga<?= (int) $item['id_detail'] ?>" name="harga[<?= (int) $item['id_detail'] ?>]" class="verification-price" data-jumlah="<?= (int) $item['jumlah'] ?>" type="number" min="1" max="9999999999" step="1" required value="<?= $item['harga_satuan'] === null ? '' : (int) $item['harga_satuan'] ?>">
+                                </div>
+                            <?php endforeach; ?>
 
                             <label for="ongkir">Ongkos Kirim (Rp)</label>
                             <div class="verification-input">

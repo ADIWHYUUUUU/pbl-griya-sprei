@@ -203,9 +203,9 @@ class DashboardModel
                     p.catatan_pengiriman,
                     p.nomor_resi,
                     p.nomor_telepon_kurir,
-                    p.tagihan_pokok,
+                    t.tagihan_terverifikasi AS tagihan_pokok,
                     p.ongkir,
-                    COALESCE(NULLIF(p.tagihan_pokok, 0), detail.subtotal, 0) + p.ongkir - p.diskon AS total,
+                    t.total,
                     COALESCE(detail.daftar_produk, 'Produk tidak tersedia') AS daftar_produk,
                     COALESCE(detail.daftar_spesifikasi, 'Spesifikasi tidak tersedia') AS daftar_spesifikasi,
                     pembayaran_terbaru.status_pembayaran::text AS status_pembayaran,
@@ -216,13 +216,10 @@ class DashboardModel
                     pembayaran_terbaru.catatan_admin
                 FROM pesanan p
                 JOIN \"user\" u ON u.id_user = p.id_user
+                JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
                 LEFT JOIN (
                     SELECT
                         d.id_pesanan,
-                        SUM(d.jumlah * CASE WHEN d.tipe_ukuran::text = 'CUSTOM'
-                            THEN d.harga_satuan
-                            ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                        END) AS subtotal,
                         STRING_AGG(
                             produk.nama_produk || ' × ' || d.jumlah::text,
                             ', ' ORDER BY d.id_detail

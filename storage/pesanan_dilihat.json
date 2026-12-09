@@ -14,6 +14,27 @@
         "93": "DIBATALKAN|0||",
         "88": "DIBATALKAN|0||",
         "109": "DIBATALKAN|0||",
+<<<<<<< HEAD
         "87": "DIBATALKAN|0||"
+=======
+        "87": "DIBATALKAN|0||",
+        "42": "DIBATALKAN|0||",
+        "41": "DIBATALKAN|0||",
+        "40": "DIBATALKAN|0||"
+    },
+    "9": {
+        "133": "SELESAI|1||082963852741",
+        "110": "DIBATALKAN|0||"
+    },
+    "26": [],
+    "16": [],
+    "29": {
+        "107": "MENUNGGU_VERIFIKASI|0||",
+        "106": "MENUNGGU_PEMBAYARAN|1||",
+        "97": "SELESAI|1||085741963852",
+        "96": "MENUNGGU_PEMBAYARAN|0||",
+        "68": "DIBATALKAN|0||",
+        "72": "DIBATALKAN|0||"
+>>>>>>> 4ec435a (fase 3a)
     }
 }

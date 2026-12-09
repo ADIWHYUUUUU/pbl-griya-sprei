@@ -58,7 +58,7 @@ class OrderModel
                 p.catatan_pengiriman,
                 p.nomor_resi,
                 p.nomor_telepon_kurir,
-                p.tagihan_pokok,
+                t.tagihan_terverifikasi AS tagihan_pokok,
                 p.ongkir,
                 p.diskon,
                 pembayaran_terbaru.status_pembayaran::text AS status_pembayaran,
@@ -87,6 +87,7 @@ class OrderModel
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p
+            JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
             LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
             LEFT JOIN LATERAL (
@@ -186,7 +187,7 @@ class OrderModel
                 p.catatan_alamat,
                 p.metode_pengiriman::text AS metode_pengiriman,
                 p.catatan_pengiriman,
-                p.tagihan_pokok,
+                t.tagihan_terverifikasi AS tagihan_pokok,
                 p.ongkir,
                 p.diskon,
                 u.nama AS nama_pelanggan,
@@ -213,6 +214,7 @@ class OrderModel
                 produk.gambar_produk
             FROM pesanan p
             JOIN \"user\" u ON u.id_user = p.id_user
+            JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
             LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
             WHERE p.id_pesanan = :order_id
@@ -251,6 +253,7 @@ class OrderModel
             $quantity = (int) $row['jumlah'];
             $price = $row['harga_satuan'] === null ? null : (float) $row['harga_satuan'];
             $order['produk'][] = [
+                'id_detail' => (int) $row['id_detail'],
                 'nama' => (string) $row['nama_produk'],
                 'gambar' => (string) ($row['gambar_produk'] ?? ''),
                 'tipe_ukuran' => (string) $row['tipe_ukuran'],
@@ -486,7 +489,7 @@ class OrderModel
         }
     }
 
-    public function verifyOrder(int $orderId, int $principal, int $shipping, int $discount): bool
+    public function verifyOrder(int $orderId, array $unitPrices, int $shipping, int $discount): bool
     {
         $this->pdo->beginTransaction();
         try {
@@ -499,25 +502,41 @@ class OrderModel
                 return false;
             }
 
-            $hasItems = $this->pdo->prepare(
-                'SELECT EXISTS (SELECT 1 FROM detail_pesanan WHERE id_pesanan = :order_id)'
+            $itemStatement = $this->pdo->prepare(
+                'SELECT id_detail, jumlah FROM detail_pesanan WHERE id_pesanan = :order_id'
             );
-            $hasItems->execute([':order_id' => $orderId]);
-            if (!$hasItems->fetchColumn()) {
+            $itemStatement->execute([':order_id' => $orderId]);
+            $items = $itemStatement->fetchAll();
+            if ($items === []) {
                 throw new UnexpectedValueException('Pesanan tidak memiliki detail produk.');
+            }
+
+            $setPrice = $this->pdo->prepare(
+                'UPDATE detail_pesanan SET harga_satuan = :harga WHERE id_detail = :id_detail'
+            );
+            $principal = 0;
+            foreach ($items as $item) {
+                $price = read_int($unitPrices[(int) $item['id_detail']] ?? null);
+                if ($price === null || $price < 1 || $price > 9999999999) {
+                    throw new DomainException('Harga setiap produk wajib diisi dengan benar.');
+                }
+                $principal += $price * (int) $item['jumlah'];
+                $setPrice->execute([':harga' => $price, ':id_detail' => $item['id_detail']]);
+            }
+
+            if ($principal + $shipping > 9999999999 || $discount > $principal + $shipping) {
+                throw new DomainException('Total tagihan terlalu besar atau diskon melebihi jumlah tagihan.');
             }
 
             $update = $this->pdo->prepare(
                 "UPDATE pesanan
-                SET tagihan_pokok = :tagihan_pokok,
-                    ongkir = :ongkir,
+                SET ongkir = :ongkir,
                     diskon = :diskon,
                     status_pesanan = 'MENUNGGU_PEMBAYARAN',
                     tanggal_verifikasi_admin = CURRENT_TIMESTAMP
                 WHERE id_pesanan = :order_id"
             );
             $update->execute([
-                ':tagihan_pokok' => $principal,
                 ':ongkir' => $shipping,
                 ':diskon' => $discount,
                 ':order_id' => $orderId,
