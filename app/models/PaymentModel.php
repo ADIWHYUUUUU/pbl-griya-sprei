@@ -22,7 +22,7 @@ class PaymentModel
                    p.nomor_resi, p.nomor_telepon_kurir,
                    p.status_pesanan::text AS status_pesanan,
                    (' . PAYMENT_DEADLINE_SQL . ') AS batas_pembayaran,
-                   CASE WHEN (' . PAYMENT_DEADLINE_SQL . ") <= CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
+                   CASE WHEN (' . PAYMENT_DEADLINE_SQL . ") <= CURRENT_TIMESTAMP
                         THEN 1 ELSE 0 END AS pembayaran_kedaluwarsa,
                    p.alamat_pengiriman, p.catatan_alamat,
                    p.metode_pengiriman::text AS metode_pengiriman,
@@ -41,10 +41,7 @@ class PaymentModel
 
         $itemStatement = $this->pdo->prepare(
             "SELECT d.jumlah,
-                    CASE WHEN d.tipe_ukuran = 'CUSTOM'
-                        THEN d.harga_satuan
-                        ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                    END AS harga_satuan,
+                    d.harga_satuan,
                     d.panjang, d.lebar, d.tinggi, d.tambah_sarban, d.tambah_sargul,
                     d.panjang_sarung_bantal, d.lebar_sarung_bantal,
                     d.panjang_sarung_guling, d.lebar_sarung_guling,
@@ -108,7 +105,7 @@ class PaymentModel
             }
 
             $deadline = $this->pdo->prepare(
-                'SELECT CASE WHEN (' . PAYMENT_DEADLINE_SQL . ") <= clock_timestamp() AT TIME ZONE 'UTC'
+                'SELECT CASE WHEN (' . PAYMENT_DEADLINE_SQL . ") <= clock_timestamp()
                              THEN 1 ELSE 0 END
                  FROM pesanan p WHERE p.id_pesanan = :id_pesanan"
             );

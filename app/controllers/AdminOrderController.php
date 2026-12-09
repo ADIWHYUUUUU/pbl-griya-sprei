@@ -86,7 +86,7 @@ class AdminOrderController
             : null;
         $isGojek = ($orderDetail['metode_pengiriman'] ?? '') === 'INSTANT_GOJEK';
         $validTracking = $isGojek
-            ? preg_match('/^\+?[0-9][0-9\s\-]{7,49}$/', $trackingValue) === 1
+            ? preg_match('/^\+?[0-9][0-9\s\-]{7,18}$/', $trackingValue) === 1
             : preg_match('/^[^\x00-\x1F\x7F]{1,50}$/u', $trackingValue) === 1;
         if (
             $orderId === null

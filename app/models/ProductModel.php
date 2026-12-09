@@ -111,23 +111,22 @@ class ProductModel
     private function productsWithDefaultSizeSql(): string
     {
         return "SELECT p.*,
-                       COALESCE(v.panjang_kasur, p.panjang_sarung_bantal_standar,
+                       COALESCE(u.kategori_jual, 'SPREI') AS kategori_produk,
+                       COALESCE(u.harga_jual, 0) AS harga_dasar,
+                       COALESCE(u.panjang_kasur, p.panjang_sarung_bantal_standar,
                            p.panjang_sarung_guling_standar) AS panjang_default,
-                       COALESCE(v.lebar_kasur, p.lebar_sarung_bantal_standar,
+                       COALESCE(u.lebar_kasur, p.lebar_sarung_bantal_standar,
                            p.lebar_sarung_guling_standar) AS lebar_default
-                FROM public.produk AS p
+                FROM public.v_produk AS p
                 LEFT JOIN LATERAL (
-                    SELECT variasi.panjang_kasur, variasi.lebar_kasur
-                    FROM public.produk_variasi AS variasi
-                    WHERE variasi.id_produk = p.id_produk
-                      AND variasi.jenis_variasi = CASE p.kategori_produk::text
-                          WHEN 'SPREI' THEN 'SPREI'
-                          WHEN 'BED_COVER' THEN 'BED_COVER'
-                          WHEN 'SPREI_BED_COVER' THEN 'PAKET'
-                      END
-                    ORDER BY variasi.harga, variasi.panjang_kasur, variasi.lebar_kasur
+                    SELECT o.kategori_jual, o.harga_jual, o.panjang_kasur, o.lebar_kasur
+                    FROM public.v_penawaran_produk AS o
+                    WHERE o.id_produk = p.id_produk
+                    ORDER BY CASE o.kategori_jual
+                        WHEN 'SPREI' THEN 1 WHEN 'BED_COVER' THEN 2
+                        WHEN 'SPREI_BED_COVER' THEN 3 ELSE 4 END
                     LIMIT 1
-                ) AS v ON TRUE";
+                ) AS u ON TRUE";
     }
 
     public function getCatalogProductTypes(int $id): array
@@ -159,25 +158,14 @@ class ProductModel
 
         return "SELECT p.*, v.kategori_jual, v.harga_jual,
                        v.panjang_kasur AS panjang_default, v.lebar_kasur AS lebar_default
-                FROM public.produk AS p
+                FROM public.v_produk AS p
                 JOIN ($offers) AS v USING (id_produk)";
     }
 
     private function catalogTypesSql(): string
     {
-        return "(SELECT DISTINCT ON (v.id_produk, v.jenis_variasi)
-                    v.id_produk,
-                    CASE v.jenis_variasi WHEN 'PAKET' THEN 'SPREI_BED_COVER' ELSE v.jenis_variasi END AS kategori_jual,
-                    v.harga AS harga_jual, v.panjang_kasur, v.lebar_kasur
-                 FROM public.produk_variasi AS v
-                 WHERE v.jenis_variasi IN ('SPREI', 'BED_COVER', 'PAKET')
-                 ORDER BY v.id_produk, v.jenis_variasi, v.harga, v.panjang_kasur, v.lebar_kasur)
-                UNION ALL
-                SELECT id_produk, 'SARUNG_BANTAL_GULING', harga_dasar, NULL::integer, NULL::integer
-                FROM public.produk
-                WHERE panjang_sarung_bantal_standar IS NOT NULL
-                   OR panjang_sarung_guling_standar IS NOT NULL
-                   OR kategori_produk::text IN ('SARUNG_BANTAL', 'SARUNG_GULING', 'SARUNG_BANTAL_GULING')";
+        return 'SELECT id_produk, kategori_jual, harga_jual, panjang_kasur, lebar_kasur
+                FROM public.v_penawaran_produk';
     }
 
     private function applyCatalogOffer(array $product): array
@@ -239,6 +227,30 @@ class ProductModel
         }
     }
 
+    private function saveSarungSizes(int $productId, array $data): void
+    {
+        $this->pdo->prepare('DELETE FROM public.produk_ukuran_sarung WHERE id_produk = :id')
+            ->execute([':id' => $productId]);
+
+        $insert = $this->pdo->prepare(
+            'INSERT INTO public.produk_ukuran_sarung (id_produk, jenis_sarung, panjang, lebar)
+             VALUES (:id_produk, :jenis_sarung, :panjang, :lebar)'
+        );
+        foreach (['BANTAL' => 'bantal', 'GULING' => 'guling'] as $type => $suffix) {
+            $length = $data['panjang_sarung_' . $suffix . '_standar'] ?? null;
+            $width = $data['lebar_sarung_' . $suffix . '_standar'] ?? null;
+            if ($length === null || $width === null) {
+                continue;
+            }
+            $insert->execute([
+                ':id_produk' => $productId,
+                ':jenis_sarung' => $type,
+                ':panjang' => $length,
+                ':lebar' => $width,
+            ]);
+        }
+    }
+
     // =========================================
     // CREATE - TAMBAH PRODUK
     // =========================================
@@ -246,30 +258,20 @@ class ProductModel
     {
         $sql = "INSERT INTO produk (
                     nama_produk,
-                    kategori_produk,
                     jenis_kain,
                     motif,
                     tinggi_standar,
-                    panjang_sarung_bantal_standar,
-                    lebar_sarung_bantal_standar,
-                    panjang_sarung_guling_standar,
-                    lebar_sarung_guling_standar,
-                    harga_dasar,
+                    harga_set_sarung,
                     deskripsi,
                     gambar_produk,
                     tambahan_set_sarung_harga
                 )
                 VALUES (
                     :nama_produk,
-                    :kategori_produk,
                     :jenis_kain,
                     NULLIF(:motif, ''),
                     :tinggi_standar,
-                    :panjang_sarung_bantal_standar,
-                    :lebar_sarung_bantal_standar,
-                    :panjang_sarung_guling_standar,
-                    :lebar_sarung_guling_standar,
-                    :harga_dasar,
+                    :harga_set_sarung,
                     :deskripsi,
                     :gambar_produk,
                     :tambahan_set_sarung_harga
@@ -282,20 +284,16 @@ class ProductModel
         try {
             $this->executeProductStatement($stmt, [
                 ':nama_produk'     => $data['nama_produk'],
-                ':kategori_produk' => $data['kategori_produk'],
                 ':jenis_kain'      => $data['jenis_kain'],
                 ':motif'           => $data['motif'],
                 ':tinggi_standar'  => $data['tinggi_standar'],
-                ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
-                ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
-                ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
-                ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
-                ':harga_dasar'     => $data['harga_dasar'],
+                ':harga_set_sarung' => $data['harga_set_sarung'] ?? null,
                 ':deskripsi'       => $data['deskripsi'],
                 ':gambar_produk'   => $photoPath,
                 ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
             ]);
             $productId = (int) $stmt->fetchColumn();
+            $this->saveSarungSizes($productId, $data);
             $this->saveProductVariants($productId, $data['variasi']);
             $this->pdo->commit();
         } catch (Throwable $error) {
@@ -313,15 +311,10 @@ class ProductModel
     {
         $sql = "UPDATE produk SET
                     nama_produk = :nama_produk,
-                    kategori_produk = :kategori_produk,
                     jenis_kain = :jenis_kain,
                     motif = NULLIF(:motif, ''),
                     tinggi_standar = :tinggi_standar,
-                    panjang_sarung_bantal_standar = :panjang_sarung_bantal_standar,
-                    lebar_sarung_bantal_standar = :lebar_sarung_bantal_standar,
-                    panjang_sarung_guling_standar = :panjang_sarung_guling_standar,
-                    lebar_sarung_guling_standar = :lebar_sarung_guling_standar,
-                    harga_dasar = :harga_dasar,
+                    harga_set_sarung = :harga_set_sarung,
                     deskripsi = :deskripsi,
                     gambar_produk = :gambar_produk,
                     tambahan_set_sarung_harga = :tambahan_set_sarung_harga
@@ -334,20 +327,16 @@ class ProductModel
             $this->executeProductStatement($stmt, [
                 ':id_produk'       => $id,
                 ':nama_produk'     => $data['nama_produk'],
-                ':kategori_produk' => $data['kategori_produk'],
                 ':jenis_kain'      => $data['jenis_kain'],
                 ':motif'           => $data['motif'],
                 ':tinggi_standar'  => $data['tinggi_standar'],
-                ':panjang_sarung_bantal_standar' => $data['panjang_sarung_bantal_standar'] ?? null,
-                ':lebar_sarung_bantal_standar' => $data['lebar_sarung_bantal_standar'] ?? null,
-                ':panjang_sarung_guling_standar' => $data['panjang_sarung_guling_standar'] ?? null,
-                ':lebar_sarung_guling_standar' => $data['lebar_sarung_guling_standar'] ?? null,
-                ':harga_dasar'     => $data['harga_dasar'],
+                ':harga_set_sarung' => $data['harga_set_sarung'] ?? null,
                 ':deskripsi'       => $data['deskripsi'],
                 ':gambar_produk'   => $data['gambar_produk'],
                 ':tambahan_set_sarung_harga' => $data['tambahan_set_sarung_harga'],
             ]);
             $this->saveProductVariants((int) $id, $data['variasi']);
+            $this->saveSarungSizes((int) $id, $data);
             $types = array_values(array_unique(array_column($data['variasi'], 'jenis_variasi')));
             $placeholders = implode(', ', array_fill(0, count($types), '?'));
             $removeSql = 'DELETE FROM public.produk_variasi WHERE id_produk = ?';

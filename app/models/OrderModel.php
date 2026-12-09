@@ -19,7 +19,7 @@ class OrderModel
                 SELECT p.id_pesanan
                 FROM pesanan AS p
                 WHERE p.status_pesanan IN ('MENUNGGU_VERIFIKASI', 'MENUNGGU_PEMBAYARAN')
-                  AND ($paymentDeadline) <= (clock_timestamp() AT TIME ZONE 'UTC')
+                  AND ($paymentDeadline) <= clock_timestamp()
                   AND NOT EXISTS (
                         SELECT 1
                         FROM pembayaran AS b
@@ -79,10 +79,7 @@ class OrderModel
                 d.panjang_sarung_guling,
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
-                CASE WHEN d.tipe_ukuran = 'CUSTOM'
-                    THEN d.harga_satuan
-                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                END AS harga_satuan,
+                d.harga_satuan,
                 d.id_produk,
                 produk.nama_produk,
                 produk.gambar_produk
@@ -206,10 +203,7 @@ class OrderModel
                 d.panjang_sarung_guling,
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
-                CASE WHEN d.tipe_ukuran = 'CUSTOM'
-                    THEN d.harga_satuan
-                    ELSE COALESCE(d.harga_satuan, produk.harga_dasar)
-                END AS harga_satuan,
+                d.harga_satuan,
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p

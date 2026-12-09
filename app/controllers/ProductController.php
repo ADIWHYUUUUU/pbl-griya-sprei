@@ -277,6 +277,7 @@ class ProductController
         $deskripsi = $this->readPostText('deskripsi');
         if (
             $nama === '' || strlen($nama) > 150 ||
+            strlen($motif) > 150 ||
             !in_array($jenisKain, ['TENCEL', 'KATUN_JEPANG', 'KATUN_LOKAL', 'MICROTENCEL', 'MICROTEX'], true)
         ) {
             http_response_code(400);
@@ -339,9 +340,14 @@ class ProductController
         $data['tambahan_set_sarung_harga'] = $extraSetPrice;
         foreach ($products as $entry) {
             if ($entry['kategori_produk'] === 'SARUNG_BANTAL_GULING') {
-                return array_replace($data, $this->readStandardCoverSizes(true), ['harga_dasar' => $entry['harga_dasar']]);
+                return array_replace(
+                    $data,
+                    $this->readStandardCoverSizes(true),
+                    ['harga_set_sarung' => $entry['harga_dasar']]
+                );
             }
         }
+        $data['harga_set_sarung'] = null;
 
         return $data;
     }

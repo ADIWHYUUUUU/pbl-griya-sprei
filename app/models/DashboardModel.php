@@ -165,7 +165,8 @@ class DashboardModel
                         JSON_AGG(
                             JSON_BUILD_OBJECT(
                                 'nama_produk', produk.nama_produk,
-                                'kategori_produk', produk.kategori_produk::text,
+                                'kategori_produk', CASE WHEN d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL
+                                    THEN 'SARUNG_BANTAL_GULING' ELSE ku.kategori_utama END,
                                 'gambar_produk', produk.gambar_produk,
                                 'tipe_ukuran', d.tipe_ukuran::text,
                                 'jumlah', d.jumlah,
@@ -228,8 +229,7 @@ class DashboardModel
                             produk.nama_produk || CHR(10) ||
                             CASE d.tipe_ukuran::text WHEN 'CUSTOM' THEN 'Custom: ' ELSE 'Standar: ' END ||
                             CASE
-                                WHEN produk.kategori_produk::text IN ('SARUNG_BANTAL', 'SARUNG_GULING', 'SARUNG_BANTAL_GULING')
-                                  AND (d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL)
+                                WHEN d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL
                                 THEN concat_ws(
                                     CHR(10),
                                     CASE WHEN d.panjang_sarung_bantal IS NOT NULL
@@ -254,6 +254,7 @@ class DashboardModel
                         ) AS daftar_spesifikasi{$modalItemsField}
                     FROM v_detail_pesanan d
                     JOIN produk ON produk.id_produk = d.id_produk
+                    LEFT JOIN v_produk_kategori_utama ku ON ku.id_produk = d.id_produk
                     GROUP BY d.id_pesanan
                 ) detail ON detail.id_pesanan = p.id_pesanan
                 LEFT JOIN LATERAL (

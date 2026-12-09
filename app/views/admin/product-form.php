@@ -233,7 +233,7 @@ $height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
                                 <span>Harga per Set <b>*</b></span>
                                 <span class="product-currency-control">
                                     <span class="product-currency-prefix" aria-hidden="true">Rp</span>
-                                    <input type="number" id="harga_dasar_pillow" name="harga_dasar" value="<?= $escape($isPillowBolster ? ($product['harga_dasar'] ?? '') : '') ?>" min="1" max="9999999999" step="1" inputmode="numeric" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
+                                    <input type="number" id="harga_dasar_pillow" name="harga_dasar" value="<?= $escape($isPillowBolster ? ($product['harga_set_sarung'] ?? '') : '') ?>" min="1" max="9999999999" step="1" inputmode="numeric" <?= $isPillowBolster ? 'required' : 'disabled' ?>>
                                 </span>
                                 <small>1 set = 1 sarung bantal + 1 sarung guling.</small>
                             </label>
