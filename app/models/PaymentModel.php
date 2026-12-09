@@ -268,6 +268,10 @@ class PaymentModel
                 d.tinggi,
                 d.tambah_sarban,
                 d.tambah_sargul,
+                d.panjang_sarung_bantal,
+                d.lebar_sarung_bantal,
+                d.panjang_sarung_guling,
+                d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 produk.nama_produk
              FROM v_detail_pesanan d
