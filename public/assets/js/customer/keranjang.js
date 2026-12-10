@@ -78,23 +78,6 @@ document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
   });
 });
 
-var removeCartDialog = document.getElementById("removeCartDialog");
-var removeCartItem = document.getElementById("removeCartItem");
-var removeCartName = document.getElementById("removeCartName");
-var cancelRemoveCart = document.getElementById("cancelRemoveCart");
-
-document.querySelectorAll("[data-remove-cart-item]").forEach(function (button) {
-  button.addEventListener("click", function () {
-    removeCartItem.value = button.dataset.removeCartItem;
-    removeCartName.textContent = button.dataset.productName;
-    removeCartDialog.showModal();
-  });
-});
-
-cancelRemoveCart.addEventListener("click", function () {
-  removeCartDialog.close();
-});
-
 // =====================================================
 // BAGIAN KERANJANG KOSONG (dulu keranjangKosong.js)
 // Hanya jalan kalau kotak keranjang kosong ada di halaman.

@@ -333,12 +333,16 @@ $items = array_reverse($items);
                                                 </form>
                                             </dialog>
                                         <?php endif; ?>
-                                        <button type="button" class="tombol-aksi tombol-aksi--hapus" aria-haspopup="dialog" data-remove-cart-item="<?= aman($entry['id']) ?>" data-product-name="<?= aman($entry['name']) ?>">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                                            </svg>
-                                            Hapus
-                                        </button>
+                                        <form action="/?action=customer-cart-remove" method="POST">
+                                            <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
+                                            <input type="hidden" name="item_id" value="<?= aman($entry['id']) ?>">
+                                            <button type="submit" class="tombol-aksi tombol-aksi--hapus">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                                                </svg>
+                                                Hapus
+                                            </button>
+                                        </form>
                                     </div>
 
                                     <dl class="spesifikasi">
@@ -403,8 +407,8 @@ $items = array_reverse($items);
                                                 </form>
                                             </div>
                                             <small class="catatan-harga"><?= $category === 'SPREI_BED_COVER' && $itemSetCount > 0 && (float) ($product['tambahan_set_sarung_harga'] ?? 0) <= 0
-                                                ? 'Harga set tambahan belum tersedia; tagihan final dikonfirmasi Admin.'
-                                                : 'Estimasi harga; tagihan final dikonfirmasi Admin.' ?></small>
+                                                ? 'Harga set tambahan belum tersedia, tagihan final dikonfirmasi Admin.'
+                                                : 'Estimasi harga, tagihan final dikonfirmasi Admin.' ?></small>
                                         <?php else: ?>
                                             <span class="cart-error">Item tidak tersedia; hapus dari keranjang untuk melanjutkan.</span>
                                         <?php endif; ?>
@@ -443,19 +447,6 @@ $items = array_reverse($items);
             </div>
         </div>
     </main>
-
-    <dialog id="removeCartDialog" class="edit-cart__dialog remove-cart-dialog" role="alertdialog" aria-labelledby="removeCartTitle" aria-describedby="removeCartDescription">
-        <form action="/?action=customer-cart-remove" method="POST">
-            <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
-            <input type="hidden" name="item_id" id="removeCartItem">
-            <h2 id="removeCartTitle">Hapus produk dari keranjang?</h2>
-            <p id="removeCartDescription"><strong id="removeCartName"></strong> akan dihapus dari keranjang.</p>
-            <div class="remove-cart-dialog__actions">
-                <button type="button" class="tombol-aksi" id="cancelRemoveCart" autofocus>Batal</button>
-                <button type="submit" class="tombol-aksi remove-cart-dialog__confirm">Hapus Produk</button>
-            </div>
-        </form>
-    </dialog>
 
     <?php require __DIR__ . '/../layouts/footer.php'; ?>
     <script src="/assets/js/customer/keranjang.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/keranjang.js') ?>"></script>

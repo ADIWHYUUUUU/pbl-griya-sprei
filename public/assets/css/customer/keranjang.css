@@ -614,36 +614,8 @@ main.container {
   backdrop-filter: blur(2px);
 }
 
-.remove-cart-dialog {
-  width: min(400px, calc(100vw - 24px));
-  padding: var(--space-5);
-  overflow: auto;
+.aksi-produk form {
   margin: 0;
-}
-
-.remove-cart-dialog h2 {
-  font-size: var(--fs-lg);
-  margin: 0 0 var(--space-2);
-}
-
-.remove-cart-dialog p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.remove-cart-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.remove-cart-dialog__confirm,
-.remove-cart-dialog__confirm:hover {
-  background: var(--status-danger-bg);
-  border-color: var(--color-danger);
-  color: var(--color-danger);
 }
 
 .edit-cart__form {
