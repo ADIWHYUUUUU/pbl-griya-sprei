@@ -119,7 +119,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
             }
         }
         $produkPesanan[] = [
-            'nama' => (string) $product['nama_produk'],
+            'nama' => product_category_label($category) . ' – ' . (string) $product['nama_produk'],
             'kategori' => $category,
             'gambar' => !empty($product['gambar_produk'])
                 ? product_image_url($product['gambar_produk'])
