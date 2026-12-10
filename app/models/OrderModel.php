@@ -67,6 +67,8 @@ class OrderModel
                 pembayaran_terbaru.nominal_transfer,
                 pembayaran_terbaru.tanggal_upload,
                 pembayaran_terbaru.catatan_admin,
+                batal.dibatalkan_oleh,
+                batal.status_sebelum_batal,
                 d.id_detail,
                 d.tipe_ukuran::text AS tipe_ukuran,
                 d.jumlah,
@@ -88,6 +90,20 @@ class OrderModel
             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
             LEFT JOIN v_detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
+            LEFT JOIN LATERAL (
+                SELECT
+                    r.status_lama::text AS status_sebelum_batal,
+                    CASE
+                        WHEN r.diubah_oleh IS NULL THEN 'SISTEM'
+                        ELSE COALESCE(u.role::text, 'TIDAK_DIKETAHUI')
+                    END AS dibatalkan_oleh
+                FROM riwayat_status_pesanan r
+                LEFT JOIN \"user\" u ON u.id_user = r.diubah_oleh
+                WHERE r.id_pesanan = p.id_pesanan
+                  AND r.status_baru = 'DIBATALKAN'
+                ORDER BY r.id_riwayat DESC
+                LIMIT 1
+            ) batal ON p.status_pesanan = 'DIBATALKAN'
             LEFT JOIN LATERAL (
                 SELECT
                     status_pembayaran,
@@ -134,6 +150,10 @@ class OrderModel
                         : (float) $row['nominal_transfer'],
                     'tanggal_upload' => $row['tanggal_upload'],
                     'catatan_admin' => (string) ($row['catatan_admin'] ?? ''),
+                    // Pelaku pembatalan dibaca dari riwayat_status_pesanan: SISTEM, CUSTOMER, ADMIN,
+                    // atau kosong bila tidak diketahui (pesanan dibatalkan sebelum riwayat dicatat).
+                    'dibatalkan_oleh' => (string) ($row['dibatalkan_oleh'] ?? ''),
+                    'status_sebelum_batal' => (string) ($row['status_sebelum_batal'] ?? ''),
                     'produk' => [],
                     'subtotal' => 0.0,
                 ];

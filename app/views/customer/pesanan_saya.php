@@ -283,7 +283,7 @@ unset($order);
                         <div class="kotak-status kotak-tunggu">Sudah menerima paketnya? Konfirmasi agar pesanan ditandai selesai.</div>
                     <?php elseif ($order['status_pesanan'] === 'DIBATALKAN'): ?>
                         <div class="kotak-status kotak-tunggu">
-                            Dibatalkan otomatis: tidak ada pembayaran dalam 2×24 jam sejak diverifikasi Admin.
+                            <?= e(orderCancelMessage($order['dibatalkan_oleh'] ?? '', $order['status_sebelum_batal'] ?? '')) ?>
                         </div>
                     <?php elseif ($order['status_pesanan'] === 'MENUNGGU_VERIFIKASI'): ?>
                         <div class="kotak-status kotak-tunggu">

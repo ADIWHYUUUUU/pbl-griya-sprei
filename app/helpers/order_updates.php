@@ -16,6 +16,22 @@ function orderUpdatePdo(): ?PDO
     return null;
 }
 
+/**
+ * Pesan pembatalan sesuai pelakunya (dibaca dari riwayat_status_pesanan).
+ * SISTEM = auto-cancel 48 jam, CUSTOMER, ADMIN; selain itu (data lama) memakai pesan netral.
+ */
+function orderCancelMessage(string $cancelledBy, string $previousStatus = ''): string
+{
+    return match ($cancelledBy) {
+        'SISTEM' => $previousStatus === 'MENUNGGU_VERIFIKASI'
+            ? 'Dibatalkan otomatis: pesanan belum diverifikasi Admin dalam 2×24 jam sejak dipesan.'
+            : 'Dibatalkan otomatis: tidak ada pembayaran yang diterima dalam 2×24 jam.',
+        'CUSTOMER' => 'Anda membatalkan pesanan ini.',
+        'ADMIN' => 'Pesanan dibatalkan oleh Admin.',
+        default => 'Pesanan ini telah dibatalkan.',
+    };
+}
+
 /** Daftar pesanan customer beserta tanda kondisinya saat ini. */
 function orderUpdateCurrentOrders(int $customerId): array
 {
@@ -49,8 +65,24 @@ function orderUpdateCurrentOrders(int $customerId): array
                 WHERE b.id_pesanan = p.id_pesanan
                 ORDER BY b.tanggal_upload DESC, b.id_pembayaran DESC
                 LIMIT 1
-            ) AS status_pembayaran
+            ) AS status_pembayaran,
+            batal.dibatalkan_oleh,
+            batal.status_sebelum_batal
          FROM pesanan p
+         LEFT JOIN LATERAL (
+             SELECT
+                 r.status_lama::text AS status_sebelum_batal,
+                 CASE
+                     WHEN r.diubah_oleh IS NULL THEN 'SISTEM'
+                     ELSE COALESCE(u.role::text, 'TIDAK_DIKETAHUI')
+                 END AS dibatalkan_oleh
+             FROM riwayat_status_pesanan r
+             LEFT JOIN \"user\" u ON u.id_user = r.diubah_oleh
+             WHERE r.id_pesanan = p.id_pesanan
+               AND r.status_baru = 'DIBATALKAN'
+             ORDER BY r.id_riwayat DESC
+             LIMIT 1
+         ) batal ON p.status_pesanan = 'DIBATALKAN'
          WHERE p.id_user = :customer_id
          ORDER BY p.tanggal_pesan DESC, p.id_pesanan DESC"
     );
@@ -63,6 +95,8 @@ function orderUpdateCurrentOrders(int $customerId): array
             'kode' => (string) $row['kode'],
             'status_pesanan' => (string) $row['status_pesanan'],
             'status_pembayaran' => (string) ($row['status_pembayaran'] ?? ''),
+            'dibatalkan_oleh' => (string) ($row['dibatalkan_oleh'] ?? ''),
+            'status_sebelum_batal' => (string) ($row['status_sebelum_batal'] ?? ''),
             'nomor_resi' => (string) $row['nomor_resi'],
             'nomor_telepon_kurir' => (string) $row['nomor_telepon_kurir'],
             'metode_pengiriman' => (string) $row['metode_pengiriman'],
@@ -211,7 +245,7 @@ function orderUpdateInfo(array $order): array
         'DIBATALKAN' => [
             'label' => 'Pesanan Dibatalkan',
             'tone' => 'danger',
-            'message' => 'Pesanan dibatalkan oleh Admin.',
+            'message' => orderCancelMessage((string) ($order['dibatalkan_oleh'] ?? ''), (string) ($order['status_sebelum_batal'] ?? '')),
             'action_label' => '',
             'action_url' => $ordersUrl,
         ],
