@@ -2,11 +2,99 @@
 // SCRIPT HALAMAN KERANJANG - GRIYA SPREI
 // =====================================================
 
+function formatRupiah(value) {
+  return "Rp " + Math.round(value).toLocaleString("id-ID");
+}
+
 document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
   var dialog = trigger.nextElementSibling;
   if (!(dialog instanceof HTMLDialogElement)) return;
 
+  var editForm = dialog.querySelector(".edit-cart__form");
+  var modeInput = editForm.querySelector('input[name="mode"]');
+  var modeButtons = editForm.querySelectorAll("[data-edit-mode]");
+  var standardSection = editForm.querySelector("[data-edit-standard]");
+  var customSection = editForm.querySelector("[data-edit-custom]");
+  var sizeRadios = editForm.querySelectorAll('input[name="standard_size"]');
+  var setInput = editForm.querySelector('input[name="qtySet"]');
+  var priceOutput = editForm.querySelector("[data-edit-price]");
+  var isStandardOnly = editForm.dataset.standardOnly === "true";
+  var basePrice = Number(editForm.dataset.basePrice || 0);
+  var extraSetPrice = Number(editForm.dataset.extraSetPrice || 0);
+  var initialState = new FormData(editForm);
+
+  function selectedSizePrice() {
+    var checked = editForm.querySelector('input[name="standard_size"]:checked');
+    return checked ? Number(checked.dataset.price || 0) : 0;
+  }
+
+  function updatePrice() {
+    if (!priceOutput) return;
+    if (!isStandardOnly && modeInput.value === "custom") {
+      priceOutput.textContent = "Ditentukan Admin";
+      return;
+    }
+    var unit = isStandardOnly ? basePrice : selectedSizePrice();
+    if (unit <= 0) {
+      priceOutput.textContent = "Harga belum tersedia";
+      return;
+    }
+    var sets = setInput ? Math.max(0, Number(setInput.value) || 0) : 0;
+    priceOutput.textContent = formatRupiah(unit + sets * extraSetPrice);
+  }
+
+  // Bagian yang tersembunyi dinonaktifkan supaya isinya tidak ikut terkirim dan tidak memicu validasi.
+  function toggleSection(section, isVisible) {
+    if (!section) return;
+    section.hidden = !isVisible;
+    section.querySelectorAll("input").forEach(function (input) {
+      input.disabled = !isVisible;
+    });
+  }
+
+  function setEditMode(mode) {
+    if (isStandardOnly) mode = "standard";
+    modeInput.value = mode;
+    modeButtons.forEach(function (modeButton) {
+      var isSelected = modeButton.dataset.editMode === mode;
+      modeButton.classList.toggle("is-active", isSelected);
+      modeButton.setAttribute("aria-pressed", String(isSelected));
+    });
+    toggleSection(standardSection, mode === "standard");
+    toggleSection(customSection, mode === "custom");
+    updatePrice();
+  }
+
+  modeButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      setEditMode(button.dataset.editMode);
+    });
+  });
+
+  sizeRadios.forEach(function (radio) {
+    radio.addEventListener("change", updatePrice);
+  });
+  if (setInput) setInput.addEventListener("input", updatePrice);
+
+  dialog.querySelectorAll("[data-quantity-step]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var input = button.parentElement.querySelector("input");
+      var minimum = Number(input.min);
+      var maximum = Number(input.max);
+      var nextValue = Number(input.value) + Number(button.dataset.quantityStep);
+      input.value = String(Math.max(minimum, Math.min(maximum, nextValue)));
+      updatePrice();
+    });
+  });
+
+  // Batal = kembalikan isi modal ke kondisi item di keranjang.
+  function resetForm() {
+    editForm.reset();
+    setEditMode(initialState.get("mode") || "standard");
+  }
+
   trigger.addEventListener("click", function () {
+    resetForm();
     dialog.showModal();
   });
 
@@ -16,66 +104,11 @@ document.querySelectorAll("[data-edit-cart-open]").forEach(function (trigger) {
     });
   });
 
-  var editForm = dialog.querySelector(".edit-cart__form");
-  var modeInput = editForm.querySelector('input[name="mode"]');
-  var modeButtons = editForm.querySelectorAll("[data-edit-mode]");
-  var dimensionInputs = editForm.querySelectorAll('.edit-cart__dimensions input[type="number"]');
-  var dimensionHint = editForm.querySelector("[data-edit-dimension-hint]");
-  var customDimensions = Array.from(dimensionInputs, function (input) {
-    return input.value;
-  });
-  var currentMode = modeInput.value;
-
-  function setEditMode(mode) {
-    var isStandard = mode === "standard";
-
-    if (currentMode === "custom" && isStandard) {
-      customDimensions = Array.from(dimensionInputs, function (input) {
-        return input.value;
-      });
-    } else if (currentMode === "standard" && !isStandard) {
-      dimensionInputs.forEach(function (input, index) {
-        input.value = customDimensions[index];
-      });
-    }
-
-    modeInput.value = mode;
-    currentMode = mode;
-
-    modeButtons.forEach(function (modeButton) {
-      var isSelected = modeButton.dataset.editMode === mode;
-      modeButton.classList.toggle("is-active", isSelected);
-      modeButton.setAttribute("aria-pressed", String(isSelected));
-    });
-
-    dimensionInputs.forEach(function (input) {
-      input.disabled = isStandard;
-      if (isStandard) input.value = input.dataset.standard || "";
-    });
-
-    dimensionHint.hidden = !isStandard;
-  }
-
-  modeButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      setEditMode(button.dataset.editMode);
-    });
-  });
-  setEditMode(modeInput.value);
-
   dialog.addEventListener("click", function (event) {
     if (event.target === dialog) dialog.close();
   });
 
-  dialog.querySelectorAll("[data-quantity-step]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var input = button.parentElement.querySelector("input");
-      var minimum = Number(input.min);
-      var maximum = Number(input.max);
-      var nextValue = Number(input.value) + Number(button.dataset.quantityStep);
-      input.value = String(Math.max(minimum, Math.min(maximum, nextValue)));
-    });
-  });
+  setEditMode(modeInput.value);
 });
 
 // =====================================================

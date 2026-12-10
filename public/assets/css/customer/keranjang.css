@@ -865,6 +865,143 @@ main.container {
   color: var(--color-surface);
 }
 
+/* Info kategori & kain, pilihan varian, estimasi harga */
+.edit-cart__info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.edit-cart__info div {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.edit-cart__info dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.edit-cart__info dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.edit-cart__section[hidden] {
+  display: none;
+}
+
+.edit-cart__segments button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.edit-cart__sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-2);
+}
+
+.edit-cart__size {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.edit-cart__size input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.edit-cart__size span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.edit-cart__size strong {
+  font-size: var(--fs-sm);
+}
+
+.edit-cart__size small {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.edit-cart__size b {
+  margin-top: 2px;
+  color: var(--color-price);
+  font-size: var(--fs-xs);
+}
+
+.edit-cart__size input:checked + span {
+  border-color: var(--color-primary-700);
+  background: var(--color-primary-100);
+  box-shadow: inset 0 0 0 1px var(--color-primary-700);
+}
+
+.edit-cart__size input:focus-visible + span {
+  outline: 2px solid var(--color-primary-700);
+  outline-offset: 2px;
+}
+
+.edit-cart__sublegend {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.edit-cart__dimensions--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.edit-cart__extra > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.edit-cart__extra small {
+  color: var(--color-text-muted);
+}
+
+.edit-cart__price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.edit-cart__price span {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.edit-cart__price small {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+}
+
+.edit-cart__price strong {
+  flex: 0 0 auto;
+  color: var(--color-price);
+  font-size: var(--fs-md);
+}
+
 /* =====================================================
    RESPONSIF
    ===================================================== */

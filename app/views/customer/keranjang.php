@@ -198,12 +198,8 @@ $items = array_reverse($items);
                             $displayBedcoverWidth = $isCustom
                                 ? $itemBedcoverWidth
                                 : (int) ($selectedVariant['bedcover_width'] ?? 0);
-                            $itemSpreiLength = $isCustom
-                                ? $itemLength
-                                : (int) ($item['sprei_length'] ?? $selectedVariant['bedcover_length'] ?? 0);
-                            $itemSpreiWidth = $isCustom
-                                ? $itemWidth
-                                : (int) ($item['sprei_width'] ?? $selectedVariant['bedcover_width'] ?? 0);
+                            $itemSpreiLength = $itemLength;
+                            $itemSpreiWidth = $itemWidth;
                             $itemFabric = (string) ($item['jenis_kain'] ?? $product['jenis_kain'] ?? '');
                             $itemFabricLabel = product_fabric_label($itemFabric);
                             $itemPrice = (float) ($item['harga_satuan'] ?? $product['harga_dasar'] ?? 0);
@@ -216,6 +212,43 @@ $items = array_reverse($items);
                             if ($itemSetCount > 0) {
                                 $extras[] = $itemSetCount . ' set sarung (bantal + guling)';
                             }
+                            $categoryLabel = $category !== '' ? product_category_label($category) : '';
+                            $displayName = $categoryLabel !== '' ? $categoryLabel . ' – ' . $entry['name'] : $entry['name'];
+                            $extraSetPrice = is_numeric($product['tambahan_set_sarung_harga'] ?? null)
+                                ? max(0, (float) $product['tambahan_set_sarung_harga'])
+                                : 0.0;
+                            $standardHeight = (int) ($product['tinggi_standar'] ?? product_default_height_for_fabric($itemFabric));
+                            $variantOptions = $product && !$isPillowBolster
+                                ? product_standard_variant_options(
+                                    $product,
+                                    $products->getProductVariants((int) $product['id_produk'])
+                                )
+                                : [];
+                            $selectedKey = !$isCustom ? $itemLength . 'x' . $itemWidth : '';
+                            $selectedKeyExists = false;
+                            foreach ($variantOptions as $option) {
+                                if ($option['key'] === $selectedKey) {
+                                    $selectedKeyExists = true;
+                                    break;
+                                }
+                            }
+                            if (!$selectedKeyExists) {
+                                $selectedKey = $variantOptions[0]['key'] ?? '';
+                            }
+                            // Nilai awal form custom: pakai ukuran item sekarang supaya customer tinggal menyesuaikan.
+                            if ($category === 'BED_COVER') {
+                                $customLength = $isCustom ? $itemLength : ($displayBedcoverLength ?: 240);
+                                $customWidth = $isCustom ? $itemWidth : ($displayBedcoverWidth ?: 210);
+                            } elseif ($category === 'SPREI_BED_COVER') {
+                                $customLength = $isCustom ? $itemLength : ($itemLength ?: '');
+                                $customWidth = $isCustom ? $itemWidth : ($itemWidth ?: '');
+                            } else {
+                                $customLength = $itemLength ?: '';
+                                $customWidth = $itemWidth ?: '';
+                            }
+                            $customHeight = (int) ($itemHeight ?? 0) > 0 ? (int) $itemHeight : $standardHeight;
+                            $customBedcoverLength = $displayBedcoverLength > 0 ? $displayBedcoverLength : '';
+                            $customBedcoverWidth = $displayBedcoverWidth > 0 ? $displayBedcoverWidth : '';
                             ?>
                             <article class="kartu produk">
                                 <label class="cart-item-select">
@@ -225,17 +258,17 @@ $items = array_reverse($items);
                                         value="<?= aman($entry['id']) ?>"
                                         <?= !$entry['checkout_available'] ? 'disabled' : '' ?>
                                     >
-                                    <span class="sr-only">Pilih <?= aman($entry['name']) ?> untuk diajukan</span>
+                                    <span class="sr-only">Pilih <?= aman($displayName) ?> untuk diajukan</span>
                                 </label>
 
                                 <?php if ($imageUrl !== ''): ?>
-                                    <img class="foto-produk" src="<?= aman($imageUrl) ?>" alt="<?= aman($entry['name']) ?>" loading="lazy">
+                                    <img class="foto-produk" src="<?= aman($imageUrl) ?>" alt="<?= aman($displayName) ?>" loading="lazy">
                                 <?php else: ?>
                                     <div class="foto-produk foto-placeholder">[Foto produk]</div>
                                 <?php endif; ?>
 
                                 <div class="detail">
-                                    <h2><?= aman($entry['name']) ?></h2>
+                                    <h2><?= aman($displayName) ?></h2>
                                     <span class="label <?= $isCustom ? 'label-custom' : 'label-standar' ?>">Tipe: <?= $isCustom ? 'Custom' : 'Standar' ?></span>
                                     <p class="cart-fabric">Jenis kain: <strong><?= aman($itemFabricLabel) ?></strong></p>
 
@@ -247,8 +280,15 @@ $items = array_reverse($items);
                                                 </svg>
                                                 Ubah
                                             </button>
-                                            <dialog class="edit-cart__dialog">
-                                                <form action="/?action=customer-cart-update" method="POST" class="edit-cart__form">
+                                            <dialog class="edit-cart__dialog" aria-labelledby="editCartTitle-<?= aman($entry['id']) ?>">
+                                                <form
+                                                    action="/?action=customer-cart-update"
+                                                    method="POST"
+                                                    class="edit-cart__form"
+                                                    data-category="<?= aman($category) ?>"
+                                                    data-standard-only="<?= $isPillowBolster ? 'true' : 'false' ?>"
+                                                    data-base-price="<?= $isPillowBolster && (float) ($product['harga_dasar'] ?? 0) > 0 ? aman(number_format((float) $product['harga_dasar'], 2, '.', '')) : '' ?>"
+                                                    data-extra-set-price="<?= aman(number_format($extraSetPrice, 2, '.', '')) ?>">
                                                     <input type="hidden" name="csrf_token" value="<?= aman($_SESSION['csrf_token']) ?>">
                                                     <input type="hidden" name="item_id" value="<?= aman($entry['id']) ?>">
                                                     <input type="hidden" name="edit_cart" value="1">
@@ -256,61 +296,107 @@ $items = array_reverse($items);
                                                     <input type="hidden" name="qtySprei" value="<?= $entry['quantity'] ?>">
                                                     <header class="edit-cart__header">
                                                         <div>
-                                                            <h3>Ubah Spesifikasi Pesanan</h3>
-                                                            <p><?= aman($entry['name']) ?></p>
+                                                            <h3 id="editCartTitle-<?= aman($entry['id']) ?>">Ubah Pesanan</h3>
+                                                            <p><?= aman($displayName) ?></p>
                                                         </div>
                                                         <button type="button" class="edit-cart__close" aria-label="Tutup" data-edit-cart-close>×</button>
                                                     </header>
 
                                                     <div class="edit-cart__body">
-                                                        <fieldset class="edit-cart__section edit-cart__type">
-                                                            <legend>Tipe ukuran</legend>
-                                                            <div class="edit-cart__segments" aria-label="Tipe ukuran pesanan">
-                                                                <button type="button" class="<?= !$isCustom ? 'is-active' : '' ?>" data-edit-mode="standard" aria-pressed="<?= !$isCustom ? 'true' : 'false' ?>">Standar</button>
-                                                                <?php if (!$isPillowBolster): ?>
-                                                                    <button type="button" class="<?= $isCustom ? 'is-active' : '' ?>" data-edit-mode="custom" aria-pressed="<?= $isCustom ? 'true' : 'false' ?>">Custom</button>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        </fieldset>
+                                                        <dl class="edit-cart__info">
+                                                            <div><dt>Kategori</dt><dd><?= aman($categoryLabel !== '' ? $categoryLabel : '-') ?></dd></div>
+                                                            <div><dt>Jenis kain</dt><dd><?= aman($itemFabricLabel) ?></dd></div>
+                                                        </dl>
 
-                                                        <fieldset class="edit-cart__section">
-                                                            <legend><?= $isPillowBolster ? 'Ukuran produk' : ($category === 'BED_COVER' ? 'Dimensi bedcover' : ($category === 'SPREI_BED_COVER' ? 'Dimensi sprei' : 'Dimensi kasur')) ?></legend>
-                                                            <?php if ($coverSizes !== []): ?>
-                                                                <?php foreach ($coverSizes as $label => $size): ?>
-                                                                    <p><?= aman($label) ?> <strong><?= aman($size) ?></strong></p>
-                                                                <?php endforeach; ?>
-                                                            <?php else: ?>
-                                                            <div class="edit-cart__dimensions">
-                                                                <label class="edit-cart__field"><?= $category === 'BED_COVER' ? 'Panjang bedcover' : 'Panjang' ?>
-                                                                    <span class="edit-cart__input-wrap"><input type="number" name="panjang" min="1" max="1000" step="1" value="<?= $editLength ?>" data-standard="<?= $editLength ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
-                                                                </label>
-                                                                <label class="edit-cart__field"><?= $category === 'BED_COVER' ? 'Lebar bedcover' : 'Lebar' ?>
-                                                                    <span class="edit-cart__input-wrap"><input type="number" name="lebar" min="1" max="1000" step="1" value="<?= $editWidth ?>" data-standard="<?= $editWidth ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
-                                                                </label>
-                                                                <?php if (!$isPillowBolster && $category !== 'BED_COVER'): ?>
-                                                                    <label class="edit-cart__field">Tinggi kasur
-                                                                        <span class="edit-cart__input-wrap"><input type="number" name="tinggi" min="1" max="1000" step="1" value="<?= aman($itemHeight) ?>" data-standard="<?= aman($product['tinggi_standar']) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
-                                                                    </label>
+                                                        <?php if (!$isPillowBolster): ?>
+                                                            <fieldset class="edit-cart__section edit-cart__type">
+                                                                <legend>Tipe ukuran</legend>
+                                                                <div class="edit-cart__segments" aria-label="Tipe ukuran pesanan">
+                                                                    <button type="button" class="<?= !$isCustom ? 'is-active' : '' ?>" data-edit-mode="standard" aria-pressed="<?= !$isCustom ? 'true' : 'false' ?>" <?= $variantOptions === [] ? 'disabled' : '' ?>>Standar</button>
+                                                                    <button type="button" class="<?= $isCustom ? 'is-active' : '' ?>" data-edit-mode="custom" aria-pressed="<?= $isCustom ? 'true' : 'false' ?>">Custom</button>
+                                                                </div>
+                                                            </fieldset>
+
+                                                            <fieldset class="edit-cart__section" data-edit-standard <?= $isCustom ? 'hidden' : '' ?>>
+                                                                <legend><?= $category === 'SPREI' ? 'Ukuran sprei (L × P × T)' : 'Ukuran kasur (L × P)' ?></legend>
+                                                                <?php if ($variantOptions !== []): ?>
+                                                                    <div class="edit-cart__sizes">
+                                                                        <?php foreach ($variantOptions as $option): ?>
+                                                                            <label class="edit-cart__size">
+                                                                                <input
+                                                                                    type="radio"
+                                                                                    name="standard_size"
+                                                                                    value="<?= aman($option['key']) ?>"
+                                                                                    data-price="<?= aman(number_format((float) $option['price'], 2, '.', '')) ?>"
+                                                                                    <?= $option['key'] === $selectedKey ? 'checked' : '' ?>
+                                                                                    <?= $isCustom ? 'disabled' : '' ?>
+                                                                                    required>
+                                                                                <span>
+                                                                                    <strong><?= (int) $option['length'] ?> × <?= (int) $option['width'] ?><?= $category === 'SPREI' ? ' × ' . $standardHeight : '' ?></strong>
+                                                                                    <?php if ($category !== 'SPREI'): ?>
+                                                                                        <small><?= !empty($option['bedcover_length']) && !empty($option['bedcover_width'])
+                                                                                            ? 'Bedcover ' . (int) $option['bedcover_length'] . ' × ' . (int) $option['bedcover_width']
+                                                                                            : 'Bedcover dikonfirmasi Admin' ?></small>
+                                                                                    <?php endif; ?>
+                                                                                    <b>Rp <?= number_format((float) $option['price'], 0, ',', '.') ?></b>
+                                                                                </span>
+                                                                            </label>
+                                                                        <?php endforeach; ?>
+                                                                    </div>
+                                                                    <p class="edit-cart__hint">Ukuran <?= $category === 'SPREI' ? 'sprei' : 'bedcover' ?> mengikuti ukuran kasur yang dipilih.</p>
+                                                                <?php else: ?>
+                                                                    <p class="edit-cart__hint">Harga ukuran standar belum tersedia. Gunakan ukuran custom untuk konfirmasi Admin.</p>
                                                                 <?php endif; ?>
+                                                            </fieldset>
+
+                                                            <fieldset class="edit-cart__section" data-edit-custom <?= !$isCustom ? 'hidden' : '' ?>>
+                                                                <legend><?= $category === 'BED_COVER' ? 'Ukuran bedcover (cm)' : 'Ukuran sprei (cm)' ?></legend>
+                                                                <div class="edit-cart__dimensions">
+                                                                    <label class="edit-cart__field">Panjang
+                                                                        <span class="edit-cart__input-wrap"><input type="number" name="panjang" min="1" max="1000" step="1" value="<?= aman($customLength) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
+                                                                    </label>
+                                                                    <label class="edit-cart__field">Lebar
+                                                                        <span class="edit-cart__input-wrap"><input type="number" name="lebar" min="1" max="1000" step="1" value="<?= aman($customWidth) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
+                                                                    </label>
+                                                                    <?php if ($category !== 'BED_COVER'): ?>
+                                                                        <label class="edit-cart__field">Tinggi kasur
+                                                                            <span class="edit-cart__input-wrap"><input type="number" name="tinggi" min="1" max="1000" step="1" value="<?= aman($customHeight) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
+                                                                        </label>
+                                                                    <?php endif; ?>
+                                                                </div>
                                                                 <?php if ($category === 'SPREI_BED_COVER'): ?>
-                                                                    <label class="edit-cart__field">Panjang bedcover
-                                                                        <span class="edit-cart__input-wrap"><input type="number" name="bedcover_length" min="1" max="1000" step="1" value="<?= $itemBedcoverLength > 0 ? $itemBedcoverLength : '' ?>" data-standard="" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
-                                                                    </label>
-                                                                    <label class="edit-cart__field">Lebar bedcover
-                                                                        <span class="edit-cart__input-wrap"><input type="number" name="bedcover_width" min="1" max="1000" step="1" value="<?= $itemBedcoverWidth > 0 ? $itemBedcoverWidth : '' ?>" data-standard="" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
-                                                                    </label>
+                                                                    <p class="edit-cart__sublegend">Ukuran bedcover (cm)</p>
+                                                                    <div class="edit-cart__dimensions edit-cart__dimensions--two">
+                                                                        <label class="edit-cart__field">Panjang
+                                                                            <span class="edit-cart__input-wrap"><input type="number" name="bedcover_length" min="1" max="1000" step="1" value="<?= aman($customBedcoverLength) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
+                                                                        </label>
+                                                                        <label class="edit-cart__field">Lebar
+                                                                            <span class="edit-cart__input-wrap"><input type="number" name="bedcover_width" min="1" max="1000" step="1" value="<?= aman($customBedcoverWidth) ?>" <?= !$isCustom ? 'disabled' : '' ?> required><span>cm</span></span>
+                                                                        </label>
+                                                                    </div>
                                                                 <?php endif; ?>
-                                                            </div>
-                                                            <?php endif; ?>
-                                                            <p class="edit-cart__hint" data-edit-dimension-hint>Dimensi standar produk. Ukuran standar tidak dapat diubah.</p>
-                                                        </fieldset>
+                                                                <p class="edit-cart__hint">Harga ukuran custom ditentukan Admin setelah ukuran diverifikasi.</p>
+                                                            </fieldset>
+                                                        <?php else: ?>
+                                                            <fieldset class="edit-cart__section">
+                                                                <legend>Ukuran standar</legend>
+                                                                <?php if ($coverSizes !== []): ?>
+                                                                    <dl class="edit-cart__info">
+                                                                        <?php foreach ($coverSizes as $label => $size): ?>
+                                                                            <div><dt><?= aman($label) ?></dt><dd><?= aman($size) ?></dd></div>
+                                                                        <?php endforeach; ?>
+                                                                    </dl>
+                                                                <?php endif; ?>
+                                                                <p class="edit-cart__hint">Produk ini hanya tersedia dalam ukuran standar.</p>
+                                                            </fieldset>
+                                                        <?php endif; ?>
 
                                                         <?php if ($bolehTambahSarung): ?>
                                                             <fieldset class="edit-cart__section">
-                                                                <legend>Tambahkan set sarung bantal &amp; guling</legend>
+                                                                <legend>Tambahan set sarung bantal &amp; guling</legend>
                                                                 <div class="edit-cart__extras">
                                                                 <label class="edit-cart__extra">
-                                                                    <span>Jumlah set tambahan</span>
+                                                                    <span>Jumlah set tambahan<?= $extraSetPrice > 0 ? '<small>Rp ' . number_format($extraSetPrice, 0, ',', '.') . ' / set</small>' : '' ?></span>
                                                                     <span class="edit-cart__stepper">
                                                                         <button type="button" aria-label="Kurangi set tambahan" data-quantity-step="-1">−</button>
                                                                         <input type="number" name="qtySet" min="0" max="20" value="<?= $itemSetCount ?>" required>
@@ -321,14 +407,22 @@ $items = array_reverse($items);
                                                             </fieldset>
                                                         <?php endif; ?>
 
-                                                        <label class="edit-cart__field edit-cart__note">Catatan jahitan khusus workshop
-                                                            <textarea name="catatan" maxlength="1000" rows="3"><?= aman($itemNote) ?></textarea>
+                                                        <label class="edit-cart__field edit-cart__note">Catatan
+                                                            <textarea name="catatan" maxlength="1000" rows="3" placeholder="<?= $category === 'BED_COVER' ? 'Contoh: instruksi khusus untuk penjahit' : 'Contoh: karet keliling penuh, resleting bawah, atau instruksi khusus penjahit' ?>"><?= aman($itemNote) ?></textarea>
                                                         </label>
+
+                                                        <div class="edit-cart__price" aria-live="polite">
+                                                            <div>
+                                                                <span>Estimasi harga satuan</span>
+                                                                <small>Belum termasuk ongkir. Tagihan final dikonfirmasi Admin.</small>
+                                                            </div>
+                                                            <strong data-edit-price>-</strong>
+                                                        </div>
                                                     </div>
 
                                                     <footer class="edit-cart__actions">
                                                         <button type="button" class="edit-cart__cancel" data-edit-cart-close>Batal</button>
-                                                        <button type="submit" class="tombol">✓ &nbsp; Simpan Spesifikasi</button>
+                                                        <button type="submit" class="tombol">Simpan Perubahan</button>
                                                     </footer>
                                                 </form>
                                             </dialog>
@@ -362,14 +456,8 @@ $items = array_reverse($items);
                                                 <dd><strong><?= !$isCustom && ($selectedVariant === null || empty($selectedVariant['bedcover_length']) || empty($selectedVariant['bedcover_width'])) ? 'Dikonfirmasi Admin' : aman(formatUkuran($displayLength)) . ' × ' . aman(formatUkuran($displayWidth)) . ' cm' ?></strong></dd>
                                             </div>
                                         <?php elseif ($category === 'SPREI_BED_COVER'): ?>
-                                            <?php if (!$isCustom): ?>
-                                                <div>
-                                                    <dt>Ukuran kasur</dt>
-                                                    <dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?> cm</strong></dd>
-                                                </div>
-                                            <?php endif; ?>
                                             <div>
-                                                <dt>Ukuran Sprei (P × L<?= $isCustom ? ' × T' : '' ?>)</dt>
+                                                <dt>Ukuran Kasur (L × P<?= $isCustom ? ' × T' : '' ?>)</dt>
                                                 <dd><strong><?= $isCustom
                                                     ? aman(formatUkuran($itemLength)) . ' × ' . aman(formatUkuran($itemWidth)) . ' × ' . aman(formatUkuran($itemHeight)) . ' cm'
                                                     : ($itemSpreiLength > 0 && $itemSpreiWidth > 0

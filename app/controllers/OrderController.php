@@ -477,8 +477,8 @@ class OrderController
                         $bedcoverLength = $variant['bedcover_length'];
                         $bedcoverWidth = $variant['bedcover_width'];
                         if ($category === 'SPREI_BED_COVER') {
-                            $spreiLength = $variant['bedcover_length'];
-                            $spreiWidth = $variant['bedcover_width'];
+                            $spreiLength = $dimensions['length'];
+                            $spreiWidth = $dimensions['width'];
                         }
                         break;
                     }
@@ -616,6 +616,30 @@ class OrderController
                     ? null
                     : (int) ($keepStandardSize ? ($cart[$itemId]['tinggi'] ?? $product['tinggi_standar']) : $product['tinggi_standar']),
             ];
+            if ($mode === 'standard' && !$isPillowBolster && isset($_POST['standard_size'])) {
+                // Varian ukuran kasur dipilih ulang dari modal Ubah; harus cocok dengan varian berharga di database.
+                $sizeKey = $_POST['standard_size'];
+                $matchedVariant = null;
+                if (is_string($sizeKey) && preg_match('/^\d{1,4}x\d{1,4}$/D', $sizeKey)) {
+                    $variantOptions = product_standard_variant_options(
+                        $product,
+                        (new ProductController())->getProductVariants($productId)
+                    );
+                    foreach ($variantOptions as $variant) {
+                        if ($variant['key'] === $sizeKey) {
+                            $matchedVariant = $variant;
+                            break;
+                        }
+                    }
+                }
+                if ($matchedVariant === null) {
+                    $this->setCartMessage('Ukuran standar tidak valid. Pilih kembali ukuran kasur.', 'error');
+                    $this->redirect('/?page=customer-cart');
+                }
+                $dimensions['panjang'] = (int) $matchedVariant['length'];
+                $dimensions['lebar'] = (int) $matchedVariant['width'];
+                $dimensions['tinggi'] = (int) ($product['tinggi_standar'] ?? $dimensions['tinggi']);
+            }
             $bedcoverLength = null;
             $bedcoverWidth = null;
             if ($mode === 'custom' && !$isPillowBolster) {
@@ -713,8 +737,8 @@ class OrderController
                         $bedcoverLength = $variant['bedcover_length'];
                         $bedcoverWidth = $variant['bedcover_width'];
                         if ($category === 'SPREI_BED_COVER') {
-                            $spreiLength = $variant['bedcover_length'];
-                            $spreiWidth = $variant['bedcover_width'];
+                            $spreiLength = (int) ($cart[$itemId]['panjang'] ?? 0);
+                            $spreiWidth = (int) ($cart[$itemId]['lebar'] ?? 0);
                         }
                         break;
                     }
