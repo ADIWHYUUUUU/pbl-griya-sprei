@@ -689,24 +689,11 @@ class OrderModel
 
     /**
      * Nomor invoice atomik (S8): INV-YYYYMMDD-NNNN, nomor urut per hari (WIB).
-     * Kategori dan produk tidak lagi dimasukkan ke nomor; keduanya dibaca dari detail_pesanan.
+     * Dibuat oleh function database fn_buat_no_invoice(), yang mengunci per hari dengan
+     * advisory lock transaksi. Harus dipanggil di dalam transaksi checkout (createOrder).
      */
     private function createInvoice(): string
     {
-        $invoiceDate = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Ymd');
-
-        // Kunci per hari agar dua checkout bersamaan tidak mendapat nomor yang sama.
-        $lockStatement = $this->pdo->prepare('SELECT pg_advisory_xact_lock(hashtext(:lock_key))');
-        $lockStatement->execute([':lock_key' => 'invoice-' . $invoiceDate]);
-
-        $sequenceStatement = $this->pdo->prepare(
-            "SELECT COALESCE(MAX(substring(no_invoice FROM '([0-9]+)$')::integer), 0)
-             FROM pesanan
-             WHERE no_invoice LIKE :invoice_prefix"
-        );
-        $sequenceStatement->execute([':invoice_prefix' => 'INV-' . $invoiceDate . '-%']);
-        $sequence = (int) $sequenceStatement->fetchColumn() + 1;
-
-        return sprintf('INV-%s-%04d', $invoiceDate, $sequence);
+        return (string) $this->pdo->query('SELECT fn_buat_no_invoice()')->fetchColumn();
     }
 }
