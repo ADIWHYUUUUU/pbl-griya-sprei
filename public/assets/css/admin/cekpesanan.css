@@ -187,6 +187,15 @@
   color: var(--status-success-fg);
 }
 
+.order-cancel-note {
+    display: block;
+    margin-top: 6px;
+    max-width: 220px;
+    color: #8a3b34;
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
 .order-status--cancelled,
 .order-payment--cancelled {
   background: var(--status-danger-bg);

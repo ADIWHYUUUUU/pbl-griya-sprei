@@ -213,11 +213,29 @@ class DashboardModel
                     pembayaran_terbaru.metode_pembayaran::text AS metode_pembayaran,
                     pembayaran_terbaru.nominal_transfer,
                     pembayaran_terbaru.bukti_transfer,
+                    batal.dibatalkan_oleh,
+                    batal.status_sebelum_batal,
+                    batal.nama_pembatal,
                     {$modalOrderFields}
                     pembayaran_terbaru.catatan_admin
                 FROM pesanan p
                 JOIN \"user\" u ON u.id_user = p.id_user
                 JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
+                LEFT JOIN LATERAL (
+                    SELECT
+                        r.status_lama::text AS status_sebelum_batal,
+                        CASE
+                            WHEN r.diubah_oleh IS NULL THEN 'SISTEM'
+                            ELSE COALESCE(bu.role::text, 'TIDAK_DIKETAHUI')
+                        END AS dibatalkan_oleh,
+                        bu.nama AS nama_pembatal
+                    FROM riwayat_status_pesanan r
+                    LEFT JOIN \"user\" bu ON bu.id_user = r.diubah_oleh
+                    WHERE r.id_pesanan = p.id_pesanan
+                      AND r.status_baru = 'DIBATALKAN'
+                    ORDER BY r.id_riwayat DESC
+                    LIMIT 1
+                ) batal ON p.status_pesanan = 'DIBATALKAN'
                 LEFT JOIN (
                     SELECT
                         d.id_pesanan,

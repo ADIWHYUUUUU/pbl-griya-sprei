@@ -68,6 +68,7 @@ $filters = [
     'DIPROSES' => 'Diproses',
     'DIKIRIM' => 'Dikirim',
     'SELESAI' => 'Selesai',
+    'DIBATALKAN' => 'Dibatalkan',
 ];
 $requestedFilter = $_GET['status'] ?? 'semua';
 $activeFilter = is_string($requestedFilter) && array_key_exists($requestedFilter, $filters)
@@ -93,6 +94,19 @@ foreach ($orders as $order) {
         $oldestWaitingOrder = $order;
     }
 }
+// Keterangan pelaku pembatalan, dibaca dari riwayat_status_pesanan (lihat DashboardModel::fetchOrders).
+$cancelNote = static function (array $order): string {
+    return match ((string) ($order['dibatalkan_oleh'] ?? '')) {
+        'CUSTOMER' => 'Dibatalkan oleh customer',
+        'ADMIN' => 'Dibatalkan oleh admin' . (trim((string) ($order['nama_pembatal'] ?? '')) !== ''
+            ? ': ' . trim((string) $order['nama_pembatal'])
+            : ''),
+        'SISTEM' => ($order['status_sebelum_batal'] ?? '') === 'MENUNGGU_VERIFIKASI'
+            ? 'Dibatalkan otomatis: tidak diverifikasi dalam 2×24 jam'
+            : 'Dibatalkan otomatis: tidak dibayar dalam 2×24 jam',
+        default => 'Pelaku pembatalan tidak tercatat',
+    };
+};
 $formatOrderDateValue = static function ($value): string {
     try {
         $date = new DateTimeImmutable((string) $value, new DateTimeZone('UTC'));
@@ -296,7 +310,7 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                 $modalData = [
                                     'invoice' => (string) ($order['kode'] ?? ''),
                                     'date' => $formatOrderDateValue($order['tanggal_pesan'] ?? ''),
-                                    'status' => ['label' => $status[0], 'tone' => $status[1]],
+                                    'status' => ['label' => $statusCode === 'DIBATALKAN' ? $cancelNote($order) : $status[0], 'tone' => $status[1]],
                                     'items' => $modalItems,
                                     'customer' => [
                                         'name' => (string) ($order['nama_pelanggan'] ?? ''),
@@ -380,6 +394,9 @@ $formatRupiah = static fn ($value): string => 'Rp ' . number_format((float) $val
                                             <span class="order-status-dot" aria-hidden="true"></span>
                                             <?= $escape($status[0]) ?>
                                         </span>
+                                        <?php if ($statusCode === 'DIBATALKAN'): ?>
+                                            <small class="order-cancel-note"><?= $escape($cancelNote($order)) ?></small>
+                                        <?php endif; ?>
                                         <?php if (!empty($directTransitions[$statusCode])): ?>
                                             <form class="status-change-form" method="post" action="/?action=admin-order-status-save">
                                                 <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token'] ?? '') ?>">
