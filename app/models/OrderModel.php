@@ -178,6 +178,7 @@ class OrderModel
                     'panjang_sarung_guling' => $row['panjang_sarung_guling'] === null ? null : (int) $row['panjang_sarung_guling'],
                     'lebar_sarung_guling' => $row['lebar_sarung_guling'] === null ? null : (int) $row['lebar_sarung_guling'],
                     'catatan' => (string) ($row['catatan_pesanan'] ?? ''),
+                    'harga_satuan' => $price,
                 ];
                 $orders[$orderId]['subtotal'] += ($price ?? 0.0) * $quantity;
             }
