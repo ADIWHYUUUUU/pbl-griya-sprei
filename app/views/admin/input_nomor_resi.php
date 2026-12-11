@@ -102,6 +102,7 @@ $productSize .= ' cm';
                 <?php endif; ?>
 
                 <div class="resi-layout">
+<!-- Mengubah field form input resi dan teks tombol simpan -->
                     <form class="form-card shipping-form" action="/?action=admin-order-resi-save" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
                         <input type="hidden" name="id_pesanan" value="<?= (int) $order['id_pesanan'] ?>">
@@ -141,6 +142,7 @@ $productSize .= ' cm';
                         </div>
                     </form>
 
+<!-- Mengubah field info ringkasan pesanan di sidebar kanan -->
                     <aside class="order-summary" aria-labelledby="summaryTitle">
                         <h2 id="summaryTitle">Ringkasan Pesanan</h2>
                         <div class="summary-invoice">

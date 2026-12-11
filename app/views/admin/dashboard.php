@@ -32,6 +32,7 @@ $bacaTanggalQuery = static function ($value): ?DateTimeImmutable {
 
     return $tanggal;
 };
+// Mengubah periode laporan Baris
 $periodeLaporan = $_GET['periode'] ?? 'bulan';
 if (!in_array($periodeLaporan, ['bulan', 'tahun', 'rentang'], true)) {
     $periodeLaporan = 'bulan';
@@ -101,6 +102,8 @@ while ($tanggalBucket <= $tanggalAkhirLaporan) {
         ? $tanggalBucket->modify('+1 month')
         : $tanggalBucket->modify('+1 day');
 }
+
+// Mengubah status yang dihitung sebagai penjualan
 
 $totalPenjualan = 0.0;
 $jumlahSelesai = 0;
@@ -285,6 +288,7 @@ $urlBulanBerikutnya = '/?' . http_build_query([
 ], '', '&', PHP_QUERY_RFC3986) . '#modalLaporan';
 $bolehKeBulanSebelumnya = $tanggalBulanSebelumnya >= $awalBulanPesananPertama;
 $bolehKeBulanBerikutnya = $tanggalBulanLaporan < $tanggalBulanSaatIni;
+// Mengubah format ekspor	
 if (($_GET['ekspor'] ?? '') === 'excel') {
     $namaStatusEkspor = array_map(
         static function (array $status): string {
@@ -355,6 +359,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
 
     <div id="flashArea"></div>
 
+<!-- Mengubah kartu statistik di atas dashboard -->
     <section class="stats-grid">
         <a class="stat-card clickable" href="/?page=admin-orders">
             <div class="label">Pesanan Baru</div>
@@ -400,7 +405,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
             <?php endif; ?>
         </div>
     </section>
-
+<!-- Mengubah pilihan filter periode laporan -->
     <section class="chart-section">
         <div class="section-header">
             <h3>Grafik pendapatan — <?= $esc($labelPeriode) ?></h3>
@@ -519,6 +524,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
                 </div>
             </div>
 
+<!-- Mengubah ringkasan angka laporan dan grafik tren -->
             <section class="report-panel">
                 <h4 class="report-title" id="judulTren">Grafik pendapatan harian</h4>
                 <?= $grafikHarian('grafikTrenHarian') ?>
@@ -548,6 +554,7 @@ $statusBadge = static function ($status) use ($statusPesanan, $esc): string {
                 </div>
                 <div class="table-wrap">
                     <table class="report-table">
+<!-- Mengubah kolom tabel laporan -->
                         <thead>
                             <tr>
                                 <th>No. invoice / kode</th>

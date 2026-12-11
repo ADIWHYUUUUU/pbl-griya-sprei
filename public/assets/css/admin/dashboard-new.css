@@ -335,7 +335,7 @@ main {
     stroke-width: 2.5;
     cursor: help;
 }
-
+/* Mengubah tampilan/warna dashboard */
 .daily-chart-point:hover,
 .daily-chart-point:focus {
     fill: var(--color-surface);
@@ -489,7 +489,7 @@ th {
     font-weight: 700;
     color: var(--color-primary-900);
 }
-
+/* ukuran popup detail pesanan. */
 .detail-order-modal {
     width: min(100%, 900px);
     max-height: calc(100vh - 24px);
@@ -535,7 +535,7 @@ th {
 .detail-order-modal .modal-body {
     padding: var(--space-5);
 }
-
+/* susunan kolom di detail pesanan. */
 .detail-order-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -548,7 +548,7 @@ th {
     gap: var(--space-4);
     min-width: 0;
 }
-
+/* kotak informasi pelanggan, produk, atau pembayaran. */
 .detail-order-card {
     min-width: 0;
     padding: var(--space-4);
@@ -850,6 +850,7 @@ textarea.form-control {
 /* =========================================================
    POPUP: LAPORAN
    ========================================================= */
+/* susunan ringkasan laporan. */
 .report-summary {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -931,7 +932,7 @@ textarea.form-control {
 .report-table-panel {
     margin-bottom: 0;
 }
-
+/* tampilan tabel laporan. */
 .report-table {
     font-size: var(--fs-sm);
 }
@@ -952,7 +953,7 @@ textarea.form-control {
     font-weight: 700;
     white-space: nowrap;
 }
-
+/* susunan kontrol halaman. */
 .report-pagination {
     display: flex;
     align-items: center;

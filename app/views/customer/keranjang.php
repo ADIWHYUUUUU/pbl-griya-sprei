@@ -154,6 +154,8 @@ $items = array_reverse($items);
                             $itemHeight = $isPillowBolster ? null : ($item['tinggi'] ?? null);
                             $itemBedcoverLength = (int) ($item['bedcover_length'] ?? 0);
                             $itemBedcoverWidth = (int) ($item['bedcover_width'] ?? 0);
+                            $itemStoredSpreiLength = (int) ($item['sprei_length'] ?? 0);
+                            $itemStoredSpreiWidth = (int) ($item['sprei_width'] ?? 0);
                             $selectedVariant = null;
                             if (
                                 $product
@@ -456,13 +458,27 @@ $items = array_reverse($items);
                                                 <dd><strong><?= !$isCustom && ($selectedVariant === null || empty($selectedVariant['bedcover_length']) || empty($selectedVariant['bedcover_width'])) ? 'Dikonfirmasi Admin' : aman(formatUkuran($displayLength)) . ' × ' . aman(formatUkuran($displayWidth)) . ' cm' ?></strong></dd>
                                             </div>
                                         <?php elseif ($category === 'SPREI_BED_COVER'): ?>
+                                            <?php if (!$isCustom): ?>
                                             <div>
-                                                <dt>Ukuran Kasur (L × P<?= $isCustom ? ' × T' : '' ?>)</dt>
-                                                <dd><strong><?= $isCustom
-                                                    ? aman(formatUkuran($itemLength)) . ' × ' . aman(formatUkuran($itemWidth)) . ' × ' . aman(formatUkuran($itemHeight)) . ' cm'
-                                                    : ($itemSpreiLength > 0 && $itemSpreiWidth > 0
-                                                        ? aman(formatUkuran($itemSpreiLength)) . ' × ' . aman(formatUkuran($itemSpreiWidth)) . ' cm'
-                                                        : 'Dikonfirmasi Admin') ?></strong></dd>
+                                                <dt>Ukuran Kasur (L × P)</dt>
+                                                <dd><strong><?= $itemSpreiLength > 0 && $itemSpreiWidth > 0
+                                                    ? aman(formatUkuran($itemSpreiLength)) . ' × ' . aman(formatUkuran($itemSpreiWidth)) . ' cm'
+                                                    : 'Dikonfirmasi Admin' ?></strong></dd>
+                                            </div>
+                                            <?php endif; ?>
+                                            <div>
+                                                <dt>Ukuran Sprei<?= $isCustom ? ' (P × L × T)' : '' ?></dt>
+                                                <dd><strong><?php
+                                                    if ($isCustom) {
+                                                        echo $itemStoredSpreiLength > 0 && $itemStoredSpreiWidth > 0
+                                                            ? aman(formatUkuran($itemStoredSpreiLength)) . ' × ' . aman(formatUkuran($itemStoredSpreiWidth)) . ($itemHeight ? ' × ' . aman(formatUkuran($itemHeight)) : '') . ' cm'
+                                                            : 'Dikonfirmasi Admin';
+                                                    } else {
+                                                        echo $itemSpreiLength > 0 && $itemSpreiWidth > 0
+                                                            ? aman(formatUkuran($itemSpreiLength)) . ' × ' . aman(formatUkuran($itemSpreiWidth)) . ' cm'
+                                                            : 'Dikonfirmasi Admin';
+                                                    }
+                                                ?></strong></dd>
                                             </div>
                                         <?php else: ?>
                                             <div><dt><?= $category === 'SPREI_BED_COVER' ? 'Ukuran sprei (P × L × T)' : 'Ukuran (P × L' . ($isPillowBolster ? ')' : ' × T)') ?></dt><dd><strong><?= aman(formatUkuran($itemLength)) ?> × <?= aman(formatUkuran($itemWidth)) ?><?= $isPillowBolster ? '' : ' × ' . aman(formatUkuran($itemHeight)) ?> cm</strong></dd></div>

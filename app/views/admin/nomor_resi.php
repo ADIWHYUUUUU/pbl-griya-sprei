@@ -101,6 +101,7 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
                 </div>
             <?php endif; ?>
 
+<!-- Mengubah placeholder search dan label tombol filter -->
             <div class="order-toolbar">
                 <label class="order-search">
                     <span class="visually-hidden">Cari invoice atau pelanggan</span>
@@ -114,6 +115,7 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
                 </div>
             </div>
 
+<!-- Mengubah kolom tabel nomor resi -->
             <section class="order-table-wrap">
                 <table>
                     <thead>
@@ -213,6 +215,7 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
         </main>
     </div>
 
+<!-- Mengubah isi modal detail resi -->
     <div class="resi-modal" id="resiModal" aria-hidden="true">
         <div class="resi-modal-backdrop" data-close="resi-modal"></div>
         <div class="resi-modal-panel" role="dialog" aria-modal="true" aria-labelledby="resiModalTitle">
@@ -242,6 +245,7 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
                     </button>
                 </div>
 
+<!-- Mengubah field info di dalam modal resi -->
                 <div class="resi-detail-grid">
                     <div class="resi-detail-item">
                         <h3>Pengiriman</h3>
