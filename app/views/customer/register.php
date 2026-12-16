@@ -12,7 +12,7 @@
         <header class="brand">
             <img
                 class="brand__logo"
-                src="/assets/images/logo.png"
+                src="/uploads/images/logo.png"
                 alt="Logo Griya Sprei">
             <div>
                 <h1 class="brand__name">Griya Sprei</h1>
