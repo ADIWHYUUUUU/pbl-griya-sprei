@@ -3,7 +3,7 @@
 
 <head>
     <?php require __DIR__ . '/../layouts/head-common.php'; ?>
-    <title>Daftar - Griya Sprei Broo</title>
+    <title>Daftar - Griya Sprei </title>
     <link rel="stylesheet" href="/assets/css/login.css">
 </head>
 
