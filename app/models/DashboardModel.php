@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../helpers/order_item_name.php';
 
 class DashboardModel
 {
@@ -142,7 +143,31 @@ class DashboardModel
         ':end_date' => $end->format('Y-m-d H:i:s'),
     ]);
 
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+
+    // View laporan hanya memuat nama motif, jadi daftar produk disusun ulang beserta variasinya.
+    $itemStatement = $this->pdo->prepare(
+        'SELECT d.id_produk, d.tipe_ukuran::text AS tipe_ukuran, d.jumlah, d.panjang, d.lebar,
+                d.tinggi, d.tambah_sarban, d.tambah_sargul, d.catatan_pesanan, d.harga_satuan,
+                produk.nama_produk
+         FROM v_detail_pesanan d
+         JOIN produk ON produk.id_produk = d.id_produk
+         WHERE d.id_pesanan = :id_pesanan
+         ORDER BY d.id_detail'
+    );
+    foreach ($rows as &$row) {
+        $itemStatement->execute([':id_pesanan' => $row['id_pesanan']]);
+        $names = [];
+        foreach ($itemStatement->fetchAll() as $item) {
+            $names[] = order_item_name($item, (string) $item['nama_produk']) . ' × ' . $item['jumlah'];
+        }
+        if ($names !== []) {
+            $row['daftar_produk'] = implode(', ', $names);
+        }
+    }
+    unset($row);
+
+    return $rows;
 }
 
     private function fetchOrders(
@@ -164,6 +189,7 @@ class DashboardModel
             ? ",
                         JSON_AGG(
                             JSON_BUILD_OBJECT(
+                                'id_detail', d.id_detail,
                                 'nama_produk', produk.nama_produk,
                                 'kategori_produk', CASE WHEN d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL
                                     THEN 'SARUNG_BANTAL_GULING' ELSE ku.kategori_utama END,
@@ -209,6 +235,7 @@ class DashboardModel
                     t.total,
                     COALESCE(detail.daftar_produk, 'Produk tidak tersedia') AS daftar_produk,
                     COALESCE(detail.daftar_spesifikasi, 'Spesifikasi tidak tersedia') AS daftar_spesifikasi,
+                    detail.item_nama,
                     pembayaran_terbaru.status_pembayaran::text AS status_pembayaran,
                     pembayaran_terbaru.metode_pembayaran::text AS metode_pembayaran,
                     pembayaran_terbaru.nominal_transfer,
@@ -240,11 +267,11 @@ class DashboardModel
                     SELECT
                         d.id_pesanan,
                         STRING_AGG(
-                            produk.nama_produk || ' × ' || d.jumlah::text,
+                            '{{item' || d.id_detail::text || '}}' || ' × ' || d.jumlah::text,
                             ', ' ORDER BY d.id_detail
                         ) AS daftar_produk,
                         STRING_AGG(
-                            produk.nama_produk || CHR(10) ||
+                            '{{item' || d.id_detail::text || '}}' || CHR(10) ||
                             CASE d.tipe_ukuran::text WHEN 'CUSTOM' THEN 'Custom: ' ELSE 'Standar: ' END ||
                             CASE
                                 WHEN d.panjang_sarung_bantal IS NOT NULL OR d.panjang_sarung_guling IS NOT NULL
@@ -269,7 +296,20 @@ class DashboardModel
                                 ELSE ''
                             END,
                             CHR(10) || CHR(10) ORDER BY d.id_detail
-                        ) AS daftar_spesifikasi{$modalItemsField}
+                        ) AS daftar_spesifikasi,
+                        JSON_AGG(JSON_BUILD_OBJECT(
+                            'id_detail', d.id_detail,
+                            'id_produk', d.id_produk,
+                            'nama_produk', produk.nama_produk,
+                            'tipe_ukuran', d.tipe_ukuran::text,
+                            'panjang', d.panjang,
+                            'lebar', d.lebar,
+                            'tinggi', d.tinggi,
+                            'tambah_sarban', d.tambah_sarban,
+                            'tambah_sargul', d.tambah_sargul,
+                            'catatan_pesanan', d.catatan_pesanan,
+                            'harga_satuan', d.harga_satuan
+                        )) AS item_nama{$modalItemsField}
                     FROM v_detail_pesanan d
                     JOIN produk ON produk.id_produk = d.id_produk
                     LEFT JOIN v_produk_kategori_utama ku ON ku.id_produk = d.id_produk
@@ -301,6 +341,37 @@ class DashboardModel
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($parameters);
 
-        return $stmt->fetchAll();
+        return array_map([$this, 'applyItemNames'], $stmt->fetchAll());
+    }
+
+    /** Mengisi penanda {{itemN}} dengan nama item beserta variasinya. */
+    private function applyItemNames(array $order): array
+    {
+        $names = [];
+        $categories = [];
+        $replacements = [];
+        foreach (json_decode((string) ($order['item_nama'] ?? '[]'), true) ?: [] as $item) {
+            $name = order_item_name($item, (string) $item['nama_produk']);
+            $names[$item['id_detail']] = $name;
+            $categories[$item['id_detail']] = order_item_category($item);
+            $replacements['{{item' . $item['id_detail'] . '}}'] = $name;
+        }
+        unset($order['item_nama']);
+
+        foreach (['daftar_produk', 'daftar_spesifikasi'] as $field) {
+            $order[$field] = strtr((string) $order[$field], $replacements);
+        }
+
+        if (!empty($order['produk_detail'])) {
+            $details = json_decode((string) $order['produk_detail'], true) ?: [];
+            foreach ($details as &$detail) {
+                $detail['nama_produk'] = $names[$detail['id_detail']] ?? $detail['nama_produk'];
+                $detail['kategori_produk'] = $categories[$detail['id_detail']] ?? $detail['kategori_produk'];
+            }
+            unset($detail);
+            $order['produk_detail'] = json_encode($details);
+        }
+
+        return $order;
     }
 }

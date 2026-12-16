@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../helpers/order_item_name.php';
 
 require_once __DIR__ . '/../helpers/payment_deadline.php';
 require_once __DIR__ . '/../helpers/audit.php';
@@ -47,14 +48,17 @@ class PaymentModel
                     d.panjang_sarung_bantal, d.lebar_sarung_bantal,
                     d.panjang_sarung_guling, d.lebar_sarung_guling,
                     d.tipe_ukuran::text AS tipe_ukuran, d.catatan_pesanan,
-                    produk.nama_produk, produk.gambar_produk
+                    d.id_produk, produk.nama_produk, produk.gambar_produk
              FROM v_detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
              WHERE d.id_pesanan = :id_pesanan
              ORDER BY d.id_detail"
         );
         $itemStatement->execute([':id_pesanan' => $orderId]);
-        $order['items'] = $itemStatement->fetchAll();
+        $order['items'] = array_map(static function (array $item): array {
+            $item['nama_produk'] = order_item_name($item, (string) $item['nama_produk']);
+            return $item;
+        }, $itemStatement->fetchAll());
 
         $paymentStatement = $this->pdo->prepare(
             'SELECT b.id_pembayaran, b.metode_pembayaran::text AS metode_pembayaran,
@@ -301,6 +305,8 @@ class PaymentModel
                 d.panjang_sarung_guling,
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
+                d.harga_satuan,
+                d.id_produk,
                 produk.nama_produk
              FROM v_detail_pesanan d
              JOIN produk ON produk.id_produk = d.id_produk
@@ -308,7 +314,10 @@ class PaymentModel
              ORDER BY d.id_detail'
         );
         $itemStatement->execute([':id_pesanan' => $payment['id_pesanan']]);
-        $payment['items'] = $itemStatement->fetchAll();
+        $payment['items'] = array_map(static function (array $item): array {
+            $item['nama_produk'] = order_item_name($item, (string) $item['nama_produk']);
+            return $item;
+        }, $itemStatement->fetchAll());
 
         return $payment;
     }

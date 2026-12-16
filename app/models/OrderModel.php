@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../helpers/order_item_name.php';
 
 require_once __DIR__ . '/../helpers/payment_deadline.php';
 require_once __DIR__ . '/../helpers/audit.php';
@@ -227,6 +228,7 @@ class OrderModel
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
                 d.harga_satuan,
+                d.id_produk,
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p
@@ -271,7 +273,7 @@ class OrderModel
             $price = $row['harga_satuan'] === null ? null : (float) $row['harga_satuan'];
             $order['produk'][] = [
                 'id_detail' => (int) $row['id_detail'],
-                'nama' => (string) $row['nama_produk'],
+                'nama' => order_item_name($row, (string) $row['nama_produk']),
                 'gambar' => (string) ($row['gambar_produk'] ?? ''),
                 'tipe_ukuran' => (string) $row['tipe_ukuran'],
                 'jumlah' => $quantity,
@@ -335,6 +337,7 @@ class OrderModel
                 d.panjang_sarung_guling,
                 d.lebar_sarung_guling,
                 d.catatan_pesanan,
+                d.id_produk,
                 produk.nama_produk,
                 produk.gambar_produk
              FROM v_detail_pesanan d
@@ -343,7 +346,10 @@ class OrderModel
              ORDER BY d.id_detail'
         );
         $items->execute([':order_id' => $orderId]);
-        $order['items'] = $items->fetchAll();
+        $order['items'] = array_map(static function (array $item): array {
+            $item['nama_produk'] = order_item_name($item, (string) $item['nama_produk']);
+            return $item;
+        }, $items->fetchAll());
 
         return $order;
     }

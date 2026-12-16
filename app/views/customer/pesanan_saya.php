@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../helpers/order_item_name.php';
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/../../config/database.php';
@@ -17,66 +18,6 @@ function rupiah($amount): string
 require_once __DIR__ . '/../../helpers/order_display.php';
 require_once __DIR__ . '/../../helpers/product_pricing.php';
 require_once __DIR__ . '/../../controllers/ProductController.php';
-
-/**
- * Menebak kategori item pesanan dari data yang sudah tersimpan, tanpa kolom kategori di database.
- * Hanya mengembalikan kategori bila hasilnya pasti satu; bila ragu, null (nama tampil tanpa kategori).
- */
-function orderItemCategory(array $item, ProductController $products, array &$cache): ?string
-{
-    // Hanya sarung bantal & guling yang disimpan tanpa tinggi.
-    if ($item['tinggi'] === null) {
-        return 'SARUNG_BANTAL_GULING';
-    }
-
-    $hasExtraSets = (int) $item['tambah_sarban'] > 0;
-    $hasBedcoverNote = str_contains($item['catatan'], 'Ukuran custom bedcover:');
-
-    if ($item['tipe_ukuran'] === 'CUSTOM') {
-        // Saat checkout, catatan ini selalu ditambahkan untuk bedcover dan paket custom, tidak untuk sprei.
-        if (!$hasBedcoverNote) {
-            return 'SPREI';
-        }
-        // Bedcover tidak bisa memakai set sarung tambahan.
-        return $hasExtraSets ? 'SPREI_BED_COVER' : null;
-    }
-
-    // Standar: cocokkan harga satuan dengan harga varian setiap kategori.
-    $price = $item['harga_satuan'];
-    $productId = (int) $item['id_produk'];
-    if ($price === null || $productId < 1) {
-        return null;
-    }
-    if (!array_key_exists($productId, $cache)) {
-        $product = $products->getProductById($productId);
-        $cache[$productId] = $product
-            ? ['product' => $product, 'variants' => $products->getProductVariants($productId)]
-            : null;
-    }
-    if ($cache[$productId] === null) {
-        return null;
-    }
-
-    $matches = [];
-    foreach (['SPREI', 'BED_COVER', 'SPREI_BED_COVER'] as $category) {
-        if ($category === 'BED_COVER' && $hasExtraSets) {
-            continue;
-        }
-        $expected = product_standard_order_unit_price(
-            array_merge($cache[$productId]['product'], ['kategori_produk' => $category]),
-            $cache[$productId]['variants'],
-            (int) $item['panjang'],
-            (int) $item['lebar'],
-            (int) $item['tambah_sarban'],
-            (int) $item['tambah_sargul']
-        );
-        if ($expected !== null && abs($expected - $price) < 0.5) {
-            $matches[] = $category;
-        }
-    }
-
-    return count($matches) === 1 ? $matches[0] : null;
-}
 
 $customerId = filter_var($_SESSION['id_user'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1],
