@@ -323,7 +323,7 @@ unset($order);
                             <?php endif; ?>
 
                             <?php if ($order['status_pesanan'] === 'MENUNGGU_VERIFIKASI'): ?>
-                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Batalkan pesanan ini?')">
+                                <form method="post" action="<?= e($detailAction) ?>" data-order-confirm="Batalkan pesanan ini?">
                                     <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                     <button type="submit" class="tombol tombol-garis" name="intent" value="cancel">Batalkan Pesanan</button>
                                 </form>
@@ -331,7 +331,7 @@ unset($order);
 
                             <?php if ($order['status_pesanan'] === 'DIKIRIM'): ?>
                                 <?= courier_dialog_button($order['metode_pengiriman'], $shippingTracking, $order['kode']) ?>
-                                <form method="post" action="<?= e($detailAction) ?>" onsubmit="return confirm('Konfirmasi paket sudah diterima?')">
+                                <form method="post" action="<?= e($detailAction) ?>" data-order-confirm="Konfirmasi paket sudah diterima?">
                                     <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                     <button type="submit" class="tombol" name="intent" value="receive">Pesanan Diterima</button>
                                 </form>
@@ -350,10 +350,19 @@ unset($order);
             <?php endforeach; ?>
             <nav class="pagination" id="paginationPesanan" aria-label="Halaman pesanan"></nav>
         </div>
+        <dialog class="order-confirm-dialog" id="orderConfirmationDialog" aria-labelledby="orderConfirmationTitle" aria-describedby="orderConfirmationMessage">
+            <h2 id="orderConfirmationTitle">Konfirmasi pesanan</h2>
+            <p id="orderConfirmationMessage"></p>
+            <div class="order-confirm-dialog__actions">
+                <button type="button" class="tombol tombol-garis" data-order-confirm-cancel>Kembali</button>
+                <button type="button" class="tombol" data-order-confirm-accept>Lanjutkan</button>
+            </div>
+        </dialog>
         <?php require __DIR__ . '/../layouts/dialog_kurir.php'; ?>
     </main>
 
     <script src="/assets/js/customer/dialog_kurir.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/dialog_kurir.js') ?>"></script>
+    <script src="/assets/js/customer/order_confirmation.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/order_confirmation.js') ?>"></script>
     <script src="/assets/js/customer/pesanan_saya.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/pesanan_saya.js') ?>"></script>
     <?php require __DIR__ . '/../layouts/footer.php'; ?>
 </body>

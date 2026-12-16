@@ -493,6 +493,42 @@ main.container {
   color: var(--color-text);
 }
 
+.order-confirm-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+}
+
+.order-confirm-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-primary-900) 45%, transparent);
+}
+
+.order-confirm-dialog h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-h4);
+}
+
+.order-confirm-dialog p {
+  margin-bottom: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.order-confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 /* ---------- Modal ---------- */
 .modal-latar {
   position: fixed;

@@ -284,7 +284,7 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
                 <div class="detail-pesanan-actions">
                     <?php if ($canPay): ?><a class="tombol" href="<?= $escape($paymentUrl) ?>"><?= $rejected ? 'Unggah Ulang Bukti' : 'Bayar Sekarang' ?></a><?php endif; ?>
                     <?php if ($status === 'DIKIRIM' || $canCancel): ?>
-                        <form method="post" action="<?= $escape($detailUrl) ?>" onsubmit="return confirm('<?= $status === 'DIKIRIM' ? 'Konfirmasi paket sudah diterima?' : 'Batalkan pesanan ini?' ?>')">
+                        <form method="post" action="<?= $escape($detailUrl) ?>" data-order-confirm="<?= $status === 'DIKIRIM' ? 'Konfirmasi paket sudah diterima?' : 'Batalkan pesanan ini?' ?>">
                             <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION['csrf_token']) ?>">
                             <button class="tombol <?= $status === 'DIKIRIM' ? '' : 'tombol-garis' ?>" name="intent" value="<?= $status === 'DIKIRIM' ? 'receive' : 'cancel' ?>">
                                 <?= $status === 'DIKIRIM' ? 'Pesanan Diterima' : 'Batalkan Pesanan' ?>
@@ -321,9 +321,18 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
             </section>
         </aside>
     </div>
+    <dialog class="order-confirm-dialog" id="orderConfirmationDialog" aria-labelledby="orderConfirmationTitle" aria-describedby="orderConfirmationMessage">
+        <h2 id="orderConfirmationTitle">Konfirmasi pesanan</h2>
+        <p id="orderConfirmationMessage"></p>
+        <div class="order-confirm-dialog__actions">
+            <button type="button" class="tombol tombol-garis" data-order-confirm-cancel>Kembali</button>
+            <button type="button" class="tombol" data-order-confirm-accept>Lanjutkan</button>
+        </div>
+    </dialog>
     <?php require __DIR__ . '/../layouts/dialog_kurir.php'; ?>
 </main>
 <script src="/assets/js/customer/dialog_kurir.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/dialog_kurir.js') ?>"></script>
+<script src="/assets/js/customer/order_confirmation.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/customer/order_confirmation.js') ?>"></script>
 <?php require __DIR__ . '/../layouts/footer.php'; ?>
 </body>
 </html>
