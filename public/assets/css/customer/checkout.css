@@ -129,6 +129,42 @@ main.container {
     font-size: var(--fs-sm);
 }
 
+.checkout-confirm-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(440px, calc(100vw - var(--space-8)));
+    max-width: none;
+    margin: auto;
+    padding: var(--space-5);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.checkout-confirm-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-primary-900) 45%, transparent);
+}
+
+.checkout-confirm-dialog h2 {
+    margin-bottom: var(--space-2);
+    font-size: var(--fs-h4);
+}
+
+.checkout-confirm-dialog p {
+    margin-bottom: var(--space-5);
+    color: var(--color-text-muted);
+    font-size: var(--fs-sm);
+    line-height: var(--lh-base);
+}
+
+.checkout-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
 .kartu {
     background: var(--color-surface);
     border: 1px solid var(--color-border);

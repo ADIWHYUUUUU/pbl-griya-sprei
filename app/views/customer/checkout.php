@@ -395,6 +395,15 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
 
     </form>
 
+    <dialog class="checkout-confirm-dialog" id="konfirmasiPesanan" aria-labelledby="konfirmasiPesananTitle" aria-describedby="konfirmasiPesananDescription">
+        <h2 id="konfirmasiPesananTitle">Kirim pesanan?</h2>
+        <p id="konfirmasiPesananDescription">Pesanan akan diverifikasi Admin maksimal 1×24 jam.</p>
+        <div class="checkout-confirm-actions">
+            <button type="button" class="tombol tombol-abu" data-cancel-order>Periksa lagi</button>
+            <button type="button" class="tombol" data-confirm-order>Kirim Pesanan</button>
+        </div>
+    </dialog>
+
 <?php } ?>
 
 </div>

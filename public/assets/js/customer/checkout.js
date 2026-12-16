@@ -119,6 +119,11 @@ updateCheckoutState();
 
 // ---------- konfirmasi pesanan ----------
 var formCheckout = document.getElementById('formCheckout');
+var konfirmasiPesanan = document.getElementById('konfirmasiPesanan');
+var tombolKonfirmasiPesanan = konfirmasiPesanan && konfirmasiPesanan.querySelector('[data-confirm-order]');
+var tombolBatalKonfirmasi = konfirmasiPesanan && konfirmasiPesanan.querySelector('[data-cancel-order]');
+var konfirmasiDisetujui = false;
+var tombolSubmitCheckout = null;
 
 if (formCheckout && cekSetuju && tombolKirim) {
     formCheckout.addEventListener('submit', function (event) {
@@ -127,27 +132,60 @@ if (formCheckout && cekSetuju && tombolKirim) {
             return;
         }
 
+        if (konfirmasiDisetujui) {
+            konfirmasiDisetujui = false;
+            tombolKirim.disabled = true;
+            tombolKirim.textContent = 'Mengirim pesanan...';
+            return;
+        }
+
+        event.preventDefault();
+
         if (!cekSetuju.checked) {
-            event.preventDefault();
             cekSetuju.closest('.persetujuan').classList.add('perlu');
             return;
         }
 
         var alamat = inputAlamat && !inputAlamat.disabled ? inputAlamat : inputAlamatTersimpan;
         if (!alamat || !alamat.value.trim()) {
-            event.preventDefault();
-            alert('Alamat pengiriman wajib diisi.');
             alamat.focus();
             return;
         }
 
-        if (!confirm('Kirim pesanan sekarang? Pesanan akan diverifikasi Admin maksimal 1×24 jam.')) {
-            event.preventDefault();
+        if (!konfirmasiPesanan || !konfirmasiPesanan.showModal) {
+            konfirmasiDisetujui = true;
+            if (submitter && submitter.form === formCheckout) {
+                formCheckout.requestSubmit(submitter);
+            } else {
+                formCheckout.requestSubmit();
+            }
             return;
         }
 
-        tombolKirim.disabled = true;
-        tombolKirim.textContent = 'Mengirim pesanan...';
+        tombolSubmitCheckout = submitter && submitter.form === formCheckout ? submitter : null;
+        konfirmasiPesanan.showModal();
+    });
+}
+
+if (konfirmasiPesanan && tombolKonfirmasiPesanan && formCheckout) {
+    tombolKonfirmasiPesanan.addEventListener('click', function () {
+        konfirmasiDisetujui = true;
+        konfirmasiPesanan.close();
+        if (tombolSubmitCheckout) {
+            formCheckout.requestSubmit(tombolSubmitCheckout);
+        } else {
+            formCheckout.requestSubmit();
+        }
+    });
+
+    konfirmasiPesanan.addEventListener('close', function () {
+        tombolSubmitCheckout = null;
+    });
+}
+
+if (konfirmasiPesanan && tombolBatalKonfirmasi) {
+    tombolBatalKonfirmasi.addEventListener('click', function () {
+        konfirmasiPesanan.close();
     });
 }
 
