@@ -168,11 +168,20 @@ if (cartSelectionRoot) {
   var selectableCartIds = JSON.parse(cartSelectionRoot.dataset.cartSelectableIds || "[]");
   var selectableCartIdSet = new Set(selectableCartIds);
   var selectionStorageKey = "griya-sprei-cart-selection";
-  var selectedCartIds = new Set(
-    JSON.parse(sessionStorage.getItem(selectionStorageKey) || "[]").filter(function (itemId) {
-      return selectableCartIdSet.has(itemId);
-    })
-  );
+  var selectedCartIds = new Set();
+  try {
+    var storedCartIds = JSON.parse(window.sessionStorage.getItem(selectionStorageKey) || "[]");
+    if (!Array.isArray(storedCartIds)) {
+      throw new TypeError("Pilihan keranjang tersimpan tidak valid.");
+    }
+    selectedCartIds = new Set(
+      storedCartIds.filter(function (itemId) {
+        return selectableCartIdSet.has(itemId);
+      })
+    );
+  } catch (error) {
+    console.error("[cart] Gagal membaca pilihan keranjang tersimpan.", error);
+  }
   var selectAllButton = document.getElementById("cartSelectAll");
   var selectAllLabel = selectAllButton ? selectAllButton.querySelector("[data-select-all-label]") : null;
   var selectionCount = document.getElementById("cartSelectionCount");
@@ -181,7 +190,6 @@ if (cartSelectionRoot) {
   var checkoutButton = document.getElementById("checkoutSelectedButton");
   var selectedItemsContainer = document.getElementById("selectedCartItems");
   var checkoutSelectionForm = document.getElementById("checkoutSelectionForm");
-  var itemCheckboxes = document.querySelectorAll(".cart-item-checkbox");
 
   function isAllSelected() {
     return (
@@ -193,7 +201,7 @@ if (cartSelectionRoot) {
   }
 
   function updateCartSelection() {
-    itemCheckboxes.forEach(function (checkbox) {
+    cartSelectionRoot.querySelectorAll(".cart-item-checkbox").forEach(function (checkbox) {
       checkbox.checked = selectedCartIds.has(checkbox.value);
     });
 
@@ -229,18 +237,36 @@ if (cartSelectionRoot) {
       });
     }
 
-    sessionStorage.setItem(selectionStorageKey, JSON.stringify(Array.from(selectedCartIds)));
+    try {
+      window.sessionStorage.setItem(selectionStorageKey, JSON.stringify(Array.from(selectedCartIds)));
+    } catch (error) {
+      console.error("[cart] Gagal menyimpan pilihan keranjang.", error);
+    }
   }
 
-  itemCheckboxes.forEach(function (checkbox) {
-    checkbox.addEventListener("change", function () {
-      if (checkbox.checked) {
-        selectedCartIds.add(checkbox.value);
-      } else {
-        selectedCartIds.delete(checkbox.value);
+  function syncSelectionFromCheckboxes(event) {
+    var checkbox = event.target;
+    if (!(checkbox instanceof HTMLInputElement) || !checkbox.classList.contains("cart-item-checkbox")) {
+      return;
+    }
+    readSelectedCheckboxes();
+    updateCartSelection();
+  }
+
+  function readSelectedCheckboxes() {
+    selectedCartIds.clear();
+    cartSelectionRoot.querySelectorAll(".cart-item-checkbox").forEach(function (itemCheckbox) {
+      if (itemCheckbox.checked && !itemCheckbox.disabled) {
+        selectedCartIds.add(itemCheckbox.value);
       }
-      updateCartSelection();
     });
+  }
+
+  cartSelectionRoot.addEventListener("click", syncSelectionFromCheckboxes, true);
+  cartSelectionRoot.addEventListener("change", syncSelectionFromCheckboxes, true);
+  window.addEventListener("pageshow", function () {
+    readSelectedCheckboxes();
+    updateCartSelection();
   });
 
   if (selectAllButton) {
@@ -263,7 +289,11 @@ if (cartSelectionRoot) {
         event.preventDefault();
         return;
       }
-      sessionStorage.removeItem(selectionStorageKey);
+      try {
+        window.sessionStorage.removeItem(selectionStorageKey);
+      } catch (error) {
+        console.error("[cart] Gagal menghapus pilihan keranjang tersimpan.", error);
+      }
     });
   }
 

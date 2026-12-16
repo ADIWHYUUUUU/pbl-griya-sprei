@@ -109,13 +109,23 @@ semuaOpsi.forEach(function (opsi) {
 });
 
 if (cekSetuju && tombolKirim) {
-    cekSetuju.addEventListener('change', function () {
-        cekSetuju.closest('.persetujuan').classList.remove('perlu');
+    var syncAgreementState = function () {
+        var agreementLabel = cekSetuju.closest('.persetujuan');
+        if (agreementLabel) {
+            agreementLabel.classList.remove('perlu');
+        }
         updateCheckoutState();
+    };
+
+    cekSetuju.addEventListener('input', syncAgreementState);
+    cekSetuju.addEventListener('change', syncAgreementState);
+    cekSetuju.addEventListener('click', function () {
+        window.requestAnimationFrame(syncAgreementState);
     });
 }
 
 updateCheckoutState();
+window.addEventListener('pageshow', updateCheckoutState);
 
 // ---------- konfirmasi pesanan ----------
 var formCheckout = document.getElementById('formCheckout');
