@@ -46,6 +46,7 @@
                         type="text"
                         id="nama"
                         name="nama"
+                        aria-describedby="namaError"
                         placeholder="Masukkan nama lengkap"
                         autocomplete="name"><button type="button" class="input__action" id="clearNama" aria-label="Hapus nama" hidden>
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -53,6 +54,7 @@
                             <path d="m9 9 6 6m0-6-6 6" />
                         </svg>
                     </button></div>
+                <p class="field__hint field__hint--error" id="namaError" role="alert" hidden></p>
             </div><!-- Email -->
             <div class="field"><label class="field__label" for="email">
                     Email
@@ -72,6 +74,7 @@
                         type="email"
                         id="email"
                         name="email"
+                        aria-describedby="emailError"
                         placeholder="Masukkan email"
                         autocomplete="email"><button type="button" class="input__action" id="clearEmail" aria-label="Hapus email" hidden>
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -79,6 +82,7 @@
                             <path d="m9 9 6 6m0-6-6 6" />
                         </svg>
                     </button></div>
+                <p class="field__hint field__hint--error" id="emailError" role="alert" hidden></p>
             </div><!-- Nomor HP -->
             <div class="field"><label class="field__label" for="no_hp">
                     Nomor HP
@@ -98,8 +102,11 @@
                         type="tel"
                         id="no_hp"
                         name="no_hp"
+                        inputmode="numeric"
+                        aria-describedby="noHpError"
                         placeholder="Contoh: 081234567890"
                         autocomplete="tel"></div>
+                <p class="field__hint field__hint--error" id="noHpError" role="alert" hidden></p>
             </div><!-- Password -->
             <div class="field"><label class="field__label" for="password">
                     Kata Sandi
@@ -120,6 +127,7 @@
                         type="password"
                         id="password"
                         name="password"
+                        aria-describedby="passwordError"
                         placeholder="Minimal 8 karakter"
                         autocomplete="off"><button type="button" class="input__action password-toggle" data-target="password" aria-label="Tampilkan kata sandi">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -127,6 +135,7 @@
                             <circle cx="12" cy="12" r="3" />
                         </svg>
                     </button></div>
+                <p class="field__hint field__hint--error" id="passwordError" role="alert" hidden></p>
             </div><!-- Konfirmasi Password -->
             <div class="field"><label class="field__label" for="konfirmasi_password">
                     Konfirmasi Kata Sandi
@@ -147,6 +156,7 @@
                         type="password"
                         id="konfirmasi_password"
                         name="konfirmasi_password"
+                        aria-describedby="konfirmasiPasswordError"
                         placeholder="Ulangi kata sandi"
                         autocomplete="off"><button type="button" class="input__action password-toggle" data-target="konfirmasi_password" aria-label="Tampilkan kata sandi">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -154,6 +164,7 @@
                             <circle cx="12" cy="12" r="3" />
                         </svg>
                     </button></div>
+                <p class="field__hint field__hint--error" id="konfirmasiPasswordError" role="alert" hidden></p>
             </div><!-- Tombol Daftar -->
             <button type="submit" class="btn-submit"><svg
                     viewBox="0 0 24 24"
@@ -164,6 +175,7 @@
                     stroke-width="1.8">
                     <path d="M12 5v14M5 12h14" />
                 </svg>Daftar Akun</button>
+            <p class="field__hint field__hint--error" id="registerError" role="alert" hidden></p>
         </form><!-- Kembali Login -->
         <p class="register">
             Sudah memiliki akun?
