@@ -697,6 +697,10 @@ body.payment-modal-open {
   background: var(--color-bg);
 }
 
+.upload-control[aria-invalid="true"] {
+  border-color: var(--status-danger-fg);
+}
+
 .upload-remove,
 .upload-browse,
 .upload-preview {
@@ -800,6 +804,18 @@ body.payment-modal-open {
 
 .payment-field input::placeholder {
   color: var(--color-text-muted);
+}
+
+.payment-field input[aria-invalid="true"] {
+  border-color: var(--status-danger-fg);
+}
+
+.payment-field__error {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--status-danger-fg);
+  font-size: var(--fs-sm);
+  font-weight: 400;
 }
 
 .payment-submit {

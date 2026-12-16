@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const uploadEmpty = document.querySelector(".upload-empty");
   const uploadActions = document.querySelector(".upload-actions");
   const uploadHelp = document.querySelector(".upload-help");
+  const uploadServerError = document.querySelector("#paymentProofError");
   const submitButton = form?.querySelector(".payment-submit");
   const submitHint = form?.querySelector(".payment-submit-hint");
   const maxProofSize = 2 * 1024 * 1024;
@@ -168,7 +169,13 @@ document.addEventListener("DOMContentLoaded", function () {
     chooseFileButton.addEventListener("click", function () {
       proofInput.click();
     });
-    proofInput.addEventListener("change", updateProofFile);
+    proofInput.addEventListener("change", function () {
+      if (uploadServerError) {
+        uploadServerError.hidden = true;
+        uploadControl.removeAttribute("aria-invalid");
+      }
+      updateProofFile();
+    });
     removeFileButton.addEventListener("click", function () {
       proofInput.value = "";
       updateProofFile();

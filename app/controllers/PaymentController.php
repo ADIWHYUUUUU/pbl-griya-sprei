@@ -84,17 +84,17 @@ class PaymentController
         // Nama pemilik rekening WAJIB; nomor rekening OPSIONAL (tetapi bila diisi harus angka).
         $senderName = $this->getTrimmedText('nama_pemilik_pengirim', 100, 'Nama pemilik rekening maksimal 100 karakter.', $orderId);
         if ($senderName === '') {
-            $this->setError($orderId, 'Nama pemilik rekening pengirim wajib diisi.');
+            $this->setError($orderId, 'Nama pemilik rekening pengirim wajib diisi.', 'nama_pemilik_pengirim');
         }
         $senderAccount = $this->getTrimmedText('nomor_rekening_pengirim', 50, 'Nomor rekening pengirim maksimal 50 karakter.', $orderId);
         $senderAccount = preg_replace('/[\s\-]+/', '', $senderAccount) ?? '';
         if ($senderAccount !== '' && preg_match('/^[0-9]{3,50}$/', $senderAccount) !== 1) {
-            $this->setError($orderId, 'Nomor rekening pengirim hanya boleh berisi angka (3 sampai 50 digit).');
+            $this->setError($orderId, 'Nomor rekening pengirim hanya boleh berisi angka (3 sampai 50 digit).', 'nomor_rekening_pengirim');
         }
 
         $file = $_FILES['bukti_transfer'] ?? null;
         if (!is_array($file)) {
-            $this->setError($orderId, 'Bukti transfer wajib diunggah.');
+            $this->setError($orderId, 'Bukti transfer wajib diunggah.', 'bukti_transfer');
         }
 
         try {
@@ -107,7 +107,9 @@ class PaymentController
                     'image/png' => 'png',
                 ]
             );
-        } catch (InvalidArgumentException | RuntimeException $error) {
+        } catch (InvalidArgumentException $error) {
+            $this->setError($orderId, $error->getMessage(), 'bukti_transfer');
+        } catch (RuntimeException $error) {
             $this->setError($orderId, $error->getMessage());
         }
 
@@ -126,10 +128,15 @@ class PaymentController
         $this->redirect($orderId);
     }
 
-    private function setError(?int $orderId, string $message): never
+    private function setError(?int $orderId, string $message, ?string $field = null): never
     {
         $_SESSION['payment_message'] = $message;
         $_SESSION['payment_message_type'] = 'error';
+        if ($field === null) {
+            unset($_SESSION['payment_error_field']);
+        } else {
+            $_SESSION['payment_error_field'] = $field;
+        }
         $_SESSION['payment_form'] = [
             'metode_pembayaran' => is_string($_POST['metode_pembayaran'] ?? null)
                 ? $_POST['metode_pembayaran']
@@ -151,12 +158,12 @@ class PaymentController
     {
         $value = $_POST[$key] ?? '';
         if (!is_string($value)) {
-            $this->setError($orderId, $errorMessage);
+            $this->setError($orderId, $errorMessage, $key);
         }
 
         $value = trim($value);
         if (mb_strlen($value, 'UTF-8') > $maxLength) {
-            $this->setError($orderId, $errorMessage);
+            $this->setError($orderId, $errorMessage, $key);
         }
 
         return $value;

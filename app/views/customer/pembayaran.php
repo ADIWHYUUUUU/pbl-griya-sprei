@@ -25,7 +25,8 @@ $config = require __DIR__ . '/../../config/payment.php';
 $form = is_array($_SESSION['payment_form'] ?? null) ? $_SESSION['payment_form'] : [];
 $message = (string) ($_SESSION['payment_message'] ?? '');
 $messageType = ($_SESSION['payment_message_type'] ?? '') === 'success' ? 'success' : 'error';
-unset($_SESSION['payment_form'], $_SESSION['payment_message'], $_SESSION['payment_message_type']);
+$messageField = (string) ($_SESSION['payment_error_field'] ?? '');
+unset($_SESSION['payment_form'], $_SESSION['payment_message'], $_SESSION['payment_message_type'], $_SESSION['payment_error_field']);
 $subtotal = 0.0;
 foreach ($order['items'] as $item) {
     $subtotal += (float) $item['jumlah'] * (float) $item['harga_satuan'];
@@ -97,7 +98,7 @@ $copyTotal = fmod($total, 1.0) === 0.0
         </div>
     </div>
 <?php else: ?>
-    <?php if ($message !== ''): ?><div class="payment-message payment-message--<?= $escape($messageType) ?>" role="alert"><?= $escape($message) ?></div><?php endif; ?>
+    <?php if ($message !== '' && !in_array($messageField, ['nama_pemilik_pengirim', 'nomor_rekening_pengirim', 'bukti_transfer'], true)): ?><div class="payment-message payment-message--<?= $escape($messageType) ?>" role="alert"><?= $escape($message) ?></div><?php endif; ?>
 <?php endif; ?>
 <main class="payment-page">
     <div class="payment-container">
@@ -217,7 +218,7 @@ $copyTotal = fmod($total, 1.0) === 0.0
 
                 <section class="payment-step upload-step">
                     <h2>2. Unggah bukti transfer</h2>
-                    <div class="upload-control" data-state="empty" role="group" tabindex="0" aria-label="Area unggah bukti transfer. Seret file JPG atau PNG ke area ini.">
+                    <div class="upload-control" data-state="empty" role="group" tabindex="0" aria-label="Area unggah bukti transfer. Seret file JPG atau PNG ke area ini."<?= $messageType === 'error' && $messageField === 'bukti_transfer' ? ' aria-invalid="true" aria-describedby="paymentProofError" autofocus' : '' ?>>
                         <span class="upload-empty">
                             <strong>Pilih file atau seret ke sini</strong>
                             <small>JPG atau PNG, maksimal 2 MB. Pastikan nominal dan tanggal terlihat jelas.</small>
@@ -235,13 +236,16 @@ $copyTotal = fmod($total, 1.0) === 0.0
                         <input id="payment-proof" type="file" name="bukti_transfer" accept=".jpg,.jpeg,.png" aria-label="Pilih bukti transfer" required>
                     </div>
                     <p class="upload-help" aria-live="polite">JPG atau PNG, maksimal 2 MB. Pastikan nominal dan tanggal terlihat jelas.</p>
+                    <?php if ($message !== '' && $messageType === 'error' && $messageField === 'bukti_transfer'): ?><p class="payment-field__error" id="paymentProofError" role="alert"><?= $escape($message) ?></p><?php endif; ?>
                     <label class="payment-field">
                         Nama pemilik rekening pengirim <span>(wajib)</span>
-                        <input type="text" name="nama_pemilik_pengirim" maxlength="100" required value="<?= $escape($form['nama_pemilik_pengirim'] ?? '') ?>" placeholder="Contoh: Vico Dwi Wijaya" autocomplete="name">
+                        <input type="text" name="nama_pemilik_pengirim" maxlength="100" required value="<?= $escape($form['nama_pemilik_pengirim'] ?? '') ?>" placeholder="Contoh: Vico Dwi Wijaya" autocomplete="name"<?= $messageType === 'error' && $messageField === 'nama_pemilik_pengirim' ? ' aria-invalid="true" autofocus' : '' ?>>
+                        <?php if ($message !== '' && $messageType === 'error' && $messageField === 'nama_pemilik_pengirim'): ?><small class="payment-field__error" role="alert"><?= $escape($message) ?></small><?php endif; ?>
                     </label>
                     <label class="payment-field">
                         Nomor rekening pengirim <span>(opsional)</span>
-                        <input type="text" name="nomor_rekening_pengirim" maxlength="50" value="<?= $escape($form['nomor_rekening_pengirim'] ?? '') ?>" placeholder="Contoh: 1234567890" inputmode="numeric" autocomplete="off">
+                        <input type="text" name="nomor_rekening_pengirim" maxlength="50" value="<?= $escape($form['nomor_rekening_pengirim'] ?? '') ?>" placeholder="Contoh: 1234567890" inputmode="numeric" autocomplete="off"<?= $messageType === 'error' && $messageField === 'nomor_rekening_pengirim' ? ' aria-invalid="true" autofocus' : '' ?>>
+                        <?php if ($message !== '' && $messageType === 'error' && $messageField === 'nomor_rekening_pengirim'): ?><small class="payment-field__error" role="alert"><?= $escape($message) ?></small><?php endif; ?>
                     </label>
                 </section>
                 <button class="payment-submit" type="submit"<?= $accounts === [] ? ' disabled' : '' ?>>Kirim Bukti Pembayaran</button>
