@@ -53,8 +53,8 @@ class OrderModel
                 p.tanggal_verifikasi_admin,
                 ($paymentDeadline) AS batas_pembayaran,
                 p.status_pesanan::text AS status_pesanan,
-                p.alamat_pengiriman,
-                p.catatan_alamat,
+                u.alamat_pengiriman,
+                u.catatan_alamat,
                 p.metode_pengiriman::text AS metode_pengiriman,
                 p.catatan_pengiriman,
                 p.nomor_resi,
@@ -87,6 +87,7 @@ class OrderModel
                 produk.nama_produk,
                 produk.gambar_produk
             FROM pesanan p
+            JOIN \"user\" u ON u.id_user = p.id_user
             JOIN v_pesanan_total t ON t.id_pesanan = p.id_pesanan
             LEFT JOIN v_detail_pesanan d ON d.id_pesanan = p.id_pesanan
             LEFT JOIN produk ON produk.id_produk = d.id_produk
@@ -202,8 +203,8 @@ class OrderModel
                 p.id_pesanan,
                 COALESCE(p.no_invoice, 'ORD-' || p.id_pesanan::text) AS kode,
                 p.status_pesanan::text AS status_pesanan,
-                p.alamat_pengiriman,
-                p.catatan_alamat,
+                u.alamat_pengiriman,
+                u.catatan_alamat,
                 p.metode_pengiriman::text AS metode_pengiriman,
                 p.catatan_pengiriman,
                 t.tagihan_terverifikasi AS tagihan_pokok,
@@ -301,8 +302,8 @@ class OrderModel
                 p.no_invoice,
                 p.tanggal_pesan,
                 p.status_pesanan::text AS status_pesanan,
-                p.alamat_pengiriman,
-                p.catatan_alamat,
+                u.alamat_pengiriman,
+                u.catatan_alamat,
                 p.metode_pengiriman::text AS metode_pengiriman,
                 p.catatan_pengiriman,
                 p.nomor_resi,
@@ -593,15 +594,11 @@ class OrderModel
                 'INSERT INTO pesanan (
                     id_user,
                     no_invoice,
-                    alamat_pengiriman,
-                    catatan_alamat,
                     metode_pengiriman,
                     catatan_pengiriman
                 ) VALUES (
                     :id_user,
                     :no_invoice,
-                    :alamat_pengiriman,
-                    :catatan_alamat,
                     CAST(:metode_pengiriman AS metode_pengiriman_enum),
                     :catatan_pengiriman
                 )
@@ -610,8 +607,6 @@ class OrderModel
             $orderStatement->execute([
                 ':id_user' => $order['id_user'],
                 ':no_invoice' => $order['no_invoice'],
-                ':alamat_pengiriman' => $order['alamat_pengiriman'],
-                ':catatan_alamat' => $order['catatan_alamat'],
                 ':metode_pengiriman' => $order['metode_pengiriman'],
                 ':catatan_pengiriman' => $order['catatan_pengiriman'],
             ]);
@@ -687,11 +682,13 @@ class OrderModel
 
             $addressStatement = $this->pdo->prepare(
                 'UPDATE "user"
-                 SET alamat_pengiriman = :alamat_pengiriman
+                 SET alamat_pengiriman = :alamat_pengiriman,
+                     catatan_alamat = :catatan_alamat
                  WHERE id_user = :id_user'
             );
             $addressStatement->execute([
                 ':alamat_pengiriman' => $order['alamat_pengiriman'],
+                ':catatan_alamat' => $order['catatan_alamat'],
                 ':id_user' => $order['id_user'],
             ]);
 

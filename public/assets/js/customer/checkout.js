@@ -18,6 +18,7 @@ var tombolBatalAlamat = document.getElementById('tombolBatalAlamat');
 var inputAlamat = document.getElementById('inputAlamat');
 var inputAlamatTersimpan = document.getElementById('alamatTersimpanInput');
 var inputCatatanAlamat = document.getElementById('inputCatatanAlamat');
+var inputCatatanTersimpan = document.getElementById('catatanTersimpanInput');
 var checkoutLayout = document.querySelector('.checkout-layout');
 var addressSaved = checkoutLayout && checkoutLayout.dataset.addressSaved === 'true';
 var addressSavedPanel = document.getElementById('addressSaved');
@@ -38,6 +39,9 @@ var setAddressEditor = function (isEditing) {
     inputAlamatTersimpan.disabled = isEditing;
     if (inputCatatanAlamat) {
         inputCatatanAlamat.disabled = !isEditing;
+    }
+    if (inputCatatanTersimpan) {
+        inputCatatanTersimpan.disabled = isEditing;
     }
     updateCheckoutState();
 };
@@ -87,6 +91,11 @@ if (tombolUbahAlamat) {
 if (tombolBatalAlamat) {
     tombolBatalAlamat.addEventListener('click', function () {
         inputAlamat.value = inputAlamatTersimpan.value;
+        if (inputCatatanAlamat) {
+            inputCatatanAlamat.value = inputCatatanTersimpan
+                ? inputCatatanTersimpan.value
+                : inputCatatanAlamat.defaultValue;
+        }
         setAddressEditor(false);
     });
 }

@@ -155,13 +155,16 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
         http_response_code(403);
         exit('Akun customer tidak valid.');
     }
-    $alamatDefault = (new UserModel($GLOBALS['pdo']))->getShippingAddress($customerId);
+    $alamatAkun = (new UserModel($GLOBALS['pdo']))->getShippingAddress($customerId);
+    $alamatDefault = $alamatAkun['alamat'];
+    $catatanDefault = $alamatAkun['catatan'];
     $alamatAwal = (string) ($formValues['alamat'] ?? $alamatDefault);
-    $catatanAwal = (string) ($formValues['catatan_alamat'] ?? '');
+    $catatanAwal = (string) ($formValues['catatan_alamat'] ?? $catatanDefault);
     $alamatTersimpan = trim($alamatDefault) !== '';
     $alamatEditorAktif = !$alamatTersimpan
         || ($formValues['edit_alamat'] ?? '') === '1'
-        || (isset($formValues['alamat']) && $formValues['alamat'] !== $alamatDefault);
+        || (isset($formValues['alamat']) && $formValues['alamat'] !== $alamatDefault)
+        || $catatanAwal !== $catatanDefault;
     $jumlahProduk = count($produkPesanan);
     $jumlahItem = array_sum(array_column($produkPesanan, 'jumlah'));
     $infoReguler = 'Pengiriman reguler ke seluruh area di Indonesia.';
@@ -261,7 +264,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                         <textarea name="alamat" id="inputAlamat" rows="3" maxlength="2000" required placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan, kota" <?= !$alamatEditorAktif ? 'disabled' : '' ?>><?= checkoutEscape($alamatAwal) ?></textarea>
                         <label class="field-label" for="inputCatatanAlamat">Patokan alamat <span class="optional">(opsional)</span></label>
                         <input type="text" name="catatan_alamat" id="inputCatatanAlamat" maxlength="1000" value="<?= checkoutEscape($catatanAwal) ?>" placeholder="Contoh: patokan rumah atau warna pagar" <?= !$alamatEditorAktif ? 'disabled' : '' ?>>
-                        <p class="field-help">Alamat disimpan di akun. Patokan alamat hanya dipakai untuk pesanan ini.</p>
+                        <p class="field-help">Alamat dan patokan disimpan di akun untuk checkout berikutnya.</p>
                         <div class="address-actions">
                             <button type="submit" class="button button-primary" formaction="/?action=customer-shipping-address-save" formnovalidate data-save-address>Simpan Alamat</button>
                             <?php if ($alamatTersimpan): ?>
@@ -270,7 +273,7 @@ if (isset($_GET['berhasil'], $_SESSION['pesanan_terakhir'])) {
                         </div>
                     </div>
                     <?php if (!$alamatEditorAktif): ?>
-                        <input type="hidden" name="catatan_alamat" value="<?= checkoutEscape($catatanAwal) ?>">
+                        <input type="hidden" name="catatan_alamat" id="catatanTersimpanInput" value="<?= checkoutEscape($catatanAwal) ?>">
                     <?php endif; ?>
                 </section>
 

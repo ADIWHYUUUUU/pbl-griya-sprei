@@ -44,7 +44,7 @@ class OrderController
 
         global $pdo;
         require_once __DIR__ . '/../models/UserModel.php';
-        (new UserModel($pdo))->updateShippingAddress((int) $userId, trim($address));
+        (new UserModel($pdo))->updateShippingAddress((int) $userId, trim($address), trim($addressNote));
 
         $_SESSION['checkout_message'] = 'Alamat utama berhasil disimpan.';
         $_SESSION['checkout_message_type'] = 'success';

@@ -31,31 +31,34 @@ class UserModel
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function getShippingAddress(int $userId): string
+    public function getShippingAddress(int $userId): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT COALESCE(alamat_pengiriman, \'\')
+            'SELECT COALESCE(alamat_pengiriman, \'\') AS alamat,
+                    COALESCE(catatan_alamat, \'\') AS catatan
              FROM "user"
              WHERE id_user = :id_user'
         );
         $statement->execute([':id_user' => $userId]);
-        $address = $statement->fetchColumn();
+        $address = $statement->fetch(PDO::FETCH_ASSOC);
         if ($address === false) {
             throw new UnexpectedValueException('Akun customer tidak ditemukan.');
         }
 
-        return (string) $address;
+        return $address;
     }
 
-    public function updateShippingAddress(int $userId, string $address): void
+    public function updateShippingAddress(int $userId, string $address, string $note): void
     {
         $statement = $this->pdo->prepare(
             'UPDATE "user"
-             SET alamat_pengiriman = :alamat_pengiriman
+             SET alamat_pengiriman = :alamat_pengiriman,
+                 catatan_alamat = :catatan_alamat
              WHERE id_user = :id_user'
         );
         $statement->execute([
             ':alamat_pengiriman' => $address,
+            ':catatan_alamat' => $note,
             ':id_user' => $userId,
         ]);
 

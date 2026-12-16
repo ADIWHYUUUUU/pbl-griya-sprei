@@ -25,7 +25,7 @@ class PaymentModel
                    (' . PAYMENT_DEADLINE_SQL . ') AS batas_pembayaran,
                    CASE WHEN (' . PAYMENT_DEADLINE_SQL . ") <= CURRENT_TIMESTAMP
                         THEN 1 ELSE 0 END AS pembayaran_kedaluwarsa,
-                   p.alamat_pengiriman, p.catatan_alamat,
+                   u.alamat_pengiriman, u.catatan_alamat,
                    p.metode_pengiriman::text AS metode_pengiriman,
                    p.catatan_pengiriman, t.tagihan_terverifikasi AS tagihan_pokok, p.ongkir, p.diskon,
                    u.nama AS nama_pelanggan, u.no_hp AS telepon_pelanggan
@@ -216,7 +216,7 @@ class PaymentModel
                 b.status_pembayaran::text AS status_pembayaran,
                 b.tanggal_upload,
                 COALESCE(p.no_invoice, \'ORD-\' || p.id_pesanan::text) AS no_invoice,
-                p.alamat_pengiriman,
+                u.alamat_pengiriman,
                 t.total AS total_tagihan,
                 u.nama AS nama_pelanggan,
                 u.no_hp AS telepon
@@ -265,8 +265,8 @@ class PaymentModel
                 adm.nama AS nama_verifikator,
                 p.no_invoice,
                 p.status_pesanan::text AS status_pesanan,
-                p.alamat_pengiriman,
-                p.catatan_alamat,
+                u.alamat_pengiriman,
+                u.catatan_alamat,
                 t.tagihan_terverifikasi AS tagihan_pokok,
                 p.ongkir,
                 p.diskon,
