@@ -209,79 +209,72 @@ $normalizeSpecLines = static function ($value, $fallback = 'Detail pesanan'): ar
                 </table>
                 <div class="order-footer">
                     <div class="footer-note" id="orderCount" data-total="<?= count($orders) ?>">Menampilkan <?= count($orders) ?> pesanan yang siap dikirim atau telah dikirim.</div>
-                    <nav class="pager" id="orderPager" aria-label="Halaman daftar resi"></nav>
                 </div>
+                <nav class="orders-pagination" id="orderPager" aria-label="Navigasi halaman resi" hidden>
+                    <button type="button" data-page-previous disabled>‹ Sebelumnya</button>
+                    <div class="orders-pagination__pages" data-page-numbers></div>
+                    <button type="button" data-page-next>Berikutnya ›</button>
+                </nav>
             </section>
         </main>
     </div>
 
-<!-- Mengubah isi modal detail resi -->
-    <div class="resi-modal" id="resiModal" aria-hidden="true">
-        <div class="resi-modal-backdrop" data-close="resi-modal"></div>
-        <div class="resi-modal-panel" role="dialog" aria-modal="true" aria-labelledby="resiModalTitle">
-            <div class="resi-modal-header">
-                <div class="resi-modal-heading">
-                    <span class="resi-modal-icon" id="resiModalIcon" aria-hidden="true">
-                        <svg class="package-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
-                        <svg class="phone-icon" viewBox="0 0 24 24"><path d="M6 3h4l2 5-3 2c1.4 2.8 3.2 4.6 6 6l2-3 5 2v4c0 1.1-.9 2-2 2C10 21 3 14 3 5c0-1.1.9-2 2-2h1Z"></path></svg>
-                    </span>
-                    <div>
-                        <h2 id="resiModalTitle">Nomor Resi Pengiriman</h2>
-                        <p id="resiModalSubtitle">INV/000000</p>
-                    </div>
+    <dialog class="resi-dialog" id="resiModal" aria-labelledby="resiModalTitle">
+        <div class="resi-dialog-header">
+            <div>
+                <h2 id="resiModalTitle">Nomor Resi Pengiriman</h2>
+                <p id="resiModalSubtitle">INV/000000</p>
+            </div>
+            <button type="button" class="resi-close-btn" aria-label="Tutup detail resi" data-close="resi-modal">×</button>
+        </div>
+
+        <div class="resi-dialog-body">
+            <div class="resi-tracking-row">
+                <div>
+                    <div class="resi-box-label" id="resiLabelValue">NOMOR RESI</div>
+                    <div class="resi-box-number" id="resiNumberValue">-</div>
                 </div>
-                <button type="button" class="resi-close-btn" aria-label="Tutup detail resi" data-close="resi-modal">×</button>
+                <button type="button" class="resi-copy-btn" id="copyResiBtn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"></path></svg>
+                    <span>Salin</span>
+                </button>
             </div>
 
-            <div class="resi-modal-body">
-                <div class="resi-box">
-                    <div class="resi-box-main">
-                        <div class="resi-box-label" id="resiLabelValue">NOMOR RESI</div>
-                        <div class="resi-box-number" id="resiNumberValue">-</div>
-                    </div>
-                    <button type="button" class="resi-copy-btn" id="copyResiBtn">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"></path></svg>
-                        <span>Salin</span>
-                    </button>
+            <div class="resi-detail-grid">
+                <div class="resi-detail-item">
+                    <h3>Pengiriman</h3>
+                    <span class="courier-badge" id="resiCourierValue">Ekspedisi</span>
                 </div>
-
-<!-- Mengubah field info di dalam modal resi -->
-                <div class="resi-detail-grid">
-                    <div class="resi-detail-item">
-                        <h3>Pengiriman</h3>
-                        <span class="courier-badge" id="resiCourierValue">Ekspedisi</span>
-                    </div>
-                    <div class="resi-detail-item">
-                        <h3>Status</h3>
-                        <span class="tracking-status filled" id="resiTrackingStatus">Sudah diisi</span>
-                    </div>
-                    <div class="resi-detail-item">
-                        <h3>Produk</h3>
-                        <strong id="resiProductName">-</strong>
-                        <span id="resiProductMeta">-</span>
-                    </div>
-                    <div class="resi-detail-item">
-                        <h3>Tanggal Pesanan</h3>
-                        <span id="resiOrderDate">-</span>
-                    </div>
-                    <div class="resi-detail-item">
-                        <h3>Pelanggan</h3>
-                        <strong id="resiCustomerName">-</strong>
-                        <span id="resiCustomerPhone">-</span>
-                        <span id="resiCustomerAddress">-</span>
-                    </div>
-                    <div class="resi-detail-item">
-                        <h3>Catatan Pengiriman</h3>
-                        <span id="resiProductNote">Tidak ada catatan</span>
-                    </div>
+                <div class="resi-detail-item">
+                    <h3>Status</h3>
+                    <span class="tracking-status filled" id="resiTrackingStatus">Sudah diisi</span>
                 </div>
-
-                <div class="resi-modal-footer">
-                    <button type="button" class="resi-secondary-btn" data-close="resi-modal">Tutup</button>
+                <div class="resi-detail-item">
+                    <h3>Produk</h3>
+                    <strong id="resiProductName">-</strong>
+                    <span id="resiProductMeta">-</span>
+                </div>
+                <div class="resi-detail-item">
+                    <h3>Tanggal Pesanan</h3>
+                    <span id="resiOrderDate">-</span>
+                </div>
+                <div class="resi-detail-item">
+                    <h3>Pelanggan</h3>
+                    <strong id="resiCustomerName">-</strong>
+                    <span id="resiCustomerPhone">-</span>
+                    <span id="resiCustomerAddress">-</span>
+                </div>
+                <div class="resi-detail-item">
+                    <h3>Catatan Pengiriman</h3>
+                    <span id="resiProductNote">Tidak ada catatan</span>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div class="resi-dialog-footer">
+            <button type="button" class="resi-secondary-btn" data-close="resi-modal">Tutup</button>
+        </div>
+    </dialog>
 
     <script src="/assets/js/admin/sidebar.js"></script>
     <script src="/assets/js/admin/nomor_resi.js?v=<?= (int) filemtime(__DIR__ . '/../../../public/assets/js/admin/nomor_resi.js') ?>"></script>

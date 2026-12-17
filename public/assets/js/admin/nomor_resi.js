@@ -22,43 +22,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const filterEmptyState = document.querySelector('.filter-empty-state');
     const orderCount = document.getElementById('orderCount');
     const orderPager = document.getElementById('orderPager');
+    const pageNumbers = orderPager ? orderPager.querySelector('[data-page-numbers]') : null;
+    const previousButton = orderPager ? orderPager.querySelector('[data-page-previous]') : null;
+    const nextButton = orderPager ? orderPager.querySelector('[data-page-next]') : null;
     const pageSize = 10;
     let currentPage = 1;
     let activeTrackingFilter = 'all';
-
-    const renderPager = function (pageCount) {
-        if (!orderPager) {
-            return;
-        }
-
-        orderPager.replaceChildren();
-
-        const addPageButton = function (label, page, options) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'page-number' + (options.active ? ' active' : '');
-            button.textContent = label;
-            button.disabled = options.disabled;
-            if (options.active) {
-                button.setAttribute('aria-current', 'page');
-            }
-            button.addEventListener('click', function () {
-                currentPage = page;
-                filterOrders();
-            });
-            orderPager.appendChild(button);
-        };
-
-        addPageButton('‹ Sebelumnya', Math.max(1, currentPage - 1), { disabled: currentPage === 1 });
-
-        const firstPage = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
-        const lastPage = Math.min(pageCount, firstPage + 4);
-        for (let page = firstPage; page <= lastPage; page += 1) {
-            addPageButton(String(page), page, { active: page === currentPage, disabled: false });
-        }
-
-        addPageButton('Berikutnya ›', Math.min(pageCount, currentPage + 1), { disabled: currentPage === pageCount });
-    };
 
     const filterOrders = function () {
         const searchTerm = orderSearch ? orderSearch.value.trim().toLocaleLowerCase() : '';
@@ -93,7 +62,28 @@ document.addEventListener('DOMContentLoaded', function () {
                 + matchingRows.length + ' pesanan yang siap dikirim atau telah dikirim.';
         }
 
-        renderPager(pageCount);
+        if (orderPager && pageNumbers && previousButton && nextButton) {
+            orderPager.hidden = matchingRows.length <= pageSize;
+            previousButton.disabled = currentPage === 1;
+            nextButton.disabled = currentPage === pageCount;
+            pageNumbers.replaceChildren();
+
+            for (let page = 1; page <= pageCount; page += 1) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = String(page);
+                button.setAttribute('aria-label', 'Halaman ' + page);
+                if (page === currentPage) {
+                    button.classList.add('is-current');
+                    button.setAttribute('aria-current', 'page');
+                }
+                button.addEventListener('click', function () {
+                    currentPage = page;
+                    filterOrders();
+                });
+                pageNumbers.appendChild(button);
+            }
+        }
     };
 
     trackingFilters.forEach(function (button) {
@@ -116,20 +106,28 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    if (previousButton) {
+        previousButton.addEventListener('click', function () {
+            if (currentPage > 1) {
+                currentPage -= 1;
+                filterOrders();
+            }
+        });
+    }
+
+    if (nextButton) {
+        nextButton.addEventListener('click', function () {
+            currentPage += 1;
+            filterOrders();
+        });
+    }
+
     filterOrders();
 
-    const setModalState = function (isOpen) {
-        if (!resiModal) {
-            return;
-        }
-
-        resiModal.classList.toggle('show', isOpen);
-        resiModal.setAttribute('aria-hidden', String(!isOpen));
-        document.body.style.overflow = isOpen ? 'hidden' : '';
-    };
-
     const closeModal = function () {
-        setModalState(false);
+        if (resiModal && resiModal.open) {
+            resiModal.close();
+        }
     };
 
     const openModal = function (detail) {
@@ -142,7 +140,6 @@ document.addEventListener('DOMContentLoaded', function () {
         modalTitle.textContent = detail.courierKey === 'INSTANT_GOJEK'
             ? 'Nomor Telepon Kurir Gojek'
             : 'Nomor Resi Pengiriman';
-        document.getElementById('resiModalIcon').classList.toggle('phone', detail.courierKey === 'INSTANT_GOJEK');
         resiNumberValue.textContent = detail.resi;
         document.getElementById('resiLabelValue').textContent = detail.resiLabel || 'NOMOR RESI PENGIRIMAN';
         resiModalSubtitle.textContent = detail.invoice;
@@ -169,7 +166,9 @@ document.addEventListener('DOMContentLoaded', function () {
         resiProductMeta.textContent = productMeta;
         resiProductNote.textContent = detail.note || 'Tidak ada catatan pengiriman.';
 
-        setModalState(true);
+        if (resiModal) {
+            resiModal.showModal();
+        }
     };
 
     document.querySelectorAll('.resi-detail-trigger').forEach(function (btn) {
@@ -189,17 +188,13 @@ document.addEventListener('DOMContentLoaded', function () {
         button.addEventListener('click', closeModal);
     });
 
-    resiModal.addEventListener('click', function (event) {
-        if (event.target === resiModal || event.target.classList.contains('resi-modal-backdrop')) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && resiModal && resiModal.classList.contains('show')) {
-            closeModal();
-        }
-    });
+    if (resiModal) {
+        resiModal.addEventListener('click', function (event) {
+            if (event.target === resiModal) {
+                closeModal();
+            }
+        });
+    }
 
     if (copyResiBtn) {
         copyResiBtn.addEventListener('click', function () {

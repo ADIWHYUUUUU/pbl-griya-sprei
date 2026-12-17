@@ -281,121 +281,6 @@ body.resi-page {
     font-size: var(--fs-sm);
 }
 
-.resi-page .resi-modal {
-    padding: var(--space-4);
-    overflow-y: auto;
-}
-
-.resi-page .resi-modal.show {
-    align-items: center;
-}
-
-.resi-page .resi-modal-backdrop {
-    background: color-mix(in srgb, var(--color-primary-900) 48.0%, transparent);
-}
-
-.resi-page .resi-modal-panel {
-    width: min(790px, 100%);
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    overflow-y: auto;
-    border-color: var(--color-primary-100);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-}
-
-.resi-page .resi-modal-header {
-    padding: var(--space-4) var(--space-4);
-    border-bottom-color: var(--color-primary-100);
-    background: var(--color-bg);
-}
-
-.resi-page .resi-modal-header h2 {
-    color: var(--color-text);
-    font-size: var(--fs-h4);
-}
-
-.resi-page .resi-close-btn {
-    color: var(--color-primary-700);
-    font-size: var(--fs-h2);
-}
-
-.resi-page .resi-modal-body {
-    padding: var(--space-4) var(--space-4) var(--space-4);
-}
-
-.resi-page .resi-modal-subtitle {
-    color: var(--color-primary-600);
-    font-size: var(--fs-sm);
-}
-
-.resi-page .resi-box,
-.resi-page .resi-info-row,
-.resi-page .resi-card {
-    border-color: var(--color-primary-100);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-}
-
-.resi-page .resi-box {
-    background: var(--color-bg);
-}
-
-.resi-page .resi-box-label,
-.resi-page .resi-info-label,
-.resi-page .resi-card-title {
-    color: var(--color-primary-600);
-    font-size: var(--fs-xs);
-}
-
-.resi-page .resi-box-number,
-.resi-page .resi-info-value,
-.resi-page .resi-card-name,
-.resi-page .resi-product-name {
-    color: var(--color-primary-900);
-}
-
-.resi-page .resi-copy-btn,
-.resi-page .resi-product-note {
-    border: 1px solid var(--color-primary-100);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-    color: var(--color-primary-700);
-}
-
-.resi-page .resi-card-phone,
-.resi-page .resi-product-meta,
-.resi-page .resi-card-address,
-.resi-page .resi-info-subvalue {
-    color: var(--color-primary-700);
-}
-
-.resi-page .resi-modal-footer {
-    margin-top: var(--space-4);
-    border-top: 1px solid var(--color-primary-100);
-}
-
-.resi-page .resi-secondary-btn,
-.resi-page .resi-primary-btn {
-    min-height: 34px;
-    border-radius: var(--radius-sm);
-    font-size: var(--fs-sm);
-}
-
-.resi-page .resi-secondary-btn {
-    border-color: var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-primary-700);
-}
-
-.resi-page .resi-primary-btn,
-.resi-page .resi-primary-btn.fill {
-    border-color: var(--color-primary-900);
-    background: var(--color-primary-900);
-    color: var(--color-surface);
-}
-
 @media (max-width: 768px) {
     .resi-page .dashboard-main {
         padding: var(--space-4) var(--space-4) var(--space-6);
@@ -404,22 +289,6 @@ body.resi-page {
     .resi-page .orders-breadcrumb {
         margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-5);
         padding: 0 var(--space-4);
-    }
-
-    .resi-page .resi-modal {
-        padding: var(--space-2);
-    }
-
-    .resi-page .resi-modal-panel {
-        max-height: calc(100vh - 20px);
-        max-height: calc(100dvh - 20px);
-        margin-top: 0;
-    }
-
-    .resi-page .resi-modal-header,
-    .resi-page .resi-modal-body {
-        padding-right: var(--space-3);
-        padding-left: var(--space-3);
     }
 }
 
@@ -653,141 +522,97 @@ body.resi-page {
     font-size: var(--fs-xs);
 }
 
-.resi-page .pager {
+.resi-page .orders-pagination {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin: 0;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: var(--space-3) 0 var(--space-5);
 }
 
-.resi-page .pager .page-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0 var(--space-3);
-    border-color: var(--color-border);
-    border-radius: var(--radius-md);
+.resi-page .orders-pagination[hidden] {
+    display: none;
+}
+
+.resi-page .orders-pagination button {
+    display: inline-grid;
+    min-width: 32px;
+    min-height: 32px;
+    place-items: center;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-primary-700);
+    font: inherit;
     font-size: var(--fs-xs);
-    font-weight: 500;
-    line-height: var(--lh-tight);
-    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s, color 0.2s;
 }
 
-.resi-page .pager .page-number:hover:not(:disabled):not(.active) {
+.resi-page .orders-pagination button:hover:not(:disabled):not(.is-current) {
     border-color: var(--color-primary-400);
-    background: var(--color-primary-100);
+    background: var(--color-bg);
 }
 
-.resi-page .pager .page-number.active {
+.resi-page .orders-pagination button.is-current {
     border-color: var(--color-primary-900);
     background: var(--color-primary-900);
     color: var(--color-surface);
+    font-weight: 700;
 }
 
-.resi-page .pager .page-number:disabled {
-    border-color: var(--color-border);
+.resi-page .orders-pagination button:disabled {
     background: var(--color-bg);
     color: var(--color-primary-600);
-    opacity: 0.7;
-    cursor: default;
+    cursor: not-allowed;
+}
+
+.resi-page .orders-pagination__pages {
+    display: flex;
+    gap: var(--space-1);
 }
 
 .resi-page .filter-empty-state[hidden] {
     display: none;
 }
 
-.resi-page .resi-modal {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-4);
-    overflow: hidden;
-}
-
-.resi-page .resi-modal.show {
-    display: flex;
-}
-
-.resi-page .resi-modal-panel {
-    width: min(640px, 100%);
-    max-height: calc(100vh - 32px);
-    max-height: calc(100dvh - 32px);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--color-primary-100);
-    border-radius: var(--radius-xl);
-    background: var(--color-surface);
-}
-
-.resi-page .resi-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: 76px;
-    padding: var(--space-4) var(--space-5);
-    border-bottom: 1px solid var(--color-primary-100);
-    background: var(--color-bg);
-}
-
-.resi-page .resi-modal-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-}
-
-.resi-page .resi-modal-icon {
-    display: grid;
-    flex: 0 0 50px;
-    place-items: center;
-    width: 50px;
-    height: 50px;
+.resi-page .resi-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(560px, 100% - var(--space-6));
+    max-height: calc(100vh - 48px);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    background: var(--color-primary-900);
-    color: var(--color-surface);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md, 0 8px 32px rgba(0,0,0,0.12));
+    overflow-y: auto;
 }
 
-.resi-page .resi-modal-icon svg {
-    width: 25px;
-    height: 25px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
+.resi-page .resi-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.4);
 }
 
-.resi-page .resi-modal-icon .phone-icon {
-    display: none;
+.resi-page .resi-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-border);
 }
 
-.resi-page .resi-modal-icon.phone .package-icon {
-    display: none;
-}
-
-.resi-page .resi-modal-icon.phone .phone-icon {
-    display: block;
-}
-
-.resi-page .resi-modal-header h2 {
+.resi-page .resi-dialog-header h2 {
     margin: 0;
     color: var(--color-text);
-    font-size: var(--fs-h4);
+    font-size: var(--fs-md);
     font-weight: 700;
     line-height: var(--lh-tight);
 }
 
-.resi-page .resi-modal-subtitle,
 .resi-page #resiModalSubtitle {
     margin: var(--space-1) 0 0;
     color: var(--color-primary-600);
@@ -797,31 +622,42 @@ body.resi-page {
 
 .resi-page .resi-close-btn {
     flex: 0 0 auto;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-md);
-    font-size: var(--fs-h1);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-h2);
+    color: var(--color-primary-600);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    line-height: 1;
 }
 
-.resi-page .resi-modal-body {
-    display: flex;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
-    padding: var(--space-5) var(--space-5) 0;
-}
-
-.resi-page .resi-box {
-    min-height: 100px;
-    margin: 0;
-    padding: var(--space-4) var(--space-4);
-    border-color: var(--color-border);
-    border-radius: var(--radius-xl);
+.resi-page .resi-close-btn:hover {
     background: var(--color-bg);
 }
 
-.resi-page .resi-box-main {
-    gap: var(--space-2);
+.resi-page .resi-dialog-body {
+    padding: var(--space-4) var(--space-5);
+}
+
+.resi-page .resi-tracking-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    margin-bottom: var(--space-4);
+}
+
+.resi-page .resi-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--color-border);
 }
 
 .resi-page .resi-box-label {
@@ -919,20 +755,16 @@ body.resi-page {
     font-size: var(--fs-sm);
 }
 
-.resi-page .resi-modal-footer {
-    flex: 0 0 auto;
-    justify-content: flex-end;
-    margin: 0 calc(-1 * var(--space-5));
-    padding: var(--space-3) var(--space-5);
-    border-top: 1px solid var(--color-primary-100);
-}
-
 .resi-page .resi-secondary-btn {
-    min-width: 100px;
-    min-height: 44px;
-    border-radius: var(--radius-md);
+    min-width: 90px;
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
+    color: var(--color-primary-700);
     font-size: var(--fs-sm);
+    cursor: pointer;
 }
 
 @media (max-width: 768px) {
@@ -942,204 +774,6 @@ body.resi-page {
 
     .resi-page .order-footer {
         min-width: 790px;
-    }
-
-    .resi-page .resi-modal {
-        align-items: center;
-        padding: var(--space-2);
-    }
-
-    .resi-page .resi-modal-panel {
-        width: min(640px, 100%);
-        max-height: calc(100vh - 20px);
-        max-height: calc(100dvh - 20px);
-        border-radius: var(--radius-xl);
-    }
-
-    .resi-page .resi-modal-header {
-        min-height: 76px;
-        padding: var(--space-3) var(--space-4);
-    }
-
-    .resi-page .resi-modal-icon {
-        flex-basis: 46px;
-        width: 46px;
-        height: 46px;
-        border-radius: var(--radius-lg);
-    }
-
-    .resi-page .resi-modal-header h2 {
-        font-size: var(--fs-md);
-    }
-
-    .resi-page .resi-modal-subtitle,
-    .resi-page #resiModalSubtitle {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-modal-body {
-        padding: var(--space-4) var(--space-4) 0;
-    }
-
-    .resi-page .resi-box {
-        grid-template-columns: minmax(0, 1fr) auto;
-        min-height: 90px;
-        gap: var(--space-2);
-        padding: var(--space-3);
-    }
-
-    .resi-page .resi-box-label {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-box-number {
-        font-size: var(--fs-h1);
-    }
-
-    .resi-page .resi-copy-btn {
-        min-width: 78px;
-        min-height: 42px;
-        padding: 0 var(--space-2);
-        font-size: var(--fs-sm);
-    }
-
-    .resi-page .resi-detail-grid {
-        column-gap: var(--space-3);
-        row-gap: var(--space-3);
-        padding: var(--space-4) 0;
-    }
-
-    .resi-page .resi-detail-item h3 {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-detail-item,
-    .resi-page .resi-detail-item > span:not(.courier-badge):not(.tracking-status) {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-detail-item strong {
-        font-size: var(--fs-base);
-    }
-
-    .resi-page .resi-detail-item .courier-badge,
-    .resi-page .resi-detail-item .tracking-status {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-modal-footer {
-        margin: 0 calc(-1 * var(--space-4));
-        padding: var(--space-3) var(--space-4);
-    }
-
-    .resi-page .resi-secondary-btn {
-        min-width: 90px;
-        min-height: 42px;
-        flex: 0 0 auto;
-        font-size: var(--fs-sm);
-    }
-}
-
-@media (max-height: 760px) {
-    .resi-page .resi-modal-header {
-        min-height: 64px;
-        padding-top: var(--space-2);
-        padding-bottom: var(--space-2);
-    }
-
-    .resi-page .resi-modal-icon {
-        flex-basis: 44px;
-        width: 44px;
-        height: 44px;
-    }
-
-    .resi-page .resi-modal-body {
-        padding-top: var(--space-3);
-    }
-
-    .resi-page .resi-box {
-        min-height: 82px;
-        padding-top: var(--space-3);
-        padding-bottom: var(--space-3);
-    }
-
-    .resi-page .resi-detail-grid {
-        row-gap: var(--space-2);
-        padding-top: var(--space-3);
-        padding-bottom: var(--space-3);
-    }
-
-    .resi-page .resi-detail-item {
-        gap: var(--space-1);
-        line-height: var(--lh-tight);
-    }
-
-    .resi-page .resi-detail-item h3 {
-        margin-bottom: var(--space-1);
-    }
-
-    .resi-page .resi-modal-footer {
-        padding-top: var(--space-2);
-        padding-bottom: var(--space-2);
-    }
-
-    .resi-page .resi-secondary-btn {
-        min-height: 38px;
-    }
-}
-
-@media (max-height: 560px) {
-    .resi-page .resi-modal {
-        padding-top: var(--space-2);
-        padding-bottom: var(--space-2);
-    }
-
-    .resi-page .resi-modal-panel {
-        max-height: calc(100vh - 16px);
-        max-height: calc(100dvh - 16px);
-    }
-
-    .resi-page .resi-modal-header {
-        min-height: 54px;
-        padding-top: var(--space-1);
-        padding-bottom: var(--space-1);
-    }
-
-    .resi-page .resi-modal-icon {
-        flex-basis: 38px;
-        width: 38px;
-        height: 38px;
-    }
-
-    .resi-page .resi-modal-header h2 {
-        font-size: var(--fs-md);
-    }
-
-    .resi-page .resi-modal-body {
-        padding-top: var(--space-2);
-    }
-
-    .resi-page .resi-box {
-        min-height: 68px;
-        padding: var(--space-2) var(--space-3);
-    }
-
-    .resi-page .resi-detail-grid {
-        row-gap: var(--space-1);
-        padding: var(--space-2) 0;
-    }
-
-    .resi-page .resi-detail-item h3 {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-detail-item,
-    .resi-page .resi-detail-item > span:not(.courier-badge):not(.tracking-status) {
-        font-size: var(--fs-xs);
-    }
-
-    .resi-page .resi-detail-item strong {
-        font-size: var(--fs-xs);
     }
 }
 
@@ -1286,19 +920,7 @@ body.resi-page {
         flex-direction: column;
     }
 
-    .resi-page .pager {
-        width: 100%;
+    .resi-page .orders-pagination {
         justify-content: flex-start;
-    }
-}
-
-@media (max-height: 560px) {
-    .resi-page .resi-modal-footer {
-        padding-top: var(--space-1);
-        padding-bottom: var(--space-1);
-    }
-
-    .resi-page .resi-secondary-btn {
-        min-height: 32px;
     }
 }
