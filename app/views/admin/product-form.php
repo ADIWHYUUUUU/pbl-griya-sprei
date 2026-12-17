@@ -256,7 +256,11 @@ $height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
                                 <small><?= $isEdit ? 'Kosongkan jika foto tidak diganti. JPG atau PNG, maks. 2 MB.' : 'JPG atau PNG, maksimal 2 MB. Disarankan rasio persegi.' ?></small>
                             </div>
                             <input type="file" aria-label="Foto Produk" id="gambar_produk" name="gambar_produk" accept=".jpg,.jpeg,.png,image/jpeg,image/png" <?= $isEdit ? '' : 'required' ?>>
-                            <button type="button" class="product-photo-button" id="productPhotoButton"><?= $isEdit && $photoUrl ? 'Ganti Foto' : 'Pilih Foto' ?></button>
+                            <div class="product-photo-actions">
+                                <a class="product-photo-action product-photo-view" id="productPhotoView" href="<?= $photoUrl ? $escape($photoUrl) : '' ?>" target="_blank" rel="noopener"<?= $photoUrl ? '' : ' hidden' ?>>Lihat gambar</a>
+                                <button type="button" class="product-photo-action product-photo-remove" id="productPhotoRemove" hidden>Hapus file</button>
+                                <button type="button" class="product-photo-action product-photo-button" id="productPhotoButton"><?= $isEdit && $photoUrl ? 'Pilih file lain' : 'Pilih Foto' ?></button>
+                            </div>
                         </div>
                         <small class="product-photo-error" id="productPhotoError" role="status" aria-live="polite" hidden></small>
                     </div>
@@ -304,7 +308,7 @@ $height = $product['tinggi_standar'] ?? ($isEdit ? '' : '25');
 
                 <footer class="product-form-actions">
                     <a href="/?page=admin-products" class="product-form-cancel" id="productCancel">Batal</a>
-                    <button type="submit" class="product-form-save" id="productSaveButton">
+                    <button type="submit" class="product-form-save" id="productSaveButton"<?= $isEdit ? '' : ' disabled' ?>>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                         <span><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Produk' ?></span>
                     </button>

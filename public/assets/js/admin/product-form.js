@@ -2,16 +2,19 @@ document.addEventListener("DOMContentLoaded", function () {
   const form = document.getElementById("productForm");
   const photoInput = document.getElementById("gambar_produk");
   const photoButton = document.getElementById("productPhotoButton");
+  const photoRemove = document.getElementById("productPhotoRemove");
+  const photoView = document.getElementById("productPhotoView");
   const photoName = document.getElementById("productPhotoName");
   const photoPreview = document.getElementById("productPhotoPreview");
   const photoError = document.getElementById("productPhotoError");
   const variantError = document.getElementById("variantError");
 
-  if (!form || !photoInput || !photoButton || !photoName || !photoPreview || !photoError) return;
+  if (!form || !photoInput || !photoButton || !photoRemove || !photoView || !photoName || !photoPreview || !photoError) return;
 
   const maxPhotoSize = 2 * 1024 * 1024;
   const defaultPhotoName = photoName.textContent;
   const defaultPhotoPreview = photoPreview.innerHTML;
+  const defaultPhotoUrl = photoView.getAttribute("href");
   const catalogPhoto = document.getElementById("catalogPhoto");
   const defaultCatalogPhoto = catalogPhoto.innerHTML;
   const picker = photoInput.closest(".product-photo-picker");
@@ -145,6 +148,9 @@ document.addEventListener("DOMContentLoaded", function () {
     form.querySelectorAll("[data-check]").forEach((item) => {
       item.classList.toggle("is-complete", checks[item.dataset.check]);
     });
+    if (saveButton && form.dataset.edit !== "true") {
+      saveButton.disabled = ![...form.querySelectorAll("[data-check]")].every((item) => item.classList.contains("is-complete"));
+    }
     document.getElementById("productPhotoCheckLabel").textContent = photoReady
       ? "Foto produk"
       : "Foto produk belum dipilih";
@@ -217,12 +223,29 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  function updatePhotoActions(file, isValid) {
+    photoRemove.hidden = !file;
+    photoButton.textContent = file || hasExistingPhoto ? "Pilih file lain" : "Pilih Foto";
+
+    if (file && isValid && previewUrl) {
+      photoView.href = previewUrl;
+      photoView.hidden = false;
+    } else if (hasExistingPhoto && defaultPhotoUrl) {
+      photoView.href = defaultPhotoUrl;
+      photoView.hidden = false;
+    } else {
+      photoView.removeAttribute("href");
+      photoView.hidden = true;
+    }
+  }
+
   function resetPhotoPreview() {
     clearPreviewUrl();
     photoName.textContent = defaultPhotoName;
     photoName.classList.remove("product-photo-message");
     photoPreview.innerHTML = defaultPhotoPreview;
     catalogPhoto.innerHTML = defaultCatalogPhoto;
+    updatePhotoActions(null, false);
   }
 
   function showPhotoError(message) {
@@ -234,7 +257,9 @@ document.addEventListener("DOMContentLoaded", function () {
     photoError.textContent = message;
     photoError.hidden = false;
     photoInput.setCustomValidity(message);
+    updatePhotoActions(photoInput.files?.[0], false);
     updateChecklist();
+    updateChanges();
   }
 
   function validatePhoto(file) {
@@ -282,10 +307,16 @@ document.addEventListener("DOMContentLoaded", function () {
     image.alt = "Pratinjau foto produk";
     photoPreview.appendChild(image);
     catalogPhoto.replaceChildren(image.cloneNode());
+    updatePhotoActions(file, true);
     updateCatalog();
   }
 
   photoButton.addEventListener("click", () => photoInput.click());
+  photoRemove.addEventListener("click", () => {
+    photoInput.value = "";
+    updatePhoto();
+    photoButton.focus();
+  });
   photoInput.addEventListener("change", updatePhoto);
   form.addEventListener("input", (event) => {
     if (event.target.hasAttribute("data-size-field")) {
@@ -321,6 +352,12 @@ document.addEventListener("DOMContentLoaded", function () {
   form.addEventListener("submit", (event) => {
     if (submitting) {
       event.preventDefault();
+      return;
+    }
+
+    if (form.dataset.edit !== "true" && [...form.querySelectorAll("[data-check]")].some((item) => !item.classList.contains("is-complete"))) {
+      event.preventDefault();
+      updateCatalog();
       return;
     }
 

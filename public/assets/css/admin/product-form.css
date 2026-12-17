@@ -606,6 +606,50 @@
   background: var(--color-primary-100);
 }
 
+.product-photo-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.product-photo-action {
+  display: inline-flex;
+  min-width: 114px;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.product-photo-action:hover {
+  background: var(--color-bg);
+}
+
+.product-photo-actions .product-photo-button {
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.product-photo-remove {
+  color: var(--po-danger-fg);
+}
+
+.product-photo-actions [hidden] {
+  display: none !important;
+}
+
 .product-form-summary .product-form-section {
   padding: 15px;
 }
@@ -738,14 +782,14 @@
   color: var(--color-surface);
 }
 
-.product-form-save:hover {
+.product-form-save:hover:not(:disabled) {
   background: var(--color-primary-900);
   transform: translateY(-1px);
 }
 
 .product-form-save:disabled {
-  opacity: 0.7;
-  cursor: wait;
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .product-form-save svg {
@@ -769,6 +813,15 @@
 @media (max-width: 850px) {
   .product-form-card {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-photo-picker {
+    flex-wrap: wrap;
+  }
+
+  .product-photo-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
   }
 
   .product-form-summary {
@@ -814,6 +867,17 @@
 
   .product-photo-picker {
     flex-wrap: wrap;
+  }
+
+  .product-photo-actions {
+    justify-content: flex-start;
+  }
+
+  .product-photo-action {
+    min-width: 0;
+    flex: 1 1 105px;
+    padding-inline: 8px;
+    font-size: 13px;
   }
 
   .product-photo-copy {
