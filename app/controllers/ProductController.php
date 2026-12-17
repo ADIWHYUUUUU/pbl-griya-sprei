@@ -358,51 +358,7 @@ class ProductController
 
         $data = $this->readProductData();
 
-        // Validasi upload gambar
-        if (
-            !isset($_FILES['gambar_produk']) ||
-            $_FILES['gambar_produk']['error'] !== UPLOAD_ERR_OK
-        ) {
-            http_response_code(400);
-            exit('Gambar produk wajib diunggah.');
-        }
-
-        $file = $_FILES['gambar_produk'];
-
-        if ($file['size'] > 2 * 1024 * 1024) {
-            http_response_code(400);
-            exit('Ukuran gambar maksimal 2 MB.');
-        }
-
-        $allowedMime = [
-            'image/jpeg' => 'jpg',
-            'image/png'  => 'png',
-        ];
-
-        if (@getimagesize($file['tmp_name']) === false) {
-            http_response_code(400);
-            exit('File bukan gambar yang valid.');
-        }
-
-        try {
-            $upload = save_upload(
-                $file,
-                SupabaseStorageService::productBucket(),
-                2 * 1024 * 1024,
-                $allowedMime
-            );
-        } catch (InvalidArgumentException $error) {
-            http_response_code(400);
-            exit($error->getMessage());
-        } catch (Throwable $error) {
-            error_log('[CREATE PRODUCT IMAGE UPLOAD] ' . $error->getMessage());
-            http_response_code(502);
-            exit(
-                'Gambar gagal diunggah ke Supabase Storage. Detail: '
-                . htmlspecialchars($error->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-            );
-        }
-        $gambarName = $upload['path'];
+        $gambarName = $this->handleImageUpload($_FILES['gambar_produk'] ?? null, true);
 
         try {
             $this->model->createProduct($data, $gambarName);
@@ -464,56 +420,9 @@ class ProductController
         // Secara default, gunakan gambar lama
         $gambarName = $product['gambar_produk'];
 
-        $newUploadPath = null;
-
-        // Jika admin mengunggah gambar baru
-        if (isset($_FILES['gambar_produk'])) {
-
-            $file = $_FILES['gambar_produk'];
-
-            if ($file['error'] !== UPLOAD_ERR_NO_FILE) {
-
-                if ($file['error'] !== UPLOAD_ERR_OK) {
-                    http_response_code(400);
-                    exit('Gambar gagal diunggah.');
-                }
-                if ($file['size'] > 2 * 1024 * 1024) {
-                    http_response_code(400);
-                    exit('Ukuran gambar maksimal 2 MB.');
-                }
-
-                $allowedMime = [
-                    'image/jpeg' => 'jpg',
-                    'image/png'  => 'png',
-                ];
-
-                if (@getimagesize($file['tmp_name']) === false) {
-                    http_response_code(400);
-                    exit('File bukan gambar yang valid.');
-                }
-
-                try {
-                    $upload = save_upload(
-                        $file,
-                        SupabaseStorageService::productBucket(),
-                        2 * 1024 * 1024,
-                        $allowedMime
-                    );
-                } catch (InvalidArgumentException $error) {
-                    http_response_code(400);
-                    exit($error->getMessage());
-                } catch (Throwable $error) {
-                    error_log('[UPDATE PRODUCT IMAGE UPLOAD] ' . $error->getMessage());
-                    http_response_code(502);
-                    exit(
-                        'Gambar gagal diunggah ke Supabase Storage. Detail: '
-                        . htmlspecialchars($error->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                    );
-                }
-
-                $gambarName = $upload['path'];
-                $newUploadPath = $upload['path'];
-            }
+        $newUploadPath = $this->handleImageUpload($_FILES['gambar_produk'] ?? null, false);
+        if ($newUploadPath !== null) {
+            $gambarName = $newUploadPath;
         }
 
         // =====================================
@@ -606,5 +515,62 @@ class ProductController
 
         header('Location: /?page=admin-products&success=deleted', true, 303);
         exit;
+    }
+
+    /**
+     * Upload gambar produk ke Supabase.
+     * $required = true  → wajib ada (store); exit langsung jika tidak ada / error.
+     * $required = false → opsional (update); return null jika tidak ada file.
+     * Return: path string jika berhasil, null jika tidak ada file (opsional).
+     */
+    private function handleImageUpload(?array $file, bool $required): ?string
+    {
+        $noFile = $file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE;
+
+        if ($noFile) {
+            if ($required) {
+                http_response_code(400);
+                exit('Gambar produk wajib diunggah.');
+            }
+            return null;
+        }
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            http_response_code(400);
+            exit('Gambar gagal diunggah.');
+        }
+
+        if ($file['size'] > 2 * 1024 * 1024) {
+            http_response_code(400);
+            exit('Ukuran gambar maksimal 2 MB.');
+        }
+
+        if (@getimagesize($file['tmp_name']) === false) {
+            http_response_code(400);
+            exit('File bukan gambar yang valid.');
+        }
+
+        $allowedMime = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
+
+        try {
+            $upload = save_upload(
+                $file,
+                SupabaseStorageService::productBucket(),
+                2 * 1024 * 1024,
+                $allowedMime
+            );
+        } catch (InvalidArgumentException $error) {
+            http_response_code(400);
+            exit($error->getMessage());
+        } catch (Throwable $error) {
+            error_log('[PRODUCT IMAGE UPLOAD] ' . $error->getMessage());
+            http_response_code(502);
+            exit(
+                'Gambar gagal diunggah ke Supabase Storage. Detail: '
+                . htmlspecialchars($error->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            );
+        }
+
+        return $upload['path'];
     }
 }

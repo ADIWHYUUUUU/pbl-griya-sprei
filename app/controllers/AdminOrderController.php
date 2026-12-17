@@ -14,11 +14,6 @@ class AdminOrderController
         return (new OrderModel($GLOBALS['pdo']))->getAdminOrderDetail($orderId);
     }
 
-    public function verifySave(): void
-    {
-        $this->verify();
-    }
-
     public function changeStatus(): void
     {
         require_admin_post();

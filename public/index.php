@@ -148,7 +148,7 @@ if ($action !== '') {
 			if ($action === 'admin-order-status-save') {
 				$controller->changeStatus();
 			} else {
-				$controller->verifySave();
+				$controller->verify();
 			}
 		} elseif ($isShippingAddressAction) {
 			require_once __DIR__ . '/../app/controllers/OrderController.php';

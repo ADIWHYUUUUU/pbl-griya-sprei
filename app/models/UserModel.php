@@ -73,62 +73,29 @@ class UserModel
     // =========================
     public function createUser($data)
     {
-        /*
-         * Akun yang dibuat melalui register
-         * SELALU memiliki role = user.
-         *
-         * Admin dibuat melalui alur terpisah.
-         */
-
-        $sql = "
-            INSERT INTO \"user\"
-            (
-                nama,
-                email,
-                password,
-                no_hp,
-                role,
-                created_at
-            )
-            VALUES
-            (
-                :nama,
-                :email,
-                :password,
-                :no_hp,
-                'CUSTOMER',
-                CURRENT_TIMESTAMP
-            )
-            RETURNING id_user
-        ";
-
-        $stmt = $this->pdo->prepare($sql);
-
-        $stmt->execute([
-            ':nama'     => $data['nama'],
-            ':email'    => $data['email'],
-            ':password' => $data['password'],
-            ':no_hp'    => $data['no_hp']
-        ]);
-
-        return $stmt->fetchColumn();
+        return $this->insertUser('CUSTOMER', $data);
     }
-
 
     public function createAdmin($data)
     {
+        return $this->insertUser('ADMIN', $data);
+    }
+
+    private function insertUser(string $role, array $data)
+    {
         $sql = '
             INSERT INTO "user" (nama, email, password, no_hp, role, created_at)
-            VALUES (:nama, :email, :password, :no_hp, \'ADMIN\', CURRENT_TIMESTAMP)
+            VALUES (:nama, :email, :password, :no_hp, :role, CURRENT_TIMESTAMP)
             RETURNING id_user
         ';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
-            ':nama' => $data['nama'],
-            ':email' => $data['email'],
+            ':nama'     => $data['nama'],
+            ':email'    => $data['email'],
             ':password' => $data['password'],
-            ':no_hp' => $data['no_hp']
+            ':no_hp'    => $data['no_hp'],
+            ':role'     => $role,
         ]);
 
         return $stmt->fetchColumn();
