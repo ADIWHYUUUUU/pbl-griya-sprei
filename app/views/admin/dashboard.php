@@ -163,7 +163,7 @@ $grafikHarian = static function (string $id) use (
     $esc
 ): string {
     $kiri = 100;
-    $kanan = 980;
+    $kanan = 965;
     $lebar = 1000;
     $tinggi = 360;
     $atas = 48;
@@ -221,11 +221,33 @@ $grafikHarian = static function (string $id) use (
     }
 
     $svg .= '<path class="daily-chart-line" d="' . $path . '"></path>';
+    // Label nominal hanya untuk maksimal 5 nilai tertinggi yang jaraknya cukup jauh.
+    $urutan = array_filter($titik, static function (array $t): bool {
+        return $t['total'] > 0;
+    });
+    uasort($urutan, static function (array $a, array $b): int {
+        return $b['total'] <=> $a['total'];
+    });
+    $berlabel = [];
+    foreach ($urutan as $index => $t) {
+        foreach ($berlabel as $xLain) {
+            if (abs($t['x'] - $xLain) < 100) {
+                continue 2;
+            }
+        }
+        $berlabel[$index] = (float) $t['x'];
+        if (count($berlabel) === 5) {
+            break;
+        }
+    }
+
     foreach ($titik as $index => $titikHarian) {
         $labelTitik = $titikHarian['tanggal'] . ': ' . $formatRupiah($titikHarian['total']);
-        if ($titikHarian['total'] > 0) {
+        if (isset($berlabel[$index])) {
+            // Label di tepi grafik dibuat rata kiri/kanan agar tidak terpotong.
+            $rata = $titikHarian['x'] > 930 ? 'end' : ($titikHarian['x'] < 140 ? 'start' : 'middle');
             $svg .= '<text class="daily-chart-value-label" x="' . $titikHarian['x'] .
-                '" y="' . ($titikHarian['y'] - 12) . '" text-anchor="middle">' .
+                '" y="' . ($titikHarian['y'] - 12) . '" text-anchor="' . $rata . '">' .
                 $esc($formatRupiah($titikHarian['total'])) . '</text>';
         }
         if ($index % $jarakLabelX === 0 || $index === count($titik) - 1) {
@@ -233,9 +255,12 @@ $grafikHarian = static function (string $id) use (
                 '" y="' . ($bawah + 24) . '" text-anchor="middle">' .
                 $esc($titikHarian['tanggal']) . '</text>';
         }
+        // Lingkaran kedua (transparan) memperluas area kursor agar titik mudah disentuh.
         $svg .= '<circle class="daily-chart-point" cx="' . $titikHarian['x'] .
-            '" cy="' . $titikHarian['y'] . '" r="4" tabindex="0" aria-label="' .
-            $esc($labelTitik) . '"><title>' . $esc($labelTitik) . '</title></circle>';
+            '" cy="' . $titikHarian['y'] . '" r="4"></circle>' .
+            '<circle class="daily-chart-hit" cx="' . $titikHarian['x'] .
+            '" cy="' . $titikHarian['y'] . '" r="14" tabindex="0" aria-label="' .
+            $esc($labelTitik) . '" data-tooltip="' . $esc($labelTitik) . '"></circle>';
     }
 
     return $svg . '</svg></div>';

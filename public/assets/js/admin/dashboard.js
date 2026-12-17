@@ -269,3 +269,57 @@
         renderReportTable();
     }
 })();
+
+// Tooltip nominal pada titik grafik pendapatan.
+(function () {
+    'use strict';
+
+    var tooltip = document.createElement('div');
+    tooltip.className = 'chart-tooltip';
+    tooltip.hidden = true;
+    document.body.appendChild(tooltip);
+
+    var titikAktif = null;
+
+    function sembunyikan() {
+        if (titikAktif) {
+            titikAktif.previousElementSibling.classList.remove('is-active');
+            titikAktif = null;
+        }
+        tooltip.hidden = true;
+    }
+
+    function tampilkan(event) {
+        var target = event.target;
+        if (!(target instanceof Element) || !target.matches('.daily-chart-hit')) {
+            return;
+        }
+
+        sembunyikan();
+        titikAktif = target;
+        titikAktif.previousElementSibling.classList.add('is-active');
+        tooltip.textContent = target.getAttribute('data-tooltip');
+        tooltip.hidden = false;
+
+        // Posisikan di atas titik, tanpa keluar dari tepi layar.
+        var kotak = target.getBoundingClientRect();
+        var setengah = tooltip.offsetWidth / 2;
+        var x = kotak.left + kotak.width / 2;
+        x = Math.max(setengah + 8, Math.min(x, window.innerWidth - setengah - 8));
+        var y = kotak.top - tooltip.offsetHeight;
+        tooltip.style.left = (x - setengah) + 'px';
+        tooltip.style.top = (y < 8 ? kotak.bottom : y) + 'px';
+    }
+
+    function keluar(event) {
+        if (event.target === titikAktif) {
+            sembunyikan();
+        }
+    }
+
+    document.addEventListener('mouseover', tampilkan);
+    document.addEventListener('mouseout', keluar);
+    document.addEventListener('focusin', tampilkan);
+    document.addEventListener('focusout', keluar);
+    window.addEventListener('scroll', sembunyikan, true);
+})();

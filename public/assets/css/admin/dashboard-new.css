@@ -2585,3 +2585,33 @@ body.admin-dashboard-home .chart-section .daily-chart-point {
         min-height: 32px;
     }
 }
+
+/* Tooltip grafik pendapatan */
+.daily-chart-hit {
+    fill: transparent;
+    outline: none;
+    cursor: pointer;
+}
+
+.daily-chart-point.is-active {
+    fill: var(--color-primary-900);
+    r: 6;
+}
+
+.chart-tooltip {
+    position: fixed;
+    z-index: 2000;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-900);
+    color: var(--color-surface);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.chart-tooltip[hidden] {
+    display: none;
+}
+
