@@ -180,7 +180,7 @@ function e($value)
                                     <form
                                         action="/?action=admin-product-delete"
                                         method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus produk ini?');"
+                                        data-confirm="Yakin ingin menghapus produk ini?"
                                     >
                                         <input type="hidden" name="id_produk" value="<?= (int) $product['id_produk'] ?>">
                                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
@@ -218,5 +218,6 @@ function e($value)
 </div>
 <script src="/assets/js/admin/sidebar.js"></script>
 <script src="/assets/js/admin/product-toast.js"></script>
+<script src="/assets/js/admin/crud.js"></script>
 </body>
 </html>

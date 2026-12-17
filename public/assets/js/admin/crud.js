@@ -13,11 +13,13 @@
     // Membuat dialog konfirmasi
     const dialog = document.createElement('dialog');
     dialog.className = 'confirm';
+    dialog.setAttribute('aria-labelledby', 'confirmTitle');
+    dialog.setAttribute('aria-describedby', 'confirmMessage');
 
     dialog.innerHTML = `
         <form method="dialog">
-            <h3>Hapus produk?</h3>
-            <p></p>
+            <h3 id="confirmTitle">Hapus produk?</h3>
+            <p id="confirmMessage"></p>
 
             <div class="row">
                 <button value="no" class="btn btn-light">

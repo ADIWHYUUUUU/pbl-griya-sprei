@@ -457,6 +457,77 @@ body.admin-products {
   transform: translateX(12px);
 }
 
+.admin-products .confirm {
+  width: min(440px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: 0 18px 56px rgba(20, 33, 23, 0.24);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.admin-products .confirm::backdrop {
+  background: rgba(18, 27, 20, 0.52);
+}
+
+.admin-products .confirm form {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 24px;
+}
+
+.admin-products .confirm h3 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+}
+
+.admin-products .confirm p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+}
+
+.admin-products .confirm .row {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.admin-products .confirm .btn {
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-products .confirm .btn-light {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.admin-products .confirm .btn-danger-solid {
+  border-color: var(--status-danger-fg);
+  background: var(--status-danger-fg);
+  color: var(--color-surface);
+}
+
+.admin-products .confirm .btn:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+}
+
 @keyframes product-toast-in {
   from {
     opacity: 0;
