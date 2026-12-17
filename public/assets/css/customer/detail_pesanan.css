@@ -200,10 +200,6 @@
 }
 
 .detail-pesanan-timeline {
-  /* Langkah yang sudah lewat memakai sorotan merah muda sesuai desain.
-     Ganti dua variabel ini (mis. ke --po-success-bg / --po-success-fg) untuk mengubahnya. */
-  --timeline-done-bg: var(--po-danger-bg);
-  --timeline-done-fg: var(--po-danger-fg);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -212,29 +208,36 @@
 .detail-pesanan-timeline li {
   position: relative;
   padding: var(--space-1) 0 var(--space-4) var(--space-6);
-  background: var(--timeline-done-bg);
 }
 
 .detail-pesanan-timeline li::before {
   content: "";
   position: absolute;
+  z-index: 1;
   top: var(--space-1);
   left: 0;
+  display: grid;
   width: 16px;
   height: 16px;
-  border: 2px solid var(--po-primary);
+  place-items: center;
+  border: 2px solid var(--po-border-strong);
   border-radius: 50%;
-  background: var(--po-primary);
+  background: var(--color-surface);
+  color: var(--po-border-strong);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .detail-pesanan-timeline li::after {
   content: "";
   position: absolute;
+  z-index: 0;
   top: 20px;
-  bottom: 0;
-  left: 7px;
+  bottom: calc(0px - var(--space-1));
+  left: 9px;
   width: 2px;
-  background: var(--po-primary);
+  background: var(--po-border-strong);
 }
 
 .detail-pesanan-timeline li:last-child {
@@ -245,13 +248,52 @@
   display: none;
 }
 
+.detail-pesanan-timeline .detail-timeline-done::before {
+  content: "\2713";
+  border-color: var(--po-primary-soft);
+  background: var(--po-primary-soft);
+  color: var(--color-surface);
+}
+
+.detail-pesanan-timeline .detail-timeline-done::after {
+  background: var(--po-primary-soft);
+}
+
+.detail-pesanan-timeline .detail-timeline-done strong {
+  color: var(--po-text);
+}
+
 .detail-pesanan-timeline .detail-timeline-current {
-  background: var(--po-neutral-bg);
+  background: transparent;
+}
+
+.detail-pesanan-timeline .detail-timeline-copy {
+  margin-left: calc(0px - var(--space-2));
+  padding: var(--space-2);
+  border: 1px solid var(--po-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--po-warning-bg);
 }
 
 .detail-pesanan-timeline .detail-timeline-current::before {
-  background: var(--color-surface);
-  box-shadow: 0 0 0 4px var(--po-ring);
+  display: none;
+}
+
+.detail-pesanan-timeline .detail-timeline-clock {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-1);
+  left: 0;
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: var(--po-warning-fg);
+}
+
+.detail-pesanan-timeline .detail-timeline-clock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .detail-pesanan-timeline .detail-timeline-current::after {
@@ -264,11 +306,34 @@
 }
 
 .detail-pesanan-timeline strong {
-  color: var(--timeline-done-fg);
+  color: var(--po-text);
 }
 
 .detail-pesanan-timeline .detail-timeline-current strong {
-  color: var(--po-text-3);
+  color: var(--po-warning-fg);
+}
+
+.detail-pesanan-timeline .detail-timeline-current .detail-muted,
+.detail-pesanan-timeline .detail-timeline-pending strong {
+  color: var(--po-text-muted);
+}
+
+.detail-pesanan-timeline .detail-timeline-cancelled::before {
+  content: "\00D7";
+  display: grid;
+  border-color: var(--po-danger-fg);
+  background: var(--po-danger-bg);
+  background-image: none;
+  color: var(--po-danger-fg);
+}
+
+.detail-pesanan-timeline .detail-timeline-cancelled .detail-timeline-copy {
+  border-color: var(--po-danger-border);
+  background: var(--po-danger-bg);
+}
+
+.detail-pesanan-timeline .detail-timeline-cancelled strong {
+  color: var(--po-danger-fg);
 }
 
 @media (max-width: 1024px) {

@@ -131,6 +131,7 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
     'image/png' => 'PNG',
     default => 'FILE',
 };
+$timelineClockIcon = '<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/><path d="M10 5.5V10l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -301,21 +302,65 @@ $proofType = match ($payment['bukti_mime'] ?? '') {
             <section class="detail-pesanan-card">
                 <h2>Riwayat Pesanan</h2>
                 <ol class="detail-pesanan-timeline">
-                    <li><strong>Pesanan dibuat</strong><span class="detail-muted"><?= $escape(tanggal($order['tanggal_pesan'])) ?> WIB</span></li>
+                    <li class="detail-timeline-done"><strong>Pesanan dibuat</strong><span class="detail-muted"><?= $escape(tanggal($order['tanggal_pesan'])) ?> WIB</span></li>
                     <?php if ($verified): ?>
-                        <li><strong>Diverifikasi Admin</strong><span class="detail-muted"><?= $escape(tanggal($order['tanggal_verifikasi_admin'])) ?> WIB · tagihan ditetapkan</span></li>
+                        <li class="detail-timeline-done"><strong>Diverifikasi Admin</strong><span class="detail-muted"><?= $escape(tanggal($order['tanggal_verifikasi_admin'])) ?> WIB · tagihan ditetapkan</span></li>
+                    <?php elseif ($status !== 'DIBATALKAN'): ?>
+                        <li class="detail-timeline-current">
+                            <span class="detail-timeline-clock" aria-hidden="true"><?= $timelineClockIcon ?></span>
+                            <div class="detail-timeline-copy"><strong>Menunggu Verifikasi Admin</strong></div>
+                        </li>
                     <?php endif; ?>
                     <?php if ($paymentStatus === 'TERVERIFIKASI'): ?>
-                        <li><strong>Pembayaran terverifikasi</strong><?php if ($payment['tanggal_verifikasi']): ?><span class="detail-muted"><?= $escape(tanggal($payment['tanggal_verifikasi'])) ?> WIB</span><?php endif; ?></li>
+                        <li class="detail-timeline-done"><strong>Pembayaran terverifikasi</strong><?php if ($payment['tanggal_verifikasi']): ?><span class="detail-muted"><?= $escape(tanggal($payment['tanggal_verifikasi'])) ?> WIB</span><?php endif; ?></li>
                     <?php endif; ?>
-                    <?php if (in_array($status, ['DIKIRIM', 'SELESAI'], true)): ?>
-                        <li class="<?= $status === 'DIKIRIM' ? 'detail-timeline-current' : '' ?>"><strong>Dikirim</strong><?php if ($shippingReference !== ''): ?><span class="detail-muted"><?= $instant ? 'Kurir: ' : 'Resi ' ?><?= $escape($shippingReference) ?></span><?php endif; ?></li>
-                    <?php endif; ?>
-                    <?php if ($status !== 'DIKIRIM'): ?>
+                    <?php if ($paymentStatus === 'MENUNGGU_VERIFIKASI'): ?>
                         <li class="detail-timeline-current">
-                            <strong><?= $escape($status === 'MENUNGGU_PEMBAYARAN' && $paymentActive ? $paymentText : $statusText) ?></strong>
-                            <?php if ($awaitingPayment): ?><span class="detail-muted"><?= $rejected ? 'Batas unggah ulang' : 'Batas bayar' ?> <?= $escape(tanggal($order['batas_pembayaran'])) ?> WIB</span><?php endif; ?>
+                            <span class="detail-timeline-clock" aria-hidden="true"><?= $timelineClockIcon ?></span>
+                            <div class="detail-timeline-copy">
+                                <strong>Menunggu Verifikasi Pembayaran</strong>
+                                <span class="detail-muted">Bukti bayar sedang dicek admin</span>
+                            </div>
                         </li>
+                        <li class="detail-timeline-pending"><strong>Pesanan diproses</strong></li>
+                    <?php elseif ($status === 'DIKIRIM'): ?>
+                        <li class="detail-timeline-current">
+                            <span class="detail-timeline-clock" aria-hidden="true"><?= $timelineClockIcon ?></span>
+                            <div class="detail-timeline-copy">
+                                <strong>Dikirim</strong>
+                                <?php if ($shippingReference !== ''): ?><span class="detail-muted"><?= $instant ? 'Kurir: ' : 'Resi ' ?><?= $escape($shippingReference) ?></span><?php endif; ?>
+                            </div>
+                        </li>
+                        <li class="detail-timeline-pending"><strong>Pesanan diterima</strong></li>
+                    <?php elseif ($status === 'SELESAI'): ?>
+                        <li class="detail-timeline-done">
+                            <strong>Dikirim</strong>
+                            <?php if ($shippingReference !== ''): ?><span class="detail-muted"><?= $instant ? 'Kurir: ' : 'Resi ' ?><?= $escape($shippingReference) ?></span><?php endif; ?>
+                        </li>
+                        <li class="detail-timeline-done"><strong>Pesanan selesai</strong></li>
+                    <?php elseif ($status === 'DIBATALKAN'): ?>
+                        <li class="detail-timeline-current detail-timeline-cancelled">
+                            <div class="detail-timeline-copy"><strong>Dibatalkan</strong></div>
+                        </li>
+                    <?php elseif ($status === 'DIPROSES'): ?>
+                        <li class="detail-timeline-current">
+                            <span class="detail-timeline-clock" aria-hidden="true"><?= $timelineClockIcon ?></span>
+                            <div class="detail-timeline-copy"><strong>Pesanan diproses</strong></div>
+                        </li>
+                        <li class="detail-timeline-pending"><strong>Dikirim</strong></li>
+                    <?php elseif ($status === 'MENUNGGU_VERIFIKASI'): ?>
+                        <li class="detail-timeline-pending"><strong>Menunggu Pembayaran</strong></li>
+                    <?php else: ?>
+                        <li class="detail-timeline-current">
+                            <span class="detail-timeline-clock" aria-hidden="true"><?= $timelineClockIcon ?></span>
+                            <div class="detail-timeline-copy">
+                                <strong><?= $escape($status === 'MENUNGGU_PEMBAYARAN' && $paymentActive ? $paymentText : $statusText) ?></strong>
+                                <?php if ($awaitingPayment): ?><span class="detail-muted"><?= $rejected ? 'Batas unggah ulang' : 'Batas bayar' ?> <?= $escape(tanggal($order['batas_pembayaran'])) ?> WIB</span><?php endif; ?>
+                            </div>
+                        </li>
+                        <?php if ($status === 'MENUNGGU_PEMBAYARAN'): ?>
+                            <li class="detail-timeline-pending"><strong>Pesanan diproses</strong></li>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </ol>
             </section>
