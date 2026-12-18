@@ -12,6 +12,34 @@ $page = $_GET['page'] ?? 'customer-home';
 $page = is_string($page) ? $page : '';
 $isAdminRoute = str_starts_with($action !== '' ? $action : $page, 'admin-');
 
+$sessionDriver = getenv('SESSION_DRIVER');
+$sessionDriver = is_string($sessionDriver) && trim($sessionDriver) !== ''
+	? strtolower(trim($sessionDriver))
+	: (getenv('VERCEL') === '1' ? 'database' : 'files');
+if (!in_array($sessionDriver, ['files', 'database'], true)) {
+	throw new RuntimeException('SESSION_DRIVER harus bernilai files atau database.');
+}
+if ($sessionDriver === 'database') {
+	require_once __DIR__ . '/../app/config/database.php';
+	require_once __DIR__ . '/../app/services/DatabaseSessionHandler.php';
+	session_set_save_handler(new DatabaseSessionHandler($pdo), true);
+	ini_set('session.gc_maxlifetime', '604800');
+}
+
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+$https = strtolower((string) ($_SERVER['HTTPS'] ?? ''));
+$forwardedProto = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+$secureSessionCookie = ($https !== '' && $https !== 'off' && $https !== '0')
+	|| $forwardedProto === 'https'
+	|| getenv('VERCEL') === '1';
+session_set_cookie_params([
+	'lifetime' => 0,
+	'path' => '/',
+	'secure' => $secureSessionCookie,
+	'httponly' => true,
+	'samesite' => 'Lax',
+]);
 if (session_status() === PHP_SESSION_NONE) {
 	session_name($isAdminRoute ? 'GRIYASPREIADMIN' : 'GRIYASPREICUSTOMER');
 	session_start();

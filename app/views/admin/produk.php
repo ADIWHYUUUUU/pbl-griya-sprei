@@ -73,7 +73,7 @@ function e($value)
                     </svg>
                 </span>
                 <span class="product-toast__message"><?= e($successMessage) ?></span>
-                <button class="product-toast__close" type="button" aria-label="Tutup notifikasi">&times;</button>
+                <button class="product-toaast__close" type="button" aria-label="Tutup notifikasi">&times;</button>
             </div>
         <?php endif; ?>
         <nav class="product-breadcrumb" aria-label="Breadcrumb">
