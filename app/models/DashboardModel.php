@@ -1,15 +1,33 @@
 <?php
 require_once __DIR__ . '/../helpers/order_item_name.php';
 
+/**
+ * DashboardModel — semua query data untuk halaman Dashboard admin.
+ *
+ * Dipakai oleh:
+ *   - app/views/admin/dashboard.php       → statistik, grafik, laporan
+ *   - app/views/admin/nomor_resi.php      → daftar pesanan yang perlu resi
+ *   - app/views/admin/cek_pesanan.php     → daftar semua pesanan
+ */
 class DashboardModel
 {
     private PDO $pdo;
 
+    // Menerima koneksi database ($pdo) dari luar — satu koneksi dipakai bersama seluruh aplikasi
     public function __construct(PDO $pdo)
     {
         $this->pdo = $pdo;
     }
 
+    /**
+     * Ambil angka untuk tiga kartu statistik di atas halaman dashboard.
+     * Dipanggil di: dashboard.php baris 81 → $stats
+     *
+     * Hasil:
+     *   - pesanan_baru       → jumlah pesanan berstatus MENUNGGU_PEMBAYARAN (sudah diverifikasi admin, tinggal bayar)
+     *   - menunggu_verifikasi → jumlah bukti transfer yang belum dikonfirmasi admin
+     *   - perlu_resi         → jumlah pesanan DIPROSES/DIKIRIM yang belum punya resi atau nomor telepon kurir
+     */
     public function getStats(): array
     {
         $stmt = $this->pdo->query(
@@ -21,6 +39,8 @@ class DashboardModel
                     WHERE status_pembayaran::text = 'MENUNGGU_VERIFIKASI'
                 ) AS menunggu_verifikasi,
                 (
+                    -- Hitung pesanan yang sudah diproses/dikirim tapi belum ada info pengiriman.
+                    -- Gojek = cek nomor_telepon_kurir, ekspedisi = cek nomor_resi
                     SELECT COUNT(*)
                     FROM pesanan
                     WHERE status_pesanan::text IN ('DIPROSES', 'DIKIRIM')
@@ -40,11 +60,23 @@ class DashboardModel
         return $stmt->fetch();
     }
 
+    /**
+     * Ambil semua pesanan terbaru (default 10, maks 100) lengkap dengan detail untuk modal popup.
+     * Dipanggil di: cek_pesanan.php → tabel daftar semua pesanan admin
+     *
+     * Parameter $includeModalDetails = true supaya data gambar, bukti bayar, dll ikut diambil.
+     */
     public function getRecentOrders(int $limit = 10): array
     {
         return $this->fetchOrders('', [], $limit, true);
     }
 
+    /**
+     * Hitung jumlah pesanan per status — untuk badge angka di tab filter halaman cek_pesanan.
+     * Dipanggil di: cek_pesanan.php → tab Semua / Menunggu Verifikasi / Diproses / dll
+     *
+     * Pakai GROUP BY di SQL supaya cukup 1 query, bukan 6 query terpisah.
+     */
     public function getOrderStatusCounts(): array
     {
         $counts = [
@@ -70,6 +102,14 @@ class DashboardModel
         return $counts;
     }
 
+    /**
+     * Ambil pesanan yang tampil di halaman Daftar Nomor Resi.
+     * Dipanggil di: nomor_resi.php baris 7
+     *
+     * Kriteria pesanan yang masuk:
+     *   - Status DIPROSES atau DIKIRIM (sedang berjalan, butuh resi)
+     *   - Status SELESAI tapi sudah punya nomor resi/telepon (riwayat pengiriman)
+     */
     public function getOrdersForShipping(int $limit = 100): array
     {
         return $this->fetchOrders(
@@ -81,6 +121,13 @@ class DashboardModel
         );
     }
 
+    /**
+     * Ambil pembayaran yang menunggu verifikasi — ditampilkan di kotak shortcut dashboard.
+     * Dipanggil di: dashboard.php baris 82 → $pembayaranVerifikasi
+     *
+     * Hanya ambil 2 yang terbaru (pakai array_slice di dashboard.php),
+     * dengan link langsung ke halaman verifikasi masing-masing.
+     */
     public function getWaitingVerificationPayments(int $limit = 5): array
     {
         $statement = $this->pdo->prepare(
@@ -90,6 +137,7 @@ class DashboardModel
                 pembayaran.metode_pembayaran::text AS metode_pembayaran,
                 pembayaran.nominal_transfer,
                 pembayaran.tanggal_upload,
+                -- Kalau no_invoice belum ada, pakai fallback 'ORD-{id}' supaya tidak kosong
                 COALESCE(pesanan.no_invoice, 'ORD-' || pesanan.id_pesanan::text) AS kode,
                 pengguna.nama AS nama_pelanggan
              FROM pembayaran
@@ -99,12 +147,20 @@ class DashboardModel
              ORDER BY pembayaran.tanggal_upload DESC, pembayaran.id_pembayaran DESC
              LIMIT :limit"
         );
+        // bindValue dipakai (bukan langsung di execute) karena LIMIT harus bertipe integer
         $statement->bindValue(':limit', max(1, min(100, $limit)), PDO::PARAM_INT);
         $statement->execute();
 
         return $statement->fetchAll();
     }
 
+    /**
+     * Ambil tahun pesanan paling lama — untuk batas bawah dropdown filter tahun di dashboard.
+     * Dipanggil di: dashboard.php baris 11 → $tahunAwalLaporan
+     *
+     * Contoh: kalau pesanan pertama masuk 2024, dropdown tahun mulai dari 2024, bukan 1970.
+     * Return null kalau belum ada pesanan sama sekali.
+     */
     public function getEarliestOrderYear(): ?int
     {
         $statement = $this->pdo->query(
@@ -115,6 +171,13 @@ class DashboardModel
         return $year === false || $year === null ? null : (int) $year;
     }
 
+    /**
+     * Ambil tanggal pesanan pertama — untuk batas tombol navigasi bulan di laporan.
+     * Dipanggil di: dashboard.php baris 15 → $tanggalPesananPertama
+     *
+     * Dipakai agar tombol "bulan sebelumnya" dinonaktifkan saat sudah sampai bulan paling awal.
+     * Return null kalau belum ada pesanan sama sekali.
+     */
     public function getEarliestOrderDate(): ?DateTimeImmutable
     {
         $statement = $this->pdo->query('SELECT MIN(tanggal_pesan)::date FROM pesanan');
@@ -123,53 +186,79 @@ class DashboardModel
         return $date === false || $date === null ? null : new DateTimeImmutable((string) $date);
     }
 
-  public function getOrdersForDateRange(string $startDate, string $endDate): array
-{
-    $start = new DateTimeImmutable($startDate);
-    $end = (new DateTimeImmutable($endDate))->modify('+1 day');
+    /**
+     * Ambil semua pesanan dalam rentang tanggal tertentu — untuk grafik & tabel laporan.
+     * Dipanggil di: dashboard.php baris 83 → $pesananLaporan
+     *
+     * Pakai view_laporan_penjualan (view di database) supaya query lebih ringkas.
+     * $endDate ditambah 1 hari karena query pakai < (kurang dari), bukan <= (kurang dari sama dengan),
+     * sehingga pesanan pada tanggal akhir tetap ikut terhitung.
+     */
+    public function getOrdersForDateRange(string $startDate, string $endDate): array
+    {
+        $start = new DateTimeImmutable($startDate);
+        // +1 hari supaya tanggal akhir ikut masuk (pakai operator <, bukan <=)
+        $end = (new DateTimeImmutable($endDate))->modify('+1 day');
 
-    $sql = "
-        SELECT *
-        FROM view_laporan_penjualan
-        WHERE tanggal_pesan >= :start_date
-          AND tanggal_pesan < :end_date
-        ORDER BY tanggal_pesan DESC, id_pesanan DESC
-    ";
+        $sql = "
+            SELECT *
+            FROM view_laporan_penjualan
+            WHERE tanggal_pesan >= :start_date
+              AND tanggal_pesan < :end_date
+            ORDER BY tanggal_pesan DESC, id_pesanan DESC
+        ";
 
-    $stmt = $this->pdo->prepare($sql);
+        $stmt = $this->pdo->prepare($sql);
 
-    $stmt->execute([
-        ':start_date' => $start->format('Y-m-d H:i:s'),
-        ':end_date' => $end->format('Y-m-d H:i:s'),
-    ]);
+        $stmt->execute([
+            ':start_date' => $start->format('Y-m-d H:i:s'),
+            ':end_date'   => $end->format('Y-m-d H:i:s'),
+        ]);
 
-    $rows = $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
 
-    // View laporan hanya memuat nama motif, jadi daftar produk disusun ulang beserta variasinya.
-    $itemStatement = $this->pdo->prepare(
-        'SELECT d.id_produk, d.tipe_ukuran::text AS tipe_ukuran, d.jumlah, d.panjang, d.lebar,
-                d.tinggi, d.tambah_sarban, d.tambah_sargul, d.catatan_pesanan, d.harga_satuan,
-                produk.nama_produk
-         FROM v_detail_pesanan d
-         JOIN produk ON produk.id_produk = d.id_produk
-         WHERE d.id_pesanan = :id_pesanan
-         ORDER BY d.id_detail'
-    );
-    foreach ($rows as &$row) {
-        $itemStatement->execute([':id_pesanan' => $row['id_pesanan']]);
-        $names = [];
-        foreach ($itemStatement->fetchAll() as $item) {
-            $names[] = order_item_name($item, (string) $item['nama_produk']) . ' × ' . $item['jumlah'];
+        // View laporan hanya memuat nama motif, jadi daftar produk disusun ulang beserta variasinya.
+        // Query item dipersiapkan sekali di luar loop supaya tidak prepare berkali-kali (lebih efisien).
+        $itemStatement = $this->pdo->prepare(
+            'SELECT d.id_produk, d.tipe_ukuran::text AS tipe_ukuran, d.jumlah, d.panjang, d.lebar,
+                    d.tinggi, d.tambah_sarban, d.tambah_sargul, d.catatan_pesanan, d.harga_satuan,
+                    produk.nama_produk
+             FROM v_detail_pesanan d
+             JOIN produk ON produk.id_produk = d.id_produk
+             WHERE d.id_pesanan = :id_pesanan
+             ORDER BY d.id_detail'
+        );
+        foreach ($rows as &$row) {
+            $itemStatement->execute([':id_pesanan' => $row['id_pesanan']]);
+            $names = [];
+            foreach ($itemStatement->fetchAll() as $item) {
+                // order_item_name() menambahkan kategori ("Sprei – Kotak Hitam") ke nama produk
+                $names[] = order_item_name($item, (string) $item['nama_produk']) . ' × ' . $item['jumlah'];
+            }
+            if ($names !== []) {
+                $row['daftar_produk'] = implode(', ', $names);
+            }
         }
-        if ($names !== []) {
-            $row['daftar_produk'] = implode(', ', $names);
-        }
+        unset($row); // wajib setelah foreach dengan referensi (&$row) agar tidak ada efek samping
+
+        return $rows;
     }
-    unset($row);
 
-    return $rows;
-}
-
+    /**
+     * Query utama pesanan — dipakai oleh getRecentOrders, getOrdersForShipping, dll.
+     * Ini query besar yang menggabungkan banyak tabel sekaligus:
+     *   - pesanan + user          → data dasar pesanan dan pelanggan
+     *   - v_pesanan_total         → total tagihan yang sudah dihitung
+     *   - v_detail_pesanan        → spesifikasi item (ukuran, jumlah, catatan)
+     *   - pembayaran              → status bayar dan bukti transfer terbaru
+     *   - riwayat_status_pesanan  → siapa yang membatalkan (kalau dibatalkan)
+     *
+     * Parameter:
+     *   $condition          → klausa WHERE tambahan (string SQL mentah, dikontrol internal)
+     *   $parameters         → nilai untuk prepared statement
+     *   $limit              → maksimal baris yang diambil
+     *   $includeModalDetails → kalau true, ikutkan data gambar, bukti transfer dll (untuk modal popup)
+     */
     private function fetchOrders(
         string $condition,
         array $parameters,
@@ -335,37 +424,54 @@ class DashboardModel
         }
         $sql .= ' ORDER BY p.tanggal_pesan DESC, p.id_pesanan DESC';
         if ($limit !== null) {
+            // max(1, min(100, $limit)) → paksa limit antara 1 dan 100, cegah query tidak terbatas
             $sql .= ' LIMIT ' . max(1, min(100, $limit));
         }
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($parameters);
 
+        // Setelah data diambil, ganti placeholder {{itemN}} dengan nama produk yang benar
         return array_map([$this, 'applyItemNames'], $stmt->fetchAll());
     }
 
-    /** Mengisi penanda {{itemN}} dengan nama item beserta variasinya. */
+    /**
+     * Ganti placeholder {{item1}}, {{item2}}, dst. dengan nama produk asli beserta kategorinya.
+     * Dipanggil otomatis oleh fetchOrders() untuk setiap baris pesanan.
+     *
+     * Kenapa pakai placeholder?
+     * SQL di fetchOrders() tidak bisa langsung tahu nama kategori produk (Sprei/Bedcover/dll)
+     * karena itu butuh logika PHP. Jadi SQL pakai {{itemN}} dulu, lalu PHP mengisinya di sini.
+     *
+     * Contoh hasil: "{{item3}} × 2" → "Sprei – Kotak Hitam × 2"
+     */
     private function applyItemNames(array $order): array
     {
         $names = [];
         $categories = [];
         $replacements = [];
+
         foreach (json_decode((string) ($order['item_nama'] ?? '[]'), true) ?: [] as $item) {
+            // order_item_name() → gabungkan kategori + nama motif, misal "Sprei – Mawar"
             $name = order_item_name($item, (string) $item['nama_produk']);
-            $names[$item['id_detail']] = $name;
-            $categories[$item['id_detail']] = order_item_category($item);
+            $names[$item['id_detail']]        = $name;
+            $categories[$item['id_detail']]   = order_item_category($item);
+            // Buat peta: '{{item3}}' => 'Sprei – Mawar'
             $replacements['{{item' . $item['id_detail'] . '}}'] = $name;
         }
+        // Hapus field item_nama dari hasil — sudah tidak diperlukan setelah diproses
         unset($order['item_nama']);
 
+        // Ganti semua placeholder di daftar_produk dan daftar_spesifikasi sekaligus
         foreach (['daftar_produk', 'daftar_spesifikasi'] as $field) {
             $order[$field] = strtr((string) $order[$field], $replacements);
         }
 
+        // Kalau data detail produk ada (untuk modal popup), perbarui juga nama & kategori di sana
         if (!empty($order['produk_detail'])) {
             $details = json_decode((string) $order['produk_detail'], true) ?: [];
             foreach ($details as &$detail) {
-                $detail['nama_produk'] = $names[$detail['id_detail']] ?? $detail['nama_produk'];
+                $detail['nama_produk']    = $names[$detail['id_detail']] ?? $detail['nama_produk'];
                 $detail['kategori_produk'] = $categories[$detail['id_detail']] ?? $detail['kategori_produk'];
             }
             unset($detail);

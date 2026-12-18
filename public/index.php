@@ -12,20 +12,6 @@ $page = $_GET['page'] ?? 'customer-home';
 $page = is_string($page) ? $page : '';
 $isAdminRoute = str_starts_with($action !== '' ? $action : $page, 'admin-');
 
-$sessionDriver = getenv('SESSION_DRIVER');
-$sessionDriver = is_string($sessionDriver) && trim($sessionDriver) !== ''
-	? strtolower(trim($sessionDriver))
-	: (getenv('VERCEL') === '1' ? 'database' : 'files');
-if (!in_array($sessionDriver, ['files', 'database'], true)) {
-	throw new RuntimeException('SESSION_DRIVER harus bernilai files atau database.');
-}
-if ($sessionDriver === 'database') {
-	require_once __DIR__ . '/../app/config/database.php';
-	require_once __DIR__ . '/../app/services/DatabaseSessionHandler.php';
-	session_set_save_handler(new DatabaseSessionHandler($pdo), true);
-	ini_set('session.gc_maxlifetime', '604800');
-}
-
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 $https = strtolower((string) ($_SERVER['HTTPS'] ?? ''));
@@ -83,7 +69,14 @@ if (
 	} catch (Throwable $error) {
 		error_log('[remember-me] Session restoration failed: ' . get_class($error) . '.');
 		http_response_code(500);
-		echo 'Login persisten gagal dipulihkan. Silakan coba lagi.';
+		// Endpoint action (login, cart, dll.) mengharapkan JSON; kirim JSON agar
+		// JS tidak masuk catch block dengan "Terjadi kesalahan saat login".
+		if ($action !== '') {
+			header('Content-Type: application/json; charset=utf-8');
+			echo json_encode(['success' => false, 'message' => 'Sesi gagal dipulihkan. Muat ulang halaman dan coba lagi.']);
+		} else {
+			echo 'Login persisten gagal dipulihkan. Silakan coba lagi.';
+		}
 		exit;
 	}
 }

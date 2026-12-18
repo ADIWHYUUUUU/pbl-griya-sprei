@@ -1,13 +1,3 @@
-# Session Storage on Vercel
-
-PHP's default file-backed sessions are local to one server instance. For Vercel,
-set `SESSION_DRIVER=database` in the project environment variables and run
-`database/migrations/58_database_sessions.sql` against the same PostgreSQL
-database used by the application. This lets requests handled by different
-serverless instances share the login session. When `SESSION_DRIVER` is unset,
-Vercel automatically uses database sessions; local development defaults to
-PHP file sessions.
-
 # Reset Password Customer
 
 Fitur reset password customer memakai OTP 6 digit melalui Brevo. Informasi OTP/reset disimpan pada tabel `password_reset_state`, terpisah dari tabel `"user"`. Pembatasan IP disimpan di file lokal `storage/password-reset-<hash>.json` (tanpa alamat IP mentah).
