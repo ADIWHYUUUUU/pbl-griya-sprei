@@ -8,7 +8,7 @@
 <body class="page-login">
     <main class="login-card login-card--reset">
         <header class="brand">
-            <img class="brand__logo" src="/assets/images/logo.png" alt="Logo Griya Sprei">
+            <img class="brand__logo" src="/uploads/images/logo.png" alt="Logo Griya Sprei">
             <div><h1 class="brand__name">Griya Sprei</h1><p class="brand__tagline">Homemade Pillow, Bolster, Sprei, Bedcover, Etc.</p></div>
         </header>
         <div class="reset-intro"><h2>Buat password baru</h2><p>Password minimal 8 karakter.</p></div>
